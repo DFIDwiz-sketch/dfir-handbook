@@ -45,4 +45,4 @@ tags:
 - [Detection Fidelity & Enrichment](../detection-fidelity/index.md)
 - [Analysis OPSEC](../analysis-opsec/index.md)
 - [Reacting to Intrusions](../intrusion-response/index.md)
-- Next section: Workflow Efficiency — micro-automation in the browser, email and desktop
+- [Workflow Efficiency](../micro-automation/index.md) — the next section: micro-automation in the browser, email and desktop

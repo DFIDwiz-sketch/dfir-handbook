@@ -45,4 +45,4 @@ tags:
 - [탐지 정확도와 로그 보강](../detection-fidelity/index.md)
 - [분석 OPSEC](../analysis-opsec/index.md)
 - [침해 발견 후 대응](../intrusion-response/index.md)
-- 다음 섹션: 업무 효율화와 마이크로 자동화 — 브라우저, 이메일, 데스크톱에서의 작은 자동화
+- [업무 효율화와 마이크로 자동화](../micro-automation/index.md) — 다음 섹션: 브라우저, 이메일, 데스크톱에서의 작은 자동화
