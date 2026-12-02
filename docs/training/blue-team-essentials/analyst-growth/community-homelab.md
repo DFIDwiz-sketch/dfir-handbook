@@ -44,8 +44,8 @@ Think of your career as a vehicle with two wheels. The technical wheel is the ob
 | --- | --- | --- |
 | **Stay current** | A short daily news source, a few vendor and researcher blogs, threat reports you actually read | New techniques reach the queue weeks after they are published; you want to recognise them on first sight |
 | **Learn and practise continuously** | Small, regular sessions — an hour a few times a week beats a weekend once a quarter | Skills fade without use; knowledge without practice doesn't survive a real incident |
-| **Learn fast (deliberate practice)** | Practise at the edge of your ability with a clear goal and quick feedback — covered in depth on the next page | Hours alone don't make experts; the *kind* of practice decides the speed |
-| **Prioritise** | Decide on purpose what to learn next and protect time for it — the Eisenhower matrix helps | There is always more to learn than time; without a choice, urgent noise eats everything |
+| **Learn fast (deliberate practice)** | Practise at the edge of your ability with a clear goal and quick feedback — covered in depth on the [next page](soft-skills-mastery.md#deliberate-practice) | Hours alone don't make experts; the *kind* of practice decides the speed |
+| **Prioritise** | Decide on purpose what to learn next and protect time for it — the [Eisenhower matrix](soft-skills-mastery.md#eisenhower) helps | There is always more to learn than time; without a choice, urgent noise eats everything |
 
 ### The "soft skills" axis { #soft }
 
@@ -55,7 +55,7 @@ Think of your career as a vehicle with two wheels. The technical wheel is the ob
 | **Persuasion** | Getting a block approved, getting a log source turned on, convincing a system owner that their server really is compromised |
 | **Presenting and speaking** | Incident briefings to leadership, lessons-learned sessions, teaching a new detection to your team, a talk at a local conference |
 
-These are covered in more detail on the next page. For now, the key point: they are **skills**, not personality traits. They improve with practice and feedback exactly like reading a packet capture does.
+These are covered in more detail on the [next page](soft-skills-mastery.md#soft-skills). For now, the key point: they are **skills**, not personality traits. They improve with practice and feedback exactly like reading a packet capture does.
 
 ### Worked example: a self-assessment you can fill in { #self-assessment }
 
@@ -270,7 +270,7 @@ The point of the lab is a loop: **do** a technique, **find** its traces, **write
     | Sysmon **1** | Process create for `schtasks.exe` with hashes, parent process and the logon ID | The same start as 4688 but richer (hashes, parent command line) |
 
 4. **Write the detection.** For example, in plain logic: *alert when a scheduled task is created whose action runs a program from a user-writable folder (`\Users\Public\`, `\AppData\`, `\Temp\`) or runs as SYSTEM from an interactive user's session.* Then turn it into a Sigma rule ([sharing analytics with Sigma](../detection-rules/sigma-sharing.md)) and check how noisy it is against a week of normal lab activity.
-5. **Repeat** with the next technique. After a few months you have a personal library of "what this attack looks like in our logs" — exactly the mental representations the next page says experts are made of.
+5. **Repeat** with the next technique. After a few months you have a personal library of "what this attack looks like in our logs" — exactly the mental representations the [next page](soft-skills-mastery.md#mastery) says experts are made of.
 
 The same lab also shows the network side. A Zeek `conn.log` line from `sensor01` during a later C2 exercise might look like this:
 
@@ -334,6 +334,7 @@ In a CTF packet capture, one internal host makes two HTTP requests six seconds a
 ## Related { #related }
 
 - [Analyst Growth — section overview](index.md)
+- [Soft skills, prioritisation and deliberate practice](soft-skills-mastery.md) — the next page
 - [Growth, skills, empowerment and creativity](../soc-life/growth-skills-empowerment.md) — growth in the human capital model, purple teaming and tabletop exercises
 - [Burnout and the SOC human capital model](../soc-life/burnout-human-capital.md) — why growth keeps analysts in the job
 - [Layer 2 and Layer 3 containment](../containment/layer2-layer3.md) — VLANs, segmentation and mirror ports in a real network

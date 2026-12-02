@@ -18,9 +18,10 @@ tags:
 | # | Page | Key points |
 | --- | --- | --- |
 | 1 | [Growing Beyond the Queue — Development Areas, Conferences, CTF Competitions, Podcasts and a Starter Home Lab](community-homelab.md) | Two development axes (technical: stay current, practise continuously, learn fast, prioritise; soft: communicate, persuade, present) and a filled-in self-assessment; conferences by size and type (mega, regional, BSides, summits) and how to get value from one; CTFs — jeopardy vs attack-defence, live vs continuous, offensive vs defensive, realistic vs exotic, where to find them, and a defender-style PCAP challenge solved with `tshark` step by step (User-Agent change, Base64 flag; T1204.002, T1059.007, T1071.001); podcasts by type and a weekly listening routine; a starter home lab — parts list, the three kinds of switch, backup internet, RAM budget, VLAN and addressing plan, mirror-port settings, a first exercise generating and finding T1053.005 (events 4688, 4698, Sysmon 1) and a Zeek `conn.log` line, cloud labs; 2026 view (ESXi free edition withdrawn and back, Proxmox VE 9, OPNsense/pfSense CE, defender platforms and DownUnderCTF, Kawaiicon, AI-assisted learning, ISC2 2025 skills gap); practice questions |
+| 2 | [Soft Skills, Focus and Mastery — Speaking and Writing, Impostor Syndrome, the Eisenhower Matrix, Deliberate Practice, and the Whole Track in Review](soft-skills-mastery.md) | Public speaking step by step (team, speaking club, BSides) and a reusable five-minute talk outline; security writing — an incident summary rewritten bottom line first (4624/4625, T1110.003); the Dunning–Kruger effect (and the debate around it) and impostor syndrome, with a knowledge-map exercise; the Eisenhower matrix filled with SOC tasks (low-priority alerts as Q3, automation and learning as Q2), guaranteed progress by scheduling Q2 first (≈230 hours a year), *The ONE Thing* question and a weekly Q2 plan; the 10,000-hour rule corrected (Ericsson, *Peak*, 2014 meta-analysis), the edge of ability and the digit-span experiment; the four ingredients of deliberate practice and a six-week packet-analysis plan with a scorecard; directions after this track; the whole track in review; 2026 view (AI as practice partner and writing aid, research debates, ISC2 2025 skills and exhaustion findings); practice questions |
 
-!!! info "Coming next"
-    Soft skills and mastery: public speaking and security writing, impostor syndrome and the Dunning–Kruger effect, the Eisenhower matrix filled with SOC tasks, guaranteed progress on what matters, how long mastery takes and what the 10,000-hour rule gets wrong, the four parts of deliberate practice — and a summary of the whole track.
+!!! success "Section complete"
+    The analyst growth section is complete — and with it the operations improvement part and the whole **Blue Team Essentials** track (network, host, analysis and operations improvement). For where to go next, see [where to go from here](soft-skills-mastery.md#next-steps) and the [whole track in review](soft-skills-mastery.md#track-summary).
 
 ## Things to remember { #must-know }
 
@@ -31,6 +32,10 @@ tags:
 5. A short daily news podcast keeps you current in minutes; write down one thing to check.
 6. A home lab needs RAM, disks, hardware virtualisation, a smart switch with VLANs and a mirror port, and strict isolation from home and work networks.
 7. Use the lab as a loop: do a technique, find its traces, write a detection, repeat.
+8. Speaking and writing are skills: practise with a friendly audience and write bottom line first.
+9. Nobody knows everything; everyone holds a different piece of the puzzle — share yours.
+10. Schedule Q2 (important, not urgent) work first — automation and learning — and shrink Q3 instead of racing through it.
+11. Mastery comes from deliberate practice: specific goals, focused sessions, immediate feedback, regular stretch — ideally with a coach.
 
 ## Related { #related }
 
