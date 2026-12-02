@@ -198,10 +198,18 @@ tags:
 
     [:octicons-arrow-right-24: Analytic Design & Sigma](detection-rules/index.md)
 
+-   :material-tune-variant:{ .lg .middle } **Alert Tuning**
+
+    ---
+
+    Keeping the queue workable without going blind: how many alerts are right, the volume–fidelity map and its levers, generation versus triage rate, alert fatigue, tuning vendor rule sets down from default or up from zero, the types of poor alerts and how to fix them, and Pareto tuning with automation fast lanes.
+
+    [:octicons-arrow-right-24: Alert Tuning](alert-tuning/index.md)
+
 </div>
 
 !!! info "Next topic"
-    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Analytic design and Sigma (alerting methods and regular expressions, rule logic types, sharing analytics with Sigma) is complete too. Alert tuning comes next. Still to come in this part after that: automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
+    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Analytic design and Sigma (alerting methods and regular expressions, rule logic types, sharing analytics with Sigma) is complete too. Alert tuning is under way (alert volume and tuning strategy); the types of poor alerts and Pareto tuning come next. Still to come in this part after that: automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
