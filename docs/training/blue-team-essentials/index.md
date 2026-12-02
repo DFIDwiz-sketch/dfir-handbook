@@ -222,10 +222,18 @@ tags:
 
     [:octicons-arrow-right-24: Workflow Efficiency](micro-automation/index.md)
 
+-   :material-lan-disconnect:{ .lg .middle } **Containing Intrusions**
+
+    ---
+
+    Stopping the spread once an intrusion is confirmed: host- versus network-based containment and how to layer them, the risk of each block type, the empowerment trap and strategies for earning the trust to act — then containment at every layer, from switch ports and VLANs to firewalls, DNS response policy zones, email, proxies, WAFs and hosts.
+
+    [:octicons-arrow-right-24: Containing Intrusions](containment/index.md)
+
 </div>
 
 !!! info "Next topic"
-    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Analytic design and Sigma (alerting methods and regular expressions, rule logic types, sharing analytics with Sigma) is complete too. Alert tuning (alert volume and tuning strategy, types of poor alerts, Pareto tuning and fast lanes) is complete as well. Automation and SOAR (automation, orchestration and SOAR; SOAR use cases and tools; the paradox of automation and its future) is complete too. Workflow efficiency (micro-automation in the browser and mailbox; user scripts and AutoIt) is complete as well. Still to come in this part: containing intrusions and analyst growth.
+    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Analytic design and Sigma (alerting methods and regular expressions, rule logic types, sharing analytics with Sigma) is complete too. Alert tuning (alert volume and tuning strategy, types of poor alerts, Pareto tuning and fast lanes) is complete as well. Automation and SOAR (automation, orchestration and SOAR; SOAR use cases and tools; the paradox of automation and its future) is complete too. Workflow efficiency (micro-automation in the browser and mailbox; user scripts and AutoIt) is complete as well. Containing intrusions is under way (containment decisions and building the trust to act); still to come in this part: analyst growth.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
