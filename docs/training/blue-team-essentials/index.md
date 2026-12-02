@@ -178,7 +178,7 @@ tags:
 
     ---
 
-    The start of the operations improvement part: expectations versus reality in a SOC, burnout and the turnover snowball, good and bad stress, and the SOC human capital model (skills, empowerment, creativity, growth) as a self-reinforcing loop — and how to push it the right way.
+    The start of the operations improvement part: expectations versus reality in a SOC, burnout and the turnover snowball, good and bad stress, and the SOC human capital model (skills, empowerment, creativity, growth) as a self-reinforcing loop — how to push it the right way, automation preconditions, operational efficiency, and choosing metrics that tell the truth.
 
     [:octicons-arrow-right-24: Improving SOC Life](soc-life/index.md)
 
