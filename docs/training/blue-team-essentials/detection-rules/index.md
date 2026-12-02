@@ -18,9 +18,10 @@ tags:
 | # | Page | Key points |
 | --- | --- | --- |
 | 1 | [Alerting on Log Attributes — Threat-Intel Matching, Multi-Attribute Rules, Metadata and Pattern Analytics, Regular Expressions, Feature Ranking and Machine Learning](alerting-methods-regex.md) | The two rule families and the guard analogy; "the list is the problem" with three feeds compared by precision; the TIP → SIEM → case → TIP loop and one proxy log checked against three lists; indicator expiry; positive vs negative features with the CryptoAPI user-agent rule (T1071.001) and why exclusions are blind spots; metadata thresholds (URI length table); pattern vs exact match; a regex primer and the bracket-comma correction; three patterns (landing URI, naked-IP Host, numeric POST) tested with real `grep -P` output; a drive-by → exploit → stealer chain read by stage (T1189, T1203, T1105, T1071.001, T1555.003, T1041); feature ranking into normal / semi-unique / potentially unique and a 30-day history check; testing in regex testers and flavour traps (PCRE, RE2, Lucene), catastrophic backtracking; machine learning as features plus a boundary, with a sample decision tree; 2026 view (exploit kits faded, built-in intel matching, AI-written rules, encryption); practice questions |
+| 2 | [Rule Logic Types — Deny and Allow Lists, Spike, Flatline and Frequency Thresholds, New-Term, Cardinality and Sequence Rules, and Why Simple Wins](rule-logic-types.md) | The trigger shapes in one table; deny lists and their built-in limit; allow lists for unknown bad, the domain-admin logon rule with 4624 and 4672 (T1078.002); cardinality and which fields an allow list can cover; antivirus (Defender 1116/1117) plus application control (AppLocker 8003/8004, App Control 3076/3077) for coverage (T1204.002); spike rules with three reference points on a weekend-exfiltration table (T1041, T1567); flatline rules for silent sources and cleared logs (1102, T1562.002, T1070.001); frequency rules for brute force with 4625 and its SubStatus codes (T1110.001), tunnelling, SQL injection, scanning and 4740; password spraying and distinct-count rules (T1110.003); new-term rules with a week of 7045 service alerts (T1543.003, T1569.002) and their weaknesses; changed-value and cardinality rules; sequence rules in pseudo-logic and EQL, pros and cons; "detect the links, not the chain", risk-based alerting; an over-specified incident rule broken by six easy variations; 2026 view (named rule types, RBA, Sigma correlations, automatic baselines, cloud identity); practice questions |
 
 !!! info "Coming next"
-    Rule logic types: deny and allow lists, combining them for coverage, spike, flatline and frequency thresholds, new-term and cardinality rules, sequence rules, keeping it simple and the danger of over-specification. Then sharing analytics with Sigma: the rule format, detection and conditions, converting rules to queries, and automating analytic sharing.
+    Sharing analytics with Sigma: why vendor-neutral rules matter, the Sigma rule format, detection and conditions, converting rules to SIEM queries, and automating analytic sharing. That page closes the section.
 
 ## Things to remember { #must-know }
 
@@ -31,6 +32,7 @@ tags:
 5. Metadata thresholds trade false positives for false negatives; combine measurements with other features rather than hunting for one perfect number.
 6. Regex patterns catch structure, so they survive infrastructure changes. Read them token by token and test them on both bad and normal data, in the flavour your SIEM uses.
 7. Rank features (normal, semi-unique, potentially unique) and check every candidate against weeks of your own history before enabling it.
+8. Pick the trigger shape on purpose: deny lists for the known, allow lists or new-term rules for the unknown on low-cardinality fields, relative thresholds for volumes, flatline rules for silent sources, and many simple "link" rules rather than one fragile chain.
 
 ## Related { #related }
 
