@@ -174,10 +174,18 @@ tags:
 
     [:octicons-arrow-right-24: Quality & Case Review](quality-review/index.md)
 
+-   :material-account-heart:{ .lg .middle } **Improving SOC Life**
+
+    ---
+
+    The start of the operations improvement part: expectations versus reality in a SOC, burnout and the turnover snowball, good and bad stress, and the SOC human capital model (skills, empowerment, creativity, growth) as a self-reinforcing loop — and how to push it the right way.
+
+    [:octicons-arrow-right-24: Improving SOC Life](soc-life/index.md)
+
 </div>
 
 !!! info "Next topic"
-    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis). The analysis part continues: alert triage, analyst perception and memory, mental models, structured analysis and investigation questions are complete, and so is analysis OPSEC; and so are reacting to intrusions and quality and case review — the analysis part is complete. The continuous improvement part (alert tuning, analysis optimisation and automation) comes next.
+    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** has started with improving SOC life (burnout and the human capital model). Still to come in this part: detection fidelity and log enrichment, analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
