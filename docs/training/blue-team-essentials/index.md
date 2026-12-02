@@ -193,7 +193,7 @@ tags:
 </div>
 
 !!! info "Next topic"
-    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and detection fidelity and log enrichment has started. Still to come in this part: analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
+    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Next up: analytic design and Sigma. Still to come in this part after that: alert tuning, automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
