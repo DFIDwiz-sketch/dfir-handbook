@@ -190,10 +190,18 @@ tags:
 
     [:octicons-arrow-right-24: Detection Fidelity & Enrichment](detection-fidelity/index.md)
 
+-   :material-function-variant:{ .lg .middle } **Analytic Design & Sigma**
+
+    ---
+
+    Turning fields into detections: list matching and threat-intel loops, positive and negative features, metadata thresholds, regular expressions read and tested token by token, feature ranking, machine learning in plain terms, rule logic types (lists, thresholds, new-term and sequence rules) and sharing rules with Sigma.
+
+    [:octicons-arrow-right-24: Analytic Design & Sigma](detection-rules/index.md)
+
 </div>
 
 !!! info "Next topic"
-    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Next up: analytic design and Sigma. Still to come in this part after that: alert tuning, automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
+    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Analytic design and Sigma has started (alerting methods and regular expressions); rule logic types and Sigma come next. Still to come in this part after that: alert tuning, automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
