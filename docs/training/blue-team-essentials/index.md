@@ -182,10 +182,18 @@ tags:
 
     [:octicons-arrow-right-24: Improving SOC Life](soc-life/index.md)
 
+-   :material-bullseye-arrow:{ .lg .middle } **Detection Fidelity & Enrichment**
+
+    ---
+
+    The four detection outcomes, sensitivity versus specificity (as everyday terms and as numbers), drawing the line for a rule, why blocking must accept misses, and how richer log features and enrichment let rules be both sensitive and specific.
+
+    [:octicons-arrow-right-24: Detection Fidelity & Enrichment](detection-fidelity/index.md)
+
 </div>
 
 !!! info "Next topic"
-    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** has started with improving SOC life (burnout and the human capital model). Still to come in this part: detection fidelity and log enrichment, analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
+    The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and detection fidelity and log enrichment has started. Still to come in this part: analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions and analyst growth.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
