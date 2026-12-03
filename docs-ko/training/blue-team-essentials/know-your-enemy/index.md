@@ -19,9 +19,10 @@ tags:
 | --- | --- | --- |
 | 1 | [누가, 어떻게 우리를 공격하나 — 국가 지원 그룹, 랜섬웨어 조직, 핵티비스트, 청부 해커와 내부자, 기회주의적 공격 대 표적 공격, 그리고 위협 그룹 이름 붙이기](attacker-types.md) | 적을 알기(상대 경기 영상을 보는 감독), 동기·능력·양·ATT&CK 기법·SOC에 보이는 모습으로 비교한 다섯 공격자 유형, 국가 지원 그룹과 APT1 보고서(2012년이 아니라 2013년), 이중 갈취와 가상 랜섬웨어 제휴자 시간표(T1133/T1078 → T1003.001 → T1021.001 → T1567.002 → T1490 → T1486), REvil·Conti·DarkSide·Clop·NetWalker·Magecart의 그 뒤, 핵티비스트의 목표(T1498/T1499, T1491.002, 유출, 신상 털기)와 작전 예고문 한 줄씩 읽기, 접근 권한 중개인·RaaS와 판매 글, 내부자·DLP·UEBA와 가상 경보, 법적 한계, 북한 가짜 IT 노동자, 피싱 메일 두 통으로 비교한 기회주의 대 표적, 봇넷의 쓰임새와 스캔·가짜 업데이트의 Zeek·프록시 로그, APT 전술(스피어 피싱, 워터링 홀, USB, 제로데이, 공급망 T1195/T1199)과 표적 공격의 단서, 업체별 이름 체계(Microsoft 날씨, Mandiant/Google APT/UNC/FIN과 2026년 두 단어 이름, CrowdStrike 동물, Kaspersky, ATT&CK G-ID), 별칭 대조표와 MISP 동의어 항목, 가상 위협 프로필, 2026년 관점, 확인 문제 |
 | 2 | [사례 연구 — Mirai, Colonial Pipeline 랜섬웨어 공격, 그리고 유출된 Conti 플레이북](mirai-colonial-conti.md) | 항공 사고 보고서 같은 사례 연구, Mirai: 기본 비밀번호, Telnet 23/2323 스캔, 로더, 나중 익스플로잇과 Log4Shell(T1595, T1110.001, T1078.001, T1190), 봇넷의 쓰임새(스캔, 대량 익스플로잇, DDoS T1498/T1499, 스팸, 주거용 프록시), 바깥에서 본 방화벽·Zeek 로그와 안쪽 감염 DVR의 로그, KQL 팬아웃 헌팅과 IoT 대응, Colonial Pipeline(2020년이 아니라 2021년): 바로잡은 시간표, 75 BTC 지급과 63.7 BTC 회수, IT/OT 의존성과 공황, 잠자던 VPN 계정 로그인과 NPS 6272·4624 설명, 탐지 의사 코드, 유출된 Conti 플레이북(2022년 채팅 유출이 아니라 2021년 8월): ATT&CK에 매핑한 8단계, AdFind/Seatbelt/SharpView/SharpChrome/GMER/Armitage/Cobalt Strike/AnyDesk/Atera/SMBAutoBrute, 4688/Sysmon 1, 4769 RC4 Kerberoasting, 7045 로그 읽기, 이름 바꾼 도구를 찾는 KQL 헌팅, 2026년 관점(Aisuru, IoT 법규, DarkSide와 Conti 후계자, 범죄 조직 자료 유출, RMM 악용), 확인 문제 |
+| 3 | [SolarWinds/SUNBURST, 공격자를 생각하는 법, 그리고 기초 파트 돌아보기](solarwinds-summary.md) | 공급망 공격(공장에서 오염된 약, T1195.002), 2019년 9월부터 2021년 4월 귀속까지의 SolarWinds 시간표와 바로잡은 발견 날짜, SUNSPOT 빌드 임플란트, SUNBURST 잠복과 보안 도구 확인(T1497.003, T1518.001), DNS와 위장한 HTTPS C2(T1071.004, T1071.001)와 Zeek DNS 로그 읽기, TEARDROP/RAINDROP과 피해자별 인프라(T1620, T1070), 훔친 여권 직인으로 보는 Golden SAML(T1606.002, T1552.004), 앱 자격 증명과 메일 접근(T1098.001, T1114.002), 탐지: 서버의 처음 보는 바깥 방향 연결, AD FS 1200/1202 없는 클라우드 로그인, 키 컨테이너의 4662, 앱 자격 증명·MFA 등록 감사 항목, 이름 정리(SUNBURST/Solorigate, UNC2452/Nobelium → APT29/Midnight Blizzard, ATT&CK C0024), 적을 알기 네 가지 질문을 공격자 셋에 적용한 작업표, 기초 파트 돌아보기 — SOC의 목표, 각 섹션이 준 것, 과정의 다음 단계, 2026년 관점(SEC 소송 취하, 2024년 Midnight Blizzard, 3CX, XZ Utils, npm 웜, SaaS OAuth 탈취, SBOM/SLSA, ID 중심 방어), 확인 문제 |
 
-!!! info "이어서 추가될 내용"
-    대표적인 표적 공급망 공격 SolarWinds/SUNBURST, 공격자를 생각하는 법 정리, 그리고 기초 파트 전체 정리.
+!!! success "섹션 완료"
+    적을 알기 섹션을 마쳤고, 이로써 **기초 파트** 전체(SOC 기초와 임무, 방어 가능한 네트워크와 데이터 소스, 이벤트·경보·사고, 사고 관리, 위협 인텔리전스 플랫폼, SIEM과 SOAR, 적을 알기)를 마쳤습니다. 다음은 네트워크 파트, [**DNS**](../dns/index.md)부터입니다 — DNS가 어떻게 동작하는지, 공격자가 어떻게 악용하는지, DNS 로그를 어떻게 모으고 조사하는지.
 
 ## 꼭 기억할 것 { #must-know }
 
@@ -33,6 +34,8 @@ tags:
 6. 내부자는 이미 접근 권한이 있다. DLP와 UEBA에는 튜닝, 인사 맥락, 법적 검토가 필요하다.
 7. 늘 물어라. 기회주의적인가, 표적인가? 업무를 멈추거나 데이터를 볼모로 잡으려는 공격은 최우선이다.
 8. 그룹 하나, 이름 여러 개. 모든 별칭을 TIP에 두고, 대조는 근사치로 보고, 악성코드를 말하는지 그룹을 말하는지 분명히 하라.
+9. 사례 연구는 패턴을 가르친다. Mirai(대량 IoT 침해), Colonial Pipeline(유출된 비밀번호 하나, MFA 없음, 거대한 피해), Conti(평범한 도구, 자세한 플레이북), SolarWinds(서명된 신뢰 소프트웨어, 피해자별 인프라, Golden SAML).
+10. 어떤 공격자든 물어라. 누구인가, 무엇을 원하나(우리를 해칠 능력과 의지가 있나), 어떻게 얻으려 하나, 어떻게 가장 잘 막고 지켜볼까.
 
 ## 관련 레퍼런스 { #related }
 
@@ -41,3 +44,4 @@ tags:
 - [위협 인텔리전스 플랫폼](../cti-platforms/index.md) — 공격자 인텔리전스가 사는 곳: CTI, TIP, MISP
 - [침해 발견 후 대응](../intrusion-response/index.md) — 분석 파트의 공격자 동기와 기회주의형 대 표적형 대응
 - [보안 사고 모델](../mental-models/index.md) — 분석 파트의 킬 체인, 다이아몬드 모델, ATT&CK
+- [DNS](../dns/index.md) — 다음 파트: DNS부터 시작하는 네트워크
