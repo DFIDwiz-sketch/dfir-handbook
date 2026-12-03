@@ -22,6 +22,14 @@ tags:
 
     [:octicons-arrow-right-24: SOC Foundations](soc-foundations/index.md)
 
+-   :material-lan-check:{ .lg .middle } **Defensible Networks & Data Sources**
+
+    ---
+
+    Where a SOC's events come from: what makes a network defensible, the two sides of monitoring — network security monitoring and endpoint and application monitoring — and the cloud, then whether one side is enough, the common monitoring data sources, and centralising everything in a SIEM.
+
+    [:octicons-arrow-right-24: Defensible Networks & Data Sources](defensible-network/index.md)
+
 -   :material-dns:{ .lg .middle } **DNS**
 
     ---
@@ -251,7 +259,7 @@ tags:
 !!! success "Track complete"
     **The network, host, analysis and operations-improvement parts are complete.** The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis), the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review) and the operations improvement part (improving SOC life, detection fidelity and enrichment, analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions, analyst growth).
 
-    A **foundations part** is now being added **before** the network part: SOC mission and organisation, defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, and know your enemy. Done: **SOC foundations** (the state of SOC work, the SOC mission and risk appetite, SOC structure, and the information, documents and metrics a SOC runs on). Not started yet: defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, know your enemy.
+    A **foundations part** is now being added **before** the network part: SOC mission and organisation, defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, and know your enemy. Done: **SOC foundations** (the state of SOC work, the SOC mission and risk appetite, SOC structure, and the information, documents and metrics a SOC runs on). In progress: **defensible networks and data sources** (defensible networks and the two sides of monitoring is done). Not started yet: events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, know your enemy.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
