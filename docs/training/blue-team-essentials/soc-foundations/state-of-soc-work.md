@@ -127,7 +127,7 @@ An invented logistics company, **Kestrel Freight** (`kestrel-freight.example`, 1
 
 The **current** plan, written by a previous manager after reading a news story, spent most of the new budget on "advanced threat hunting for nation-state actors". The threat profile says something different: the two highest scores are ransomware and invoice fraud. A better plan puts the money into the things that stop those: EDR with ransomware behaviour detection on every server, monitoring of remote access and admin logons, offline backups, and email controls plus payment-change verification. Hunting for state actors still has a place — but after the basics that address scores 20 and 15.
 
-This "likelihood × impact" scoring is the simplest form of risk analysis; the next page (the SOC mission and risk appetite) builds on it with risk appetite and a risk register.
+This "likelihood × impact" scoring is the simplest form of risk analysis; the [next page](mission-risk-appetite.md) builds on it with risk appetite and a risk register.
 
 ## Dwell time: how long until we notice? { #dwell-time }
 
@@ -374,7 +374,7 @@ A small company has one security person who also manages the firewall. The CEO s
 ## Related { #related }
 
 - [SOC Foundations — section overview](index.md)
-- The SOC mission and risk appetite — the next page (coming soon): people, process and technology, the four core questions, the charter and risk appetite
+- [The SOC mission and risk appetite](mission-risk-appetite.md) — the next page: people, process and technology, the four core questions, the charter and risk appetite
 - [Reacting to intrusions — dwell time, intrusion type and motivation](../intrusion-response/dwell-type-motivation.md) — estimating dwell time inside a live case
 - [Encapsulation and the OODA loop](../mental-models/encapsulation-ooda.md#ooda) — why the faster cycle wins
 - [Cyber Kill Chain, defence in depth and NIST CSF](../mental-models/kill-chain-did-nist-ir.md) — the frameworks behind the modern defence mindset
