@@ -303,7 +303,7 @@ TIP는 무료 자체 운영 소프트웨어로도, 상용 제품(흔히 클라�
 
 | 제품 | 형태 | 메모 |
 | --- | --- | --- |
-| **MISP** | 무료, 오픈소스, 자체 운영 | 가장 널리 쓰이는 오픈소스 TIP. 특히 CERT, ISAC, 기업 사이의 공유에 많이 씁니다. 다음 페이지에서 자세히 봅니다. |
+| **MISP** | 무료, 오픈소스, 자체 운영 | 가장 널리 쓰이는 오픈소스 TIP. 특히 CERT, ISAC, 기업 사이의 공유에 많이 씁니다. [다음 페이지](misp.md)에서 자세히 봅니다. |
 | **OpenCTI**(Filigran) | 오픈소스 핵심 + 유료 엔터프라이즈 판과 SaaS | STIX 2.1 기반의 지식 그래프형 TIP. 몇 년 전엔 "새롭고 유망한" 선택지였지만 지금은 널리 쓰이고, 2026년에 메이저 버전 7이 나왔습니다. |
 | **ThreatConnect** | 상용 | TIP에 위험 정량화와 분석가 도구를 더한 제품. |
 | **Anomali ThreatStream** | 상용 | 오래된 TIP. Anomali는 이제 더 넓은 보안 운영 플랫폼의 일부로 내놓습니다. |
@@ -414,6 +414,7 @@ Open-Blocklist-IPs     1,940         9         0.5   unknown
 
 - [위협 인텔리전스 플랫폼 — 섹션 개요](index.md)
 - [사이버 위협 인텔리전스란 무엇인가](cti-definitions.md) — 지표가 관찰 대상에 맥락을 더한 것인 이유
+- [MISP](misp.md) — 실제로 쓰는 오픈소스 TIP: 이벤트, 속성, 상관 분석, 공유
 - [TheHive](../incident-management/thehive.md) — 관찰 대상, 그리고 TIP와 데이터를 주고받는 사건 관리 시스템
 - [보강, 정규화, 저장](../log-pipeline/enrichment-normalization-storage.md) — SIEM에서 조회가 로그에 맥락을 더하는 방식
 - [SOAR 활용 사례와 도구](../automation/use-cases-tools.md) — TIP에 질의하는 보강 플레이북

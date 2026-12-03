@@ -303,7 +303,7 @@ TIPs come as free self-hosted software and as commercial products, often cloud-h
 
 | Product | Type | Notes |
 | --- | --- | --- |
-| **MISP** | Free, open source, self-hosted | The most widely used open-source TIP, especially for sharing between CERTs, ISACs and companies. Covered in detail on the next page. |
+| **MISP** | Free, open source, self-hosted | The most widely used open-source TIP, especially for sharing between CERTs, ISACs and companies. Covered in detail on the [next page](misp.md). |
 | **OpenCTI** (Filigran) | Open source core, with paid enterprise edition and SaaS | Knowledge-graph TIP built on STIX 2.1; was "new and promising" a few years ago, now widely adopted; major version 7 arrived in 2026. |
 | **ThreatConnect** | Commercial | TIP plus risk quantification and analyst tooling. |
 | **Anomali ThreatStream** | Commercial | Long-standing TIP; Anomali now markets it as part of a broader security-operations platform. |
@@ -414,6 +414,7 @@ Over 90 days, Feed A produced 1,200 alerts with 12 true positives and Feed B pro
 
 - [Threat Intelligence Platforms — section overview](index.md)
 - [What cyber threat intelligence is](cti-definitions.md) — why an indicator is an observable plus context
+- [MISP](misp.md) — the open-source TIP in practice: events, attributes, correlation and sharing
 - [TheHive](../incident-management/thehive.md) — observables and the case system that pushes to and pulls from the TIP
 - [Enrichment, normalisation and storage](../log-pipeline/enrichment-normalization-storage.md) — how lookups add context to logs in the SIEM
 - [SOAR use cases and tools](../automation/use-cases-tools.md) — enrichment playbooks that query a TIP
