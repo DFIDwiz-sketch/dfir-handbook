@@ -451,6 +451,7 @@ Your SOC triages IDS alerts in the IDS console, EDR alerts in the EDR console an
 
 ## Related { #related }
 
+- [Signature and anomaly alerts](signatures-anomalies-workflow.md) — the next page: the two types of alert and the workflow around them
 - [Events, Alerts and Incidents — section overview](index.md)
 - [Network vs endpoint data and centralising it](../defensible-network/data-sources-centralisation.md) — the previous section: how data reaches the SIEM
 - [Logon events](../important-events/logins.md) — 4624, 4625 and logon types in depth

@@ -453,6 +453,7 @@ SIEM이 라이선스를 넘었습니다. 동료가 "Windows에서 제일 큰 소
 
 ## 관련 레퍼런스 { #related }
 
+- [시그니처 경보와 이상 징후 경보](signatures-anomalies-workflow.md) — 다음 페이지: 두 종류의 경보와 그에 맞춘 업무 흐름
 - [이벤트·경보·사고 — 섹션 개요](index.md)
 - [네트워크 데이터 대 엔드포인트 데이터, 그리고 한곳에 모으기](../defensible-network/data-sources-centralisation.md) — 앞 섹션: 데이터가 SIEM에 닿는 방법
 - [로그인 이벤트](../important-events/logins.md) — 4624, 4625, 로그온 유형 깊이 보기
