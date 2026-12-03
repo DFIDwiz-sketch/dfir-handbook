@@ -8,7 +8,7 @@ tags:
 # Blue Team Essentials
 
 !!! abstract "What this section is"
-    How a security operations team works — its mission, organisation, data sources, alerts, incident management, threat intelligence, SIEM and SOAR — and the data a SOC analyst looks at every day (DNS, HTTP, email, endpoint logs, …), each explained as **why it matters → what it is → what it actually looks like → when a SOC uses it**. Anything that changed recently is marked **[Changed]**, anything that is commonly stated wrongly or is risky if done the old way is marked **[Caution]** / **[Correction]**, and practical must-knows are marked **[Added]**.
+    How a security operations team works — its mission, organisation, data sources, alerts, incident management, threat intelligence, SIEM and SOAR, and the attackers it faces — and the data a SOC analyst looks at every day (DNS, HTTP, email, endpoint logs, …), each explained as **why it matters → what it is → what it actually looks like → when a SOC uses it**. Anything that changed recently is marked **[Changed]**, anything that is commonly stated wrongly or is risky if done the old way is marked **[Caution]** / **[Correction]**, and practical must-knows are marked **[Added]**.
 
 ## Topics
 
@@ -61,6 +61,14 @@ tags:
     The SOC's central log store and its power tools: what a SIEM does as a system, the features that matter and how to choose one, writing, testing and tracking use cases — then searching with Kibana and KQL, and automation and orchestration with SOAR.
 
     [:octicons-arrow-right-24: SIEM, Use Cases & SOAR](siem-tools/index.md)
+
+-   :material-account-alert:{ .lg .middle } **Know Your Enemy**
+
+    ---
+
+    Who attacks organisations and why: government-backed groups, ransomware crews, hacktivists, hackers-for-hire and insiders; opportunistic versus targeted attacks and why the difference sets priority; how vendors name threat groups and how to track aliases — then case studies mapped to ATT&CK.
+
+    [:octicons-arrow-right-24: Know Your Enemy](know-your-enemy/index.md)
 
 -   :material-dns:{ .lg .middle } **DNS**
 
@@ -291,7 +299,7 @@ tags:
 !!! success "Track complete"
     **The network, host, analysis and operations-improvement parts are complete.** The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis), the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review) and the operations improvement part (improving SOC life, detection fidelity and enrichment, analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions, analyst growth).
 
-    A **foundations part** is now being added **before** the network part: SOC mission and organisation, defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, and know your enemy. Done: **SOC foundations** (the state of SOC work, the SOC mission and risk appetite, SOC structure, and the information, documents and metrics a SOC runs on). Done: **defensible networks and data sources** (defensible networks and the two sides of monitoring; network vs endpoint data and centralising it in a SIEM). Done: **events, alerts and incidents** (events, alerts and incidents defined, how much to collect, event and alert log flow, triage and where to triage; signature and anomaly alerts and the workflow around them). Done: **incident management and playbooks** (incident management systems and playbooks, incident categorisation, and TheHive as a worked example). Done: **threat intelligence platforms** (what cyber threat intelligence is; TIP features, requirements, defanged indicators, workflow, products and feeds; and MISP as a worked example). Done: **SIEM, use cases and SOAR** (SIEM and use cases; searching with Kibana and KQL; SOAR, automation and how the SOC tools fit together). Not started yet: know your enemy.
+    A **foundations part** is now being added **before** the network part: SOC mission and organisation, defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, and know your enemy. Done: **SOC foundations** (the state of SOC work, the SOC mission and risk appetite, SOC structure, and the information, documents and metrics a SOC runs on). Done: **defensible networks and data sources** (defensible networks and the two sides of monitoring; network vs endpoint data and centralising it in a SIEM). Done: **events, alerts and incidents** (events, alerts and incidents defined, how much to collect, event and alert log flow, triage and where to triage; signature and anomaly alerts and the workflow around them). Done: **incident management and playbooks** (incident management systems and playbooks, incident categorisation, and TheHive as a worked example). Done: **threat intelligence platforms** (what cyber threat intelligence is; TIP features, requirements, defanged indicators, workflow, products and feeds; and MISP as a worked example). Done: **SIEM, use cases and SOAR** (SIEM and use cases; searching with Kibana and KQL; SOAR, automation and how the SOC tools fit together). In progress: **know your enemy** (done: who attacks us and how — attacker types, opportunistic vs targeted attacks, and threat group naming).
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.

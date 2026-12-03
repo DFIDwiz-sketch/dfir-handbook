@@ -1,0 +1,42 @@
+---
+title: Know Your Enemy
+tags:
+  - training
+  - blue-team
+  - soc
+  - threat-actors
+  - threat-intel
+---
+
+# Know Your Enemy { #know-your-enemy }
+
+!!! abstract "In one line"
+    The seventh and last section of the **foundations part**. The SOC now has its mission, its data, its alerts, its case system, its intelligence platform, its SIEM and its automation; this section turns to the other side — the attackers. It covers who attacks organisations and why (government-backed groups, organised crime and ransomware, hacktivists, hackers-for-hire and insiders), the difference between opportunistic and targeted attacks and why it drives priority, how vendors name threat groups and how to track their aliases, and then real case studies of both kinds of attack mapped to MITRE ATT&CK.
+
+## Reading order { #reading-order }
+
+| # | Page | Key points |
+| --- | --- | --- |
+| 1 | [Who Attacks Us and How — Nation-States, Ransomware Crews, Hacktivists, Hackers-for-Hire and Insiders, Opportunistic vs Targeted Attacks, and Threat Group Naming](attacker-types.md) | Know your enemy (the coach watching match recordings); five attacker types compared by motive, capability, volume, ATT&CK techniques and what the SOC sees; nation-state groups and the APT1 report (2013, not 2012); double extortion and an invented ransomware-affiliate timeline (T1133/T1078 → T1003.001 → T1021.001 → T1567.002 → T1490 → T1486); what happened to REvil, Conti, DarkSide, Clop, NetWalker and Magecart; hacktivist goals (T1498/T1499, T1491.002, leaks, doxing) and a campaign announcement read line by line; access brokers, RaaS and an access listing; insiders, DLP and UEBA with an invented alert, legal limits, and North Korean fake IT workers; opportunistic vs targeted with two phishing e-mails compared; botnet uses and Zeek/proxy lines for scanning and fake updates; APT tactics (spear-phishing, watering holes, USB, zero-days, supply chain T1195/T1199) and clues of targeting; vendor naming schemes (Microsoft weather, Mandiant/Google APT/UNC/FIN and 2026 two-word names, CrowdStrike animals, Kaspersky, ATT&CK G-IDs), an alias table and a MISP synonyms entry; an invented threat profile; 2026 view; practice questions |
+
+!!! info "Coming next"
+    Case studies: Mirai as the classic opportunistic botnet, the Colonial Pipeline ransomware attack, and what the leaked Conti playbook revealed about how ransomware crews work — then SolarWinds/SUNBURST as the defining targeted supply-chain attack, and a summary of the whole foundations part.
+
+## Things to remember { #must-know }
+
+1. Know your enemy: a written threat profile tells the SOC which use cases, intelligence and exercises come first.
+2. Nation-state groups are the most capable and stealthiest; expect living off the land, edge-device exploitation and patience.
+3. Ransomware crews steal data before encrypting; catch the middle of the chain (new VPN logins, discovery, credential dumping, large uploads), not the encryption.
+4. Hacktivists often announce targets; watch their channels if you could attract ideological attackers.
+5. Access brokers sell footholds; an "opportunistic" info-stealer can be the first step of a ransomware attack — reset credentials and sessions.
+6. Insiders already have access; DLP and UEBA need tuning, HR context and legal review.
+7. Always ask: opportunistic or targeted? Any attack aimed at halting the business or ransoming data is top priority.
+8. One group, many names: keep every alias in the TIP, treat mappings as approximate, and say whether you mean the malware or the group.
+
+## Related { #related }
+
+- [Blue Team Essentials](../index.md) — the whole track
+- [SIEM, Use Cases & SOAR](../siem-tools/index.md) — the previous section: the SIEM, use cases, KQL and SOAR
+- [Threat Intelligence Platforms](../cti-platforms/index.md) — CTI, TIPs and MISP, where actor intelligence lives
+- [Reacting to Intrusions](../intrusion-response/index.md) — attacker motivation and opportunistic vs targeted response, in the analysis part
+- [Mental Models](../mental-models/index.md) — kill chain, Diamond Model and ATT&CK, in the analysis part
