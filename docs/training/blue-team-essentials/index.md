@@ -46,6 +46,14 @@ tags:
 
     [:octicons-arrow-right-24: Incident Management & Playbooks](incident-management/index.md)
 
+-   :material-database-eye:{ .lg .middle } **Threat Intelligence Platforms**
+
+    ---
+
+    What cyber threat intelligence really is: intelligence, threat and CTI defined, intent, capability and opportunity, and why an indicator needs context — then threat intelligence platforms, their features and workflow, defanged indicators, feeds, and MISP as a worked example.
+
+    [:octicons-arrow-right-24: Threat Intelligence Platforms](cti-platforms/index.md)
+
 -   :material-dns:{ .lg .middle } **DNS**
 
     ---
@@ -275,7 +283,7 @@ tags:
 !!! success "Track complete"
     **The network, host, analysis and operations-improvement parts are complete.** The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis), the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review) and the operations improvement part (improving SOC life, detection fidelity and enrichment, analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions, analyst growth).
 
-    A **foundations part** is now being added **before** the network part: SOC mission and organisation, defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, and know your enemy. Done: **SOC foundations** (the state of SOC work, the SOC mission and risk appetite, SOC structure, and the information, documents and metrics a SOC runs on). Done: **defensible networks and data sources** (defensible networks and the two sides of monitoring; network vs endpoint data and centralising it in a SIEM). Done: **events, alerts and incidents** (events, alerts and incidents defined, how much to collect, event and alert log flow, triage and where to triage; signature and anomaly alerts and the workflow around them). Done: **incident management and playbooks** (incident management systems and playbooks, incident categorisation, and TheHive as a worked example). Not started yet: threat intelligence platforms, SIEM and SOAR, know your enemy.
+    A **foundations part** is now being added **before** the network part: SOC mission and organisation, defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, and know your enemy. Done: **SOC foundations** (the state of SOC work, the SOC mission and risk appetite, SOC structure, and the information, documents and metrics a SOC runs on). Done: **defensible networks and data sources** (defensible networks and the two sides of monitoring; network vs endpoint data and centralising it in a SIEM). Done: **events, alerts and incidents** (events, alerts and incidents defined, how much to collect, event and alert log flow, triage and where to triage; signature and anomaly alerts and the workflow around them). Done: **incident management and playbooks** (incident management systems and playbooks, incident categorisation, and TheHive as a worked example). In progress: **threat intelligence platforms** (done: what cyber threat intelligence is). Not started yet: SIEM and SOAR, know your enemy.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.

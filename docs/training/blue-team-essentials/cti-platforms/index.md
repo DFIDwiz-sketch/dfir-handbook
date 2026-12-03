@@ -1,0 +1,40 @@
+---
+title: Threat Intelligence Platforms
+tags:
+  - training
+  - blue-team
+  - soc
+  - threat-intel
+  - cti
+  - misp
+---
+
+# Threat Intelligence Platforms { #cti-platforms }
+
+!!! abstract "In one line"
+    The fifth section of the **foundations part**. The incident management section ended with closed cases becoming intelligence about who attacks you and how; this section is about intelligence itself and the platform that stores and shares it. It starts with what cyber threat intelligence actually is — intelligence, threat and CTI defined, intent, capability and opportunity, and why an indicator without context is nearly worthless — then looks at threat intelligence platforms (TIPs): who produces and consumes intelligence in a SOC, the features and requirements that matter, defanged indicators, the TIP workflow, products and threat-intel feeds, and finally MISP as a worked example.
+
+## Reading order { #reading-order }
+
+| # | Page | Key points |
+| --- | --- | --- |
+| 1 | [What Cyber Threat Intelligence Is — Intelligence, Threat and CTI Defined, Intent, Capability and Opportunity, and Good vs Bad CTI](cti-definitions.md) | CTI as advantage, not a blocklist ("offence informs defence"); three nested rings — intelligence, threat intelligence, CTI; intelligence as analysis against a requirement for a decision (weather and traffic reports) with a written PIR and the same feed material shown as data, information and intelligence; threat as intent + capability + opportunity, with a burglar analogy and a scored threat matrix for an invented company showing that opportunity is what defenders control (T1190, T1566.001); CTI operations vs analysis and the common themes of the definitions; good vs bad CTI side by side, defanged and mapped to ATT&CK (T1566.002, T1204.002, T1059.005, T1053.005, T1071.001); one threat-intel alert triaged twice — blind and with context — using event 4698, a KQL hunt and the task XML; the context fields every indicator needs ("observable + context", observable aggregator); 2026 view (CTI-CMM, vendor consolidation, AI in CTI, faster-rotating infrastructure, TLP 2.0, ATT&CK v19/v20, ASD's CTIS, CISA advisories); practice questions |
+
+!!! info "Coming next"
+    Threat intelligence platforms and you — producers and consumers, TIP features and requirements, defanged indicators, the TIP workflow, TIP products and threat-intel feeds; then MISP as a worked example (terminology, events, attributes, sharing, tags and galaxies, correlation), which completes the section.
+
+## Things to remember { #must-know }
+
+1. CTI is analysed threat information that gives defenders an advantage and drives decisions — not a list of bad IPs.
+2. Intelligence = outside information, analysed against a requirement, producing an assessment that changes a decision.
+3. Threat = intent + capability + opportunity; remove one and the threat collapses. Opportunity is the part defenders control.
+4. CTI = how adversaries use the cyber domain to reach their goals; its analysis exists to support operations.
+5. An indicator is an observable plus context: description, role and ATT&CK, first/last seen, expiry, source and confidence, sightings, related observables, handling and recommended action.
+6. A TIP without a description for each indicator is just an observable aggregator.
+
+## Related { #related }
+
+- [Blue Team Essentials](../index.md) — the whole track
+- [Incident Management & Playbooks](../incident-management/index.md) — the previous section: cases, observables and closures
+- [Mental Models](../mental-models/index.md) — threat-intelligence levels, the intelligence cycle, F3EAD, the Pyramid of Pain and ATT&CK, in the analysis part
+- [Analysis OPSEC](../analysis-opsec/index.md) — TLP, PAP and safe handling of shared intelligence
