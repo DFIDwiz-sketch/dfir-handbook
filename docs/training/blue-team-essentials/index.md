@@ -8,11 +8,19 @@ tags:
 # Blue Team Essentials
 
 !!! abstract "What this section is"
-    The data a SOC analyst looks at every day (DNS, HTTP, email, endpoint logs, …), each explained as **why it matters → what it is → what it actually looks like → when a SOC uses it**. Anything that changed recently is marked **[Changed]**, anything that is commonly stated wrongly or is risky if done the old way is marked **[Caution]** / **[Correction]**, and practical must-knows are marked **[Added]**.
+    How a security operations team works — its mission, organisation, data sources, alerts, incident management, threat intelligence, SIEM and SOAR — and the data a SOC analyst looks at every day (DNS, HTTP, email, endpoint logs, …), each explained as **why it matters → what it is → what it actually looks like → when a SOC uses it**. Anything that changed recently is marked **[Changed]**, anything that is commonly stated wrongly or is risky if done the old way is marked **[Caution]** / **[Correction]**, and practical must-knows are marked **[Added]**.
 
 ## Topics
 
 <div class="grid cards" markdown>
+
+-   :material-shield-home:{ .lg .middle } **SOC Foundations**
+
+    ---
+
+    What a SOC is for: the state of the field and why SOC work can be hard, why organisations are attacked, dwell time and how fast is fast enough, security operations and the modern defence mindset, the one-sentence mission — then the SOC's mission and risk appetite, how SOCs are organised, and the documents and metrics they run on.
+
+    [:octicons-arrow-right-24: SOC Foundations](soc-foundations/index.md)
 
 -   :material-dns:{ .lg .middle } **DNS**
 
@@ -241,7 +249,9 @@ tags:
 </div>
 
 !!! success "Track complete"
-    **The whole Blue Team Essentials track is complete.** The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis) and the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review). The **operations improvement part** is under way: improving SOC life (burnout, the human capital model, automation and metrics) is complete, and so is detection fidelity and log enrichment (detection outcomes, log features, enrichment). Analytic design and Sigma (alerting methods and regular expressions, rule logic types, sharing analytics with Sigma) is complete too. Alert tuning (alert volume and tuning strategy, types of poor alerts, Pareto tuning and fast lanes) is complete as well. Automation and SOAR (automation, orchestration and SOAR; SOAR use cases and tools; the paradox of automation and its future) is complete too. Workflow efficiency (micro-automation in the browser and mailbox; user scripts and AutoIt) is complete as well. Containing intrusions (containment decisions and building the trust to act; physical, Layer 2 and Layer 3 containment; Layer 4 and host-firewall containment; application-protocol blocks and DNS firewalls; email, web and host containment) is complete as well. Analyst growth (growing beyond the queue: development areas, conferences, CTFs, podcasts and a home lab; soft skills, focus and mastery) is complete as well — so the operations improvement part is finished.
+    **The network, host, analysis and operations-improvement parts are complete.** The network part is complete (DNS, HTTP, HTTP(S) analysis, email, additional protocols), and so is the host part (endpoint attacks, endpoint defence, Windows logging, Linux logging, important events, log pipeline & SIEM, file analysis), the analysis part (alert triage, perception and memory, mental models, structured analysis, investigation questions, analysis OPSEC, reacting to intrusions, quality and case review) and the operations improvement part (improving SOC life, detection fidelity and enrichment, analytic design and Sigma, alert tuning, automation and SOAR, workflow efficiency, containing intrusions, analyst growth).
+
+    A **foundations part** is now being added **before** the network part: SOC mission and organisation, defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, and know your enemy. In progress: **SOC foundations** (the state of SOC work is done). Not started yet: defensible networks and data sources, events and alerts, incident management, threat intelligence platforms, SIEM and SOAR, know your enemy.
 
 !!! note "About these pages"
     Personal study notes. Not official guidance of any organisation.
