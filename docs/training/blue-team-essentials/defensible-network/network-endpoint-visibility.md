@@ -444,6 +444,7 @@ Corvel's CISO wants to buy a new SaaS HR platform this quarter and asks the SOC 
 ## Related { #related }
 
 - [Defensible Networks and Data Sources — section overview](index.md)
+- [Network vs endpoint data and centralising it](data-sources-centralisation.md) — the next page: do we need both, when each fails, and getting data into the SIEM
 - [What a SOC runs on](../soc-foundations/soc-info-docs-metrics.md) — visibility maps and "would we have seen that traffic?"
 - [Collecting DNS logs](../dns/collection-and-investigation.md) — DNS as a network data source
 - [Analysing network events](../investigation/analysing-network-events.md) — reading network data layer by layer

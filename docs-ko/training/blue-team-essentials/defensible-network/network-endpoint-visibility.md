@@ -444,6 +444,7 @@ Corvel의 CISO가 이번 분기에 새 SaaS 인사 플랫폼을 사려고 하면
 ## 관련 레퍼런스 { #related }
 
 - [방어 가능한 네트워크와 데이터 소스 — 섹션 개요](index.md)
+- [네트워크 데이터 대 엔드포인트 데이터, 그리고 한곳에 모으기](data-sources-centralisation.md) — 다음 페이지: 둘 다 필요한가, 각각이 실패할 때, 데이터를 SIEM에 넣기
 - [SOC를 굴리는 것들](../soc-foundations/soc-info-docs-metrics.md) — 가시성 지도와 "우리가 그 트래픽을 봤을까?"
 - [DNS 로그 수집](../dns/collection-and-investigation.md) — 네트워크 데이터 소스로서의 DNS
 - [네트워크 이벤트 분석](../investigation/analysing-network-events.md) — 계층별로 네트워크 데이터 읽기
