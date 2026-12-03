@@ -19,9 +19,10 @@ tags:
 | # | 페이지 | 핵심 |
 | --- | --- | --- |
 | 1 | [SIEM과 활용 사례 — SIEM이 하는 일, 중요한 기능, 제품 고르기, 그리고 활용 사례를 쓰고 시험하고 관리하기](siem-use-cases.md) | 시스템으로 본 SIEM — 로그가 들어오고, 안에서 수집·파싱·필터링·보강·색인, 검색·시각화·경보·보고서가 나감 — 방화벽 syslog 한 줄을 모든 단계에서 필드별로 따라가기(시간대 함정, 숫자 필드, DHCP·GeoIP 보강, T1048/T1567), 오래 만족할지를 정하는 기능과 시범 사용에서 각각 시험하는 법, 제품 지형과 가중 도입 검증 점수표, 활용 사례 대 규칙(4625, 4771/4776, T1110.001/.003, 스프레이가 "사용자당 10번"을 빠져나가는 이유), "특권 그룹에 구성원 추가"로 처음부터 끝까지 따라가는 다섯 단계 — 4728/4732/4756 풀이, `net group`/`net localgroup` 실습 시뮬레이션, 이벤트 XML 필드별 풀이, Sigma 규칙 한 줄씩(T1098.007), 30일 과거 데이터 시험과 제외 대 보강, 고장 난 감사 정책을 잡아낸 재시험 기록, 채워 넣은 문서 필드, 활용 사례 데이터베이스와 ATT&CK 커버리지 표, 2026년 관점(Cisco–Splunk, QRadar SaaS의 Palo Alto 이전, Exabeam–LogRhythm, 클라우드 네이티브·데이터 레이크 SIEM, Sentinel의 Defender 포털 이전, AI 에이전트, 탐지 코드화, 노출 검증, ATT&CK v19/v20), 확인 문제 |
+| 2 | [Kibana와 KQL로 검색하기 — SIEM으로서의 Elastic Stack, Discover 화면, Kibana Query Language 단계별 익히기, 그리고 Lucene·ES\|QL 비교](kibana-kql.md) | SIEM으로서의 Elastic Stack — Agent/Beats, Logstash나 수집 파이프라인, Elasticsearch 문서·인덱스·데이터 스트림, Kibana(도서관 비유), Zeek DNS 문서 필드별 풀이, 필드 매핑(keyword, text, wildcard, 숫자, ip, date)이 일치 여부를 정하는 이유, 짧은 검색 과정으로 보는 Discover 화면(시간 선택기, 데이터 뷰, 상위 값, 히스토그램 확대, 필터 알약), 처음부터 배우는 KQL — 자유 텍스트, field:value, 범위와 CIDR, and/or/not과 우선순위 함정, 값 목록, 구문, 와일드카드와 대소문자, 필드 있음, Windows 경로 이스케이프, 중첩 필드 — Sysmon 이벤트 1, 4624/4625(로그온 유형 10), 4728/4732/4756과 요약표, Word가 띄운 인코딩된 PowerShell에서 두 호스트 침해까지 쿼리 아홉 개로 따라가는 조사(T1566.001, T1204.002, T1059.001, T1027.010, T1218.011, T1071.001, T1105, T1036.005, T1041/T1567), Lucene(정규식, 퍼지, 범위, `_exists_`)과 ES\|QL(FROM/WHERE/EVAL/STATS/SORT/LIMIT, TO_LOWER) 비교와 언제 무엇을 쓸지, Kibana KQL 대 Microsoft Kusto, 2026년 관점(데이터 뷰, Elastic Agent와 데이터 스트림, ES\|QL 정식 출시와 LOOKUP JOIN, Kibana 9, AI 도우미, ECS의 OpenTelemetry 통합), 확인 문제 |
 
 !!! info "이어서 추가될 내용"
-    Kibana로 검색하기 — 실습용 SIEM 구조, Discover 화면, 그리고 여러 실제 쿼리로 배우는 Kibana Query Language와 Lucene·ES|QL 비교. 그다음 SOAR를 통한 자동화와 오케스트레이션, SOAR가 더해 주는 가치, SOC 도구 전체가 맞물리는 모습으로 섹션을 마칩니다.
+    SOAR를 통한 자동화와 오케스트레이션 — 자동화와 오케스트레이션의 뜻, SOAR 플랫폼과 그것이 더해 주는 가치, SOC 도구 전체가 맞물리는 모습, 비정형 데이터와 코드 저장소까지 다루며 섹션을 마칩니다.
 
 ## 꼭 기억할 것 { #must-know }
 
@@ -32,6 +33,7 @@ tags:
 5. 다섯 단계: 조건 정의, 데이터 소스 찾기, 진짜 양성 시험, 과거 데이터로 오탐 시험, 문서화.
 6. 주기적으로 다시 시험하라. 조용한 규칙은 고장 난 규칙일 수 있다. 중요한 활용 사례에는 데이터 소스 상태 점검을 짝지어라.
 7. 모든 활용 사례를 같은 필드로 한 데이터베이스에 두고 ATT&CK에 매핑하라. 그래야 "무엇을 덮고 있나?"에 답할 수 있다.
+8. KQL에서는 데이터 뷰와 시간을 먼저 고르고, 필드 이름을 쓰고, `and`/`or`를 섞을 땐 괄호를 치고, 0건을 믿기 전에 필드 유형과 대소문자를 확인하라. 세기·묶기·조인은 ES|QL, 정규식은 Lucene.
 
 ## 관련 레퍼런스 { #related }
 

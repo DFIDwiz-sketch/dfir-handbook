@@ -19,9 +19,10 @@ tags:
 | # | Page | Key points |
 | --- | --- | --- |
 | 1 | [SIEM and Use Cases — What a SIEM Does, the Features That Matter, Choosing a Product, and Writing, Testing and Tracking Use Cases](siem-use-cases.md) | SIEM as a system — logs in; aggregation, parsing, filtering, enrichment, indexing inside; search, visualisations, alerts and reports out — with one firewall syslog line followed through every stage field by field (time-zone trap, numeric fields, DHCP and GeoIP enrichment, T1048/T1567); the features that decide long-term happiness and how to test each in a trial; the product landscape and a weighted proof-of-value scorecard; use case vs rule (4625, 4771/4776, T1110.001/.003 and why spraying slips past "10 per user"); the five crafting steps worked end to end for "member added to a privileged group" — 4728/4732/4756 explained, a lab simulation with `net group`/`net localgroup`, the event XML field by field, a Sigma rule line by line (T1098.007), a 30-day back-test and exclusion vs enrichment; periodic re-testing with a re-test log that catches a broken audit policy; the documentation fields filled in; use case databases and an ATT&CK coverage table; 2026 view (Cisco–Splunk, QRadar SaaS to Palo Alto, Exabeam–LogRhythm, cloud-native and data-lake SIEMs, Sentinel to Defender portal, AI agents, detection as code, exposure validation, ATT&CK v19/v20); practice questions |
+| 2 | [Searching with Kibana and KQL — the Elastic Stack as a SIEM, the Discover View, the Kibana Query Language Step by Step, and Lucene and ES\|QL Compared](kibana-kql.md) | The Elastic Stack as a SIEM — Agent/Beats, Logstash or ingest pipelines, Elasticsearch documents, indices and data streams, Kibana (library analogy); a Zeek DNS document field by field; why field mappings (keyword, text, wildcard, numeric, ip, date) decide what matches; the Discover view part by part with a short session (time picker, data view, top values, histogram zoom, filter pills); KQL from zero — free text, field:value, ranges and CIDR, and/or/not with the precedence trap, value lists, phrases, wildcards and case sensitivity, field exists, escaping Windows paths, nested fields — with Sysmon event 1, 4624/4625 (logon type 10), 4728/4732/4756 and a cheat sheet; a nine-query investigation from encoded PowerShell under Word to a two-host intrusion (T1566.001, T1204.002, T1059.001, T1027.010, T1218.011, T1071.001, T1105, T1036.005, T1041/T1567); Lucene (regex, fuzzy, ranges, `_exists_`) and ES\|QL (FROM/WHERE/EVAL/STATS/SORT/LIMIT, TO_LOWER) compared, with which to use when, and Kibana KQL vs Microsoft's Kusto; 2026 view (data views, Elastic Agent and data streams, ES\|QL GA and LOOKUP JOIN, Kibana 9, AI assistants, ECS into OpenTelemetry); practice questions |
 
 !!! info "Coming next"
-    Searching with Kibana — the lab SIEM architecture, the Discover view and the Kibana Query Language with many worked queries, compared with Lucene and ES|QL; then automation and orchestration with SOAR, SOAR value-adds and how all the SOC tools fit together, which completes the section.
+    Automation and orchestration with SOAR — what automation and orchestration mean, SOAR platforms and their value-adds, how all the SOC tools fit together, and unstructured data and code storage, which completes the section.
 
 ## Things to remember { #must-know }
 
@@ -32,6 +33,7 @@ tags:
 5. Five steps: define the condition, find the data sources, test true positives, back-test for false positives, document.
 6. Re-test periodically; a silent rule may be a broken rule. Pair key use cases with data-source health checks.
 7. Keep every use case in one database with the same fields, mapped to ATT&CK, so you can answer "what do we cover?"
+8. In KQL, pick the data view and time first, name the field, bracket mixed `and`/`or`, and check field type and case before trusting a zero result; use ES|QL to count, group and join, and Lucene for regex.
 
 ## Related { #related }
 
