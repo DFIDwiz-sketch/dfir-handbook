@@ -394,6 +394,7 @@ After 20 cases, your endpoint-malware playbook shows: step 5 (scoping) takes a m
 ## Related { #related }
 
 - [Incident Management & Playbooks — section overview](index.md)
+- [Incident categorisation](categorisation.md) — the next page: VERIS, the federal scheme and what to measure
 - [Signature and anomaly alerts](../events-alerts/signatures-anomalies-workflow.md) — the previous section: when an alert becomes a case
 - [What a SOC runs on](../soc-foundations/soc-info-docs-metrics.md) — the SOC as a system, its documents and metrics
 - [Automation, orchestration and SOAR](../automation/automation-vs-orchestration-soar.md) — automating playbook steps

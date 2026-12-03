@@ -396,6 +396,7 @@ write IOCs to TIP | report to vendor
 ## 관련 레퍼런스 { #related }
 
 - [사고 관리 시스템과 플레이북 — 섹션 개요](index.md)
+- [사고 분류](categorisation.md) — 다음 페이지: VERIS, 연방 체계, 무엇을 측정할지
 - [시그니처 경보와 이상 징후 경보](../events-alerts/signatures-anomalies-workflow.md) — 앞 섹션: 경보가 사건이 될 때
 - [SOC를 굴리는 것들](../soc-foundations/soc-info-docs-metrics.md) — 시스템인 SOC, 그 문서와 지표
 - [자동화, 오케스트레이션, SOAR](../automation/automation-vs-orchestration-soar.md) — 플레이북 단계 자동화하기
