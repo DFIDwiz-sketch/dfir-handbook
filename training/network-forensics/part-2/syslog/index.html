@@ -16424,7 +16424,7 @@
 <li><strong>The protocol</strong>: the agreement on <strong>what messages look like on the wire</strong> when sent over the network.</li>
 </ul>
 <p>As an analogy, the syslog daemon is <strong>the company mail room</strong> and the protocol is <strong>the envelope format</strong>. Each department (program) hands a note to the mail room, which looks at the markings on the envelope (facility and severity, section 4) to decide which filing cabinet (file) it goes in, whether to send it to head office (a remote server), or, if urgent, to phone the boss (every user's screen). Where it breaks: a real mail room checks who sent something, but syslog <strong>trusts the sender and date written on the envelope</strong> (section 3.4). And an envelope sent by UDP can be <strong>lost without anyone knowing</strong> (section 6).</p>
-<p>Syslog was built to help administrators with operations, but the security community soon saw its value. Logs are a <strong>partial transcript</strong> of past events. Used with an understanding of their limits, they greatly improve our picture of the past when added to the body of evidence, and point to <strong>further evidence</strong> to seek. Durable logs are therefore a critical part of security posture, and the book recommends every organisation keep <strong>at least a year of logs on hot standby</strong>. Storage keeps getting cheaper and logs compress well, so keeping more is advisable. Where regulations such as PCI-DSS, HIPAA, SOX or FISMA apply, the requirements are clear and inflexible, and some even mandate keeping logs <strong>in multiple locations</strong> via network aggregation (lesson 2.12).</p>
+<p>Syslog was built to help administrators with operations, but the security community soon saw its value. Logs are a <strong>partial transcript</strong> of past events. Used with an understanding of their limits, they greatly improve our picture of the past when added to the body of evidence, and point to <strong>further evidence</strong> to seek. Durable logs are therefore a critical part of security posture, and every organisation should ideally keep <strong>at least a year of logs on hot standby</strong>. Storage keeps getting cheaper and logs compress well, so keeping more is advisable. Where regulations such as PCI-DSS, HIPAA, SOX or FISMA apply, the requirements are clear and inflexible, and some even mandate keeping logs <strong>in multiple locations</strong> via network aggregation (lesson 2.12).</p>
 <h2 id="sources-destinations">2. Who sends, and who receives<a class="headerlink" href="#sources-destinations" title="Permanent link">¶</a></h2>
 <p><strong>Senders</strong></p>
 <ul>
@@ -16500,7 +16500,7 @@
 <p>After <code>&lt;84&gt;</code> (the PRI) comes <code>1</code>, the <strong>format version</strong>, then a <strong>timestamp with year and time zone</strong> (to microseconds), the hostname, the app name (<code>sshd</code>), the process ID (<code>-</code> = none), the message ID (<code>-</code>), <strong>structured data</strong> (<code>[timeQuality …]</code>) and the message.</p>
 <div class="admonition info">
 <p class="admonition-title">[Supplement] RFC 5424 (2009) is the current standard</p>
-<p>The book shows a default format and an "enhanced" one (with ISO 8601 timestamp and PRI). As a wire format, <strong>RFC 5424</strong> (2009) is the standard that replaces RFC 3164. In the structured data <code>timeQuality</code> above, <code>tzKnown="1"</code> means "the time zone is known" and <strong><code>isSynced="0"</code> means "the sender's clock is not synchronised (by NTP or similar)"</strong>. The sender reports its own clock quality, a useful clue for investigators (this container really had no time-sync information). Many devices still send RFC 3164 shapes or variants, though.</p>
+<p>Many guides show a default format and an "enhanced" one (with ISO 8601 timestamp and PRI). As a wire format, <strong>RFC 5424</strong> (2009) is the standard that replaces RFC 3164. In the structured data <code>timeQuality</code> above, <code>tzKnown="1"</code> means "the time zone is known" and <strong><code>isSynced="0"</code> means "the sender's clock is not synchronised (by NTP or similar)"</strong>. The sender reports its own clock quality, a useful clue for investigators (this container really had no time-sync information). Many devices still send RFC 3164 shapes or variants, though.</p>
 </div>
 <h3 id="no-year">3.3 [Caution] No year, no time zone<a class="headerlink" href="#no-year" title="Permanent link">¶</a></h3>
 <p>RFC 3164 timestamps have <strong>no year and no time zone</strong>. The receiver has to <strong>guess</strong> the year. I tested how rsyslog fills it in.</p>
@@ -16564,9 +16564,9 @@
 </tr>
 </tbody>
 </table>
-<p><strong>What this means for investigations:</strong> if you run a central collector, configure it to <strong>record reception time and sender address too</strong>, as here. If they aren't recorded, state in the report that logged hostnames and timestamps are <strong>claims</strong>, and confirm them with the device's own logs or network records (the real source of the syslog packets). The book's enhanced format (<code>&lt;%PRI%&gt;%timegenerated:::date-rfc3339% …</code>) uses <code>timegenerated</code> for the same reason; if you choose just one, understand what that choice means.</p>
+<p><strong>What this means for investigations:</strong> if you run a central collector, configure it to <strong>record reception time and sender address too</strong>, as here. If they aren't recorded, state in the report that logged hostnames and timestamps are <strong>claims</strong>, and confirm them with the device's own logs or network records (the real source of the syslog packets). The commonly used enhanced format (<code>&lt;%PRI%&gt;%timegenerated:::date-rfc3339% …</code>) uses <code>timegenerated</code> for the same reason; if you choose just one, understand what that choice means.</p>
 <h3 id="size">3.5 Message size<a class="headerlink" href="#size" title="Permanent link">¶</a></h3>
-<p>Maximum message length depends on the syslog implementation. Many older implementations cut messages at <strong>1,024 bytes</strong> (the limit RFC 3164 describes). UDP has its own limit: over IPv4, a single UDP datagram can carry at most 65,507 bytes of data (65,535 − 20-byte IP header − 8-byte UDP header). The book's 65,527 doesn't subtract the IP header.</p>
+<p>Maximum message length depends on the syslog implementation. Many older implementations cut messages at <strong>1,024 bytes</strong> (the limit RFC 3164 describes). UDP has its own limit: over IPv4, a single UDP datagram can carry at most 65,507 bytes of data (65,535 − 20-byte IP header − 8-byte UDP header). The 65,527 figure you sometimes see doesn't subtract the IP header.</p>
 <p>I sent this rsyslog UDP messages of various lengths.</p>
 <p><strong>(Actual output; start of each message and the length of the line stored)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>LEN01000  1156
@@ -16759,7 +16759,7 @@
 </span></code></pre></div>
 <p>TShark also splits the PRI into facility and level when it dissects syslog (this lab used port 10514, so I set the dissector with <code>-d udp.port==10514,syslog</code>). The default file format drops the PRI (the traditional file in 3.1), which makes it hard to tell a message's facility and severity from the log alone. That's why administrators often include the PRI in their configuration.</p>
 <h2 id="config">5. Reading the configuration: "where do this system's logs go?"<a class="headerlink" href="#config" title="Permanent link">¶</a></h2>
-<p>Here's the book's example adapted to this environment as the sender's configuration (only paths and addresses changed).</p>
+<p>Here's the sender's configuration for this environment.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>template(name="FullDateWithPRI" type="string" string="&lt;%PRI%&gt;%timegenerated:::date-rfc3339% %HOSTNAME% %syslogtag%%msg:::drop-last-lf%\n")
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>template(name="smsTemplate" type="string" string="%TIMESTAMP% %HOSTNAME% %syslogtag% %msg%\n")
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>$ActionFileDefaultTemplate FullDateWithPRI
@@ -16801,7 +16801,7 @@
 </tr>
 <tr>
 <td><code>@@host:port</code></td>
-<td>Forward over <strong>TCP</strong> ([Supplement]: the book's example has only <code>@</code>)</td>
+<td>Forward over <strong>TCP</strong> ([Supplement]: common examples have only <code>@</code>)</td>
 </tr>
 <tr>
 <td><code>^/path/program;template</code></td>
@@ -16861,7 +16861,7 @@
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">[Correction] <code>kern.!notice</code> on its own selects nothing</p>
-<p>The book says "<code>kern.!notice</code> would match all kernel messages with a severity lower than notice". In rsyslog's rules (and sysklogd's, on which they're based), <code>!</code> <strong>removes from what's already selected</strong>, so with nothing selected beforehand the result is empty. I checked directly.</p>
+<p>It's often said that "<code>kern.!notice</code> would match all kernel messages with a severity lower than notice". In rsyslog's rules (and sysklogd's, on which they're based), <code>!</code> <strong>removes from what's already selected</strong>, so with nothing selected beforehand the result is empty. I checked directly.</p>
 <p><strong>(Actual output; sending local6 debug, info, notice, warning and err one each)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>local6.!notice              → file never created (nothing matched)
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>local6.*;local6.!notice     → debug, info  (below notice)
@@ -16871,7 +16871,7 @@
 </div>
 <div class="admonition info">
 <p class="admonition-title">[Supplement] How <code>^</code> program execution actually behaves</p>
-<p>The book's <code>^/usr/local/bin/sms_send.py;smsTemplate</code> (legacy syntax) still worked in rsyslog 8.2312. Running it, <strong>a new program process was started for each message, with the message passed as a command-line argument</strong> (the script's arguments: <code>CARET_TEST</code>). Many messages mean as many processes, and message content lands on the command line verbatim, so rsyslog's documentation recommends <code>omprog</code>, which keeps the program running and passes messages on standard input.</p>
+<p>The legacy-syntax <code>^/usr/local/bin/sms_send.py;smsTemplate</code> still worked in rsyslog 8.2312. Running it, <strong>a new program process was started for each message, with the message passed as a command-line argument</strong> (the script's arguments: <code>CARET_TEST</code>). Many messages mean as many processes, and message content lands on the command line verbatim, so rsyslog's documentation recommends <code>omprog</code>, which keeps the program running and passes messages on standard input.</p>
 </div>
 <p><strong>Figure 5-1. Where logs go in this configuration</strong> (one group per selector, top to bottom: selector → destination)</p>
 <pre class="mermaid"><code>flowchart TD
@@ -16886,7 +16886,7 @@
     F3 ~~~ E["*.emerg"]
     E --&gt; P1["program: SMS script (omprog)"]
     E -.-&gt; X["also matches *.info, so it also goes&lt;br/&gt;to messages and the UDP forward"]</code></pre>
-<p><strong>How to read it:</strong> a message matching a selector goes to the destinations its arrows point to. A message matching several selectors goes to <strong>all</strong> their destinations (dotted line: an <code>*.emerg</code> message also matches <code>*.info</code>, so it also goes to messages and the UDP forward). The unlinked gaps between groups only stack them vertically and don't imply any order. As the book says, "where does this system's log data go?" is a deceptively complex question even for a basic configuration. During an investigation, collect the configuration (including <strong>included files</strong> such as <code>/etc/rsyslog.d/*.conf</code>) and draw a picture like this yourself.</p>
+<p><strong>How to read it:</strong> a message matching a selector goes to the destinations its arrows point to. A message matching several selectors goes to <strong>all</strong> their destinations (dotted line: an <code>*.emerg</code> message also matches <code>*.info</code>, so it also goes to messages and the UDP forward). The unlinked gaps between groups only stack them vertically and don't imply any order. "Where does this system's log data go?" is a deceptively complex question even for a basic configuration. During an investigation, collect the configuration (including <strong>included files</strong> such as <code>/etc/rsyslog.d/*.conf</code>) and draw a picture like this yourself.</p>
 <h2 id="transport">6. Transport: UDP, TCP and beyond<a class="headerlink" href="#transport" title="Permanent link">¶</a></h2>
 <h3 id="udp-loss">6.1 UDP loses messages silently<a class="headerlink" href="#udp-loss" title="Permanent link">¶</a></h3>
 <p>On the same computer (loopback), I fired 200,000 short messages at the receiver over UDP and over TCP.</p>

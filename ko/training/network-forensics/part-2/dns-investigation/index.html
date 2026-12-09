@@ -16465,18 +16465,18 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">실습 환경과 표기</p>
-<p><strong>(직접 실행 결과)</strong>​는 2.6강에서 만든 <strong>연습용 DNS 계층</strong>(Unbound 1.19.2, 루프백 주소)에 공격자 역할의 영역 <code>example.org</code>를 더해 얻었습니다. 공격자 쪽 동작(이름을 <code>127.0.0.1</code>에 두었다가 바꾸기, 주소를 계속 갈아 끼우는 빠른 플럭스, 날짜로 이름 만들기)은 모두 <strong>연습용으로 직접 흉내 낸 것</strong>이고, 실제 악성코드는 쓰지 않았습니다. 시간은 압축했어요. 실제로는 몇 시간, 며칠에 걸칠 일을 몇십 초 안에 일으켰습니다. 패시브 DNS 기록은 Zeek 9.0.1(공식 Docker 이미지)과 TShark 4.2.2로 만들었습니다. 교재가 소개하는 passivedns 도구는 이 환경에서 소스를 빌드해 실행할 수 없어서 <strong>돌려 보지 못했고</strong>, 그 출력 형식은 설명으로만 다룹니다. 암호화 DNS는 Unbound의 DoT(853)·DoH(443) 기능을 <code>127.0.0.20</code>에 켜고 curl 8.5.0과 dig 9.18.39로 확인했습니다. 주소는 문서용 주소, 도메인은 예시용입니다.</p>
+<p><strong>(직접 실행 결과)</strong>​는 2.6강에서 만든 <strong>연습용 DNS 계층</strong>(Unbound 1.19.2, 루프백 주소)에 공격자 역할의 영역 <code>example.org</code>를 더해 얻었습니다. 공격자 쪽 동작(이름을 <code>127.0.0.1</code>에 두었다가 바꾸기, 주소를 계속 갈아 끼우는 빠른 플럭스, 날짜로 이름 만들기)은 모두 <strong>연습용으로 직접 흉내 낸 것</strong>이고, 실제 악성코드는 쓰지 않았습니다. 시간은 압축했어요. 실제로는 몇 시간, 며칠에 걸칠 일을 몇십 초 안에 일으켰습니다. 패시브 DNS 기록은 Zeek 9.0.1(공식 Docker 이미지)과 TShark 4.2.2로 만들었습니다. 잘 알려진 passivedns 도구는 이 환경에서 소스를 빌드해 실행할 수 없어서 <strong>돌려 보지 못했고</strong>, 그 출력 형식은 설명으로만 다룹니다. 암호화 DNS는 Unbound의 DoT(853)·DoH(443) 기능을 <code>127.0.0.20</code>에 켜고 curl 8.5.0과 dig 9.18.39로 확인했습니다. 주소는 문서용 주소, 도메인은 예시용입니다.</p>
 </div>
 <h2 id="architecture">1. 조사에 유리한 DNS 구조<a class="headerlink" href="#architecture" title="Permanent link">¶</a></h2>
 <p>2.6강에서 봤듯이 DNS 분석은 네트워크에서 쓰이는 거의 모든 프로토콜의 맥박을 짚게 해 주고, 여러 악성 활동을 구체적으로 보여 줍니다. 그래서 위협 헌팅과 실시간 경보의 좋은 기반이에요.</p>
-<p>그러려면 구조가 받쳐 줘야 합니다. 가장 중요한 기능은 바깥(예: 공용 DNS <code>8.8.8.8</code>)에 통째로 맡기지 말라는 게 교재의 권고입니다.</p>
+<p>그러려면 구조가 받쳐 줘야 합니다. 가장 중요한 기능은 바깥(예: 공용 DNS <code>8.8.8.8</code>)에 통째로 맡기지 않는 것이 좋습니다.</p>
 <ol>
 <li><strong>사내 리졸버를 소수 둔다.</strong> 몇 대가 필요한지는 클라이언트 수와 지리적 분포에 따라 다릅니다.</li>
 <li><strong>경계 방화벽은 그 리졸버만 바깥 DNS로 나가게 한다.</strong> 사내 리졸버가 바깥에 대신 물어 줍니다.</li>
 <li><strong>모든 클라이언트는 사내 리졸버를 쓴다.</strong> DHCP로 설정을 나눠 주면 됩니다.</li>
 <li><strong>클라이언트가 바깥 DNS에 직접 가는 것은 방화벽에서 막는다.</strong></li>
 </ol>
-<p>그리고 DNS 기록을 <strong>남겨 두는 것</strong>이 조사에 큰 도움이 됩니다. 남기는 방법은 세 가지 정도이고, 교재는 이렇게 순위를 매깁니다.</p>
+<p>그리고 DNS 기록을 <strong>남겨 두는 것</strong>이 조사에 큰 도움이 됩니다. 남기는 방법은 세 가지 정도이고, 쓸모를 따지면 이런 순서예요.</p>
 <table>
 <thead>
 <tr>
@@ -16586,7 +16586,7 @@
 <p><strong>읽는 법:</strong> ①~③이 DNS, ④~⑤가 실제 통신입니다. 단일 플럭스에서는 ③의 A 레코드만 계속 바뀌고, ②의 권한 서버는 고정이라 그걸 막으면 됩니다. 이중 플럭스에서는 ②의 권한 서버도 장악된 PC들이고 계속 바뀝니다.</p>
 <p>대응은 좀 더 복잡하지만, 제대로 된 DNS 환경이라면 다룰 수 있습니다. DNS 관리자가 알려진 악성 도메인의 권한을 <strong>사내 리졸버에서 가로채</strong>(sinkhole, 예: RPZ 같은 기능) 아예 조회되지 않게 할 수 있어요. 더 중요한 건, 1절의 구조가 갖춰져 있다면 조사자가 DNS 기록으로 <strong>감염 범위를 정하고 새로 감염된 PC를 빠르게 찾을 수 있다</strong>는 점입니다. 그러자 공격자들은 다시 한 단계 올려 DGA(4절)를 쓰기 시작했습니다.</p>
 <h3 id="flux-filters">3.3 Wireshark 필터로 찾기, 그리고 오탐<a class="headerlink" href="#flux-filters" title="Permanent link">¶</a></h3>
-<p>사람 눈에는 빠른 플럭스가 꽤 뚜렷하지만, 기계가 미리 규칙으로 잡아내기는 어렵습니다. 교재가 제시하는 표시 필터는 두 가지예요. 이것들은 <strong>차단용이 아니라 탐지 보조용</strong>입니다. 오탐이 반드시 많이 나오기 때문이에요.</p>
+<p>사람 눈에는 빠른 플럭스가 꽤 뚜렷하지만, 기계가 미리 규칙으로 잡아내기는 어렵습니다. 흔히 쓰는 표시 필터는 두 가지예요. 이것들은 <strong>차단용이 아니라 탐지 보조용</strong>입니다. 오탐이 반드시 많이 나오기 때문이에요.</p>
 <ul>
 <li><code>dns.resp.ttl &lt; 300</code>: TTL이 5분보다 짧은 응답. 빠른 플럭스는 캐시를 최소화해야 하므로 TTL이 짧습니다. 하지만 정상 레코드에도 흔해요.</li>
 <li><code>dns.count.answers &gt; 12</code>: 답이 12개를 넘는 응답. 빠른 플럭스는 많은 중계 PC를 쓰니 답이 많을 수 있지만, 고가용성·지역 기반 부하 분산 때문에 정상적인 큰 답도 늘고 있고, 빠른 플럭스는 답이 몇 개뿐이어도 충분히 효과적입니다.</li>
@@ -16603,7 +16603,7 @@
 </span><span id="__span-5-8"><a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>      1 pool.example.com    16
 </span></code></pre></div>
 <p><code>ip.src==127.0.0.10</code>은 "리졸버가 보낸 응답만"이라는 조건입니다. 바깥 권한 서버에서 온 응답까지 세면 같은 답이 두 번 세져요.</p>
-<p>해석: TTL 필터는 공격자 이름 둘과 함께 <strong>정상 이름 둘</strong>(<code>cdn</code>, <code>www</code>)을 잡았고, 답 개수 필터는 <code>c2</code>와 함께 <strong>정상적인 큰 답</strong>(<code>pool</code>)을 잡았습니다. 어느 필터도 혼자서는 판정을 못 해요. 둘을 함께 만족하는 건 <code>c2</code>뿐이었고, 무엇보다 <code>c2</code>는 <strong>물을 때마다 주소가 전부 바뀌었다</strong>는 점이 결정적입니다. 이건 필터 한 번이 아니라 <strong>시간에 걸친 기록</strong>(패시브 DNS)이 있어야 보여요. 교재의 결론도 같습니다. 가장 효과적인 방법은 그 환경의 <strong>평소 DNS 활동을 기준선</strong>으로 삼고, 거기서 벗어나는 것을 더 조사하는 것입니다.</p>
+<p>해석: TTL 필터는 공격자 이름 둘과 함께 <strong>정상 이름 둘</strong>(<code>cdn</code>, <code>www</code>)을 잡았고, 답 개수 필터는 <code>c2</code>와 함께 <strong>정상적인 큰 답</strong>(<code>pool</code>)을 잡았습니다. 어느 필터도 혼자서는 판정을 못 해요. 둘을 함께 만족하는 건 <code>c2</code>뿐이었고, 무엇보다 <code>c2</code>는 <strong>물을 때마다 주소가 전부 바뀌었다</strong>는 점이 결정적입니다. 이건 필터 한 번이 아니라 <strong>시간에 걸친 기록</strong>(패시브 DNS)이 있어야 보여요. 가장 효과적인 방법은 그 환경의 <strong>평소 DNS 활동을 기준선</strong>으로 삼고, 거기서 벗어나는 것을 더 조사하는 것입니다.</p>
 <div class="admonition tip">
 <p class="admonition-title">기록으로 \"주소가 계속 바뀌는 이름\" 찾기</p>
 <p>Zeek의 <code>dns.log</code>처럼 답이 한 줄에 모여 있으면, 이름별로 <strong>서로 다른 답 주소의 수</strong>를 세는 것이 TTL보다 강한 신호입니다. 이 실습의 Zeek 9.0.1 <code>dns.log</code>(탭 구분)에서는 10번째 칸이 <code>query</code>, 22번째 칸이 <code>answers</code>였어요.</p>
@@ -16655,7 +16655,7 @@
 </span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>---
 </span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>DGA 20개 평균: 엔트로피 3.21, 모음 비율 0.20
 </span></code></pre></div>
-<p>해석: 평균은 갈리지만, <strong>이름 하나하나는 겹칩니다</strong>. 정상적인 <code>weatherforecast</code>(3.19)가 DGA인 <code>aghaceejpr</code>(2.92)보다 엔트로피가 높고, <code>aghaceejpr</code>은 모음 비율도 정상 이름과 같아요. 짧은 이름은 엔트로피의 최댓값 자체가 작아서(10글자면 log₂10 ≈ 3.32) 더 구분이 안 됩니다. 그래서 교재도 DGA를 기계로 미리 잡는 일은 "오탐이 많은 넓은 그물 없이는 거의 불가능"하다고 말합니다. 예전 사례처럼 DGA가 특정 도메인 아래(예전의 <code>co.cc</code> 같은)에만 이름을 만든다면 그 도메인 전체를 막을 수 있지만, 충분히 무작위적이고 특징 없는 이름을 만든다면 악성코드의 접속을 <strong>예방하지는 못한다</strong>는 걸 받아들여야 해요. 휴리스틱은 <strong>탐지 보조</strong>로, NXDOMAIN 폭증과 "처음 보는 이름", 그 뒤의 실제 연결과 함께 씁니다.</p>
+<p>해석: 평균은 갈리지만, <strong>이름 하나하나는 겹칩니다</strong>. 정상적인 <code>weatherforecast</code>(3.19)가 DGA인 <code>aghaceejpr</code>(2.92)보다 엔트로피가 높고, <code>aghaceejpr</code>은 모음 비율도 정상 이름과 같아요. 짧은 이름은 엔트로피의 최댓값 자체가 작아서(10글자면 log₂10 ≈ 3.32) 더 구분이 안 됩니다. 그래서 DGA를 기계로 미리 잡는 일은 오탐이 많은 넓은 그물 없이는 거의 불가능하다고 보는 게 현실적이에요. 예전 사례처럼 DGA가 특정 도메인 아래(예전의 <code>co.cc</code> 같은)에만 이름을 만든다면 그 도메인 전체를 막을 수 있지만, 충분히 무작위적이고 특징 없는 이름을 만든다면 악성코드의 접속을 <strong>예방하지는 못한다</strong>는 걸 받아들여야 해요. 휴리스틱은 <strong>탐지 보조</strong>로, NXDOMAIN 폭증과 "처음 보는 이름", 그 뒤의 실제 연결과 함께 씁니다.</p>
 <h3 id="chrome-probes">4.3 [변경됨] 오탐의 대표 주자: 브라우저의 가로채기 탐지 질의<a class="headerlink" href="#chrome-probes" title="Permanent link">¶</a></h3>
 <p>일부 ISP와 서비스 업체는 존재하지 않는 도메인에도 <strong>NXDOMAIN을 주지 않고</strong>, 사용자를 광고가 붙은 "검색 페이지"로 보내는 주소를 돌려줍니다. Chromium 계열 브라우저는 이런 <strong>DNS 가로채기를 탐지</strong>하려고, 존재할 리 없는 이상한 이름(7~15글자의 무작위 한 단어 이름 세 개)을 묻고, NXDOMAIN이 아닌 답이 오면 가로채기를 의심했습니다. 문제는 이 질의가 <strong>DGA와 아주 비슷해 보인다</strong>는 거예요.</p>
 <p>연습용으로 비슷한 모양의 이름 세 개를 다른 PC(<code>127.0.0.104</code>)에서 물었습니다(4.1절 결과의 <code>127.0.0.104 3</code>이 그것). 엔트로피는 3.32, 3.32, 3.58로 연습용 DGA 평균보다도 높았습니다. 그리고 점이 없는 이름이라 리졸버가 <strong>루트 서버까지</strong> 물어 NXDOMAIN을 받아 왔어요(바깥 캡처에 <code>qxkzvbtrwe</code> 등이 루트로 간 기록이 있음).</p>
@@ -16669,7 +16669,7 @@
 </ul>
 <p>정책 이름은 <code>IntranetRedirectBehavior</code>(Chrome 88부터)입니다. <strong>조사에서의 의미:</strong> 2022년 무렵 이후의 일반 사용자 트래픽에서는 이 무작위 질의를 덜 보게 됐지만, ① 오래된 브라우저, ② 기업 정책으로 켠 환경, ③ 비슷한 방식을 쓰는 다른 소프트웨어에서는 여전히 나옵니다. "무작위 한 단어 이름 세 개가 브라우저 시작 무렵 한꺼번에"라는 모양을 알아 두면 DGA와 구분하는 데 도움이 됩니다.</p>
 </div>
-<p>이런 소프트웨어가 Chrome만은 아닙니다. 교재는 Viscosity라는 OpenVPN 클라이언트를 예로 듭니다. 이 클라이언트의 확인 질의는 늘 <code>.viscosity</code>라는 (있을 수 없는) 최상위 도메인으로 끝나고, 이름 안에 지금 쓰는 <strong>터널 인터페이스 이름</strong>(<code>utun10</code> 같은)이 들어 있어요. 오탐이기는 하지만, 그 PC의 설정을 엿볼 수 있는 단서이기도 합니다.</p>
+<p>이런 소프트웨어가 Chrome만은 아닙니다. Viscosity라는 OpenVPN 클라이언트가 좋은 예입니다. 이 클라이언트의 확인 질의는 늘 <code>.viscosity</code>라는 (있을 수 없는) 최상위 도메인으로 끝나고, 이름 안에 지금 쓰는 <strong>터널 인터페이스 이름</strong>(<code>utun10</code> 같은)이 들어 있어요. 오탐이기는 하지만, 그 PC의 설정을 엿볼 수 있는 단서이기도 합니다.</p>
 <h2 id="more-uses">5. 패시브 DNS로 할 수 있는 다른 일들<a class="headerlink" href="#more-uses" title="Permanent link">¶</a></h2>
 <p>자기 조직의 패시브 DNS 증거를 모아 두면 조사에 쓸 곳이 많습니다.</p>
 <ul>
@@ -16751,7 +16751,7 @@
 <li><strong>DoH</strong>: 결국 특정한 내용을 담은 HTTPS일 뿐이라, 2.4강의 <strong>HTTPS 프로파일링</strong> 방법이 그대로 쓰입니다(어느 이름으로, 얼마나 자주, 얼마나 작은 요청을 보내나).</li>
 </ul>
 <div class="admonition info">
-<p class="admonition-title">[보충] 교재 이후의 변화(2026-11-05 기준)</p>
+<p class="admonition-title">[보충] 최근의 변화(2026-11-05 기준)</p>
 <ul>
 <li><strong>새 방식</strong>: DNS over QUIC(DoQ, RFC 9250, 2022년, UDP 853)이 표준이 됐습니다. 그리고 HTTP/3 위의 DoH도 가능해져, 2.3강에서 본 것처럼 <strong>UDP 443</strong>의 QUIC 안에 DNS가 들어갈 수 있어요.</li>
 <li><strong>운영체제 수준의 지원</strong>: Windows 11, macOS, iOS, Android 등이 운영체제 차원에서 암호화 DNS를 지원합니다. 이 경우 Sysmon 이벤트 22처럼 운영체제 DNS 클라이언트를 지켜보는 기록에는 남지만, 네트워크의 53번 기록에는 남지 않습니다.</li>

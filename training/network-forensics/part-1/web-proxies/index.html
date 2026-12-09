@@ -13030,7 +13030,7 @@
   <a href="#syntax-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8.2 [Changed] The source material's config vs today's syntax
+        8.2 [Changed] Old config examples vs today's syntax
       
     </span>
   </a>
@@ -16415,7 +16415,7 @@
   <a href="#syntax-changes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8.2 [Changed] The source material's config vs today's syntax
+        8.2 [Changed] Old config examples vs today's syntax
       
     </span>
   </a>
@@ -16681,7 +16681,7 @@
 </span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>2026-10-12 09:40:02 10.10.7.15  GET  http://parcel-redelivery.example/track?id=5521  403
 </span></code></pre></div>
 <p>The facts these four lines show directly: three PCs (<code>.7.11</code>, <code>.6.14</code>, <code>.7.15</code>) connected to the same domain, only <code>.7.11</code> also fetched a ZIP file, and <code>.7.15</code>'s request ended with <code>403</code> (forbidden), probably because a block policy went in between. The hypothesis you can form is "the same phishing email went to several people". To conclude, check the mail server records (who received an email with that link) and each PC's execution records. And it's worth checking whether the ZIP <code>.7.11</code> downloaded is still in the cache.</p>
-<p><strong>[Supplement] Conditions worth checking first in proxy logs.</strong> There are public cheat sheets listing suspicious conditions in proxy logs. The source material recommends a web proxy event analysis cheat sheet by security researcher Florian Roth; I couldn't confirm where that document is currently published. Here are representative conditions, listed in my own words. None of them is evidence of malice on its own; they're criteria for picking "candidates to look at first".</p>
+<p><strong>[Supplement] Conditions worth checking first in proxy logs.</strong> There are public cheat sheets listing suspicious conditions in proxy logs. The web proxy event analysis cheat sheet by security researcher Florian Roth is well known; I couldn't confirm where that document is currently published. Here are representative conditions, listed in my own words. None of them is evidence of malice on its own; they're criteria for picking "candidates to look at first".</p>
 <ul>
 <li>URLs that request an <strong>IP address directly</strong> instead of a domain</li>
 <li><strong>Executables, scripts or archives</strong> downloaded from never-before-seen domains</li>
@@ -16716,7 +16716,7 @@
 </ul>
 <p>The most important result for the investigator: with interception on, the proxy logs HTTPS requests with the <strong>full URL</strong> too, like <code>GET https://news.example/article/77</code>. You'll see exactly this difference in lesson 1.4's investigation walkthrough. And remember that sites passed through on the exception list still leave only a <code>CONNECT</code> line. "That site's URL isn't in the log" may mean it was on the exception list, not that nobody visited.</p>
 <h3 id="tls-today">5.3 [Supplement] What has changed in today's TLS landscape<a class="headerlink" href="#tls-today" title="Permanent link">¶</a></h3>
-<p>Since the source material was written, TLS has seen several changes that affect investigators. Part 5 goes into detail; here are just the proxy-related ones.</p>
+<p>In recent years TLS has seen several changes that affect investigators. Part 5 goes into detail; here are just the proxy-related ones.</p>
 <ul>
 <li><strong>In TLS 1.3 the server certificate travels encrypted.</strong> You used to see the server certificate just by looking at packets, but with TLS 1.3 a device watching in the middle (a packet sensor) can't see it. Only a device that is one end of the connection, like a proxy, can. That makes proxy records more valuable.</li>
 <li><strong>ECH (Encrypted Client Hello) hides even the server name (SNI).</strong> A device watching in the middle can't even see which site was visited. With an explicit proxy, however, the browser writes the destination directly in <code>CONNECT host:443</code>, so the proxy log still records the hostname.</li>
@@ -16766,7 +16766,7 @@
 </tr>
 </tbody>
 </table>
-<p><strong>[Changed]</strong> The source material called Broadcom's product "Symantec WebFilter (formerly Blue Coat)". As of 2026-11-05, Broadcom's support documentation covers this proxy family as "Edge SWG (ProxySG)" (<a href="https://knowledge.broadcom.com/external/article/240610/edge-swg-proxysg-access-log-fields.html">Broadcom knowledge article 240610: Edge SWG (ProxySG) access log fields</a>). WebFilter is closer to the name of the URL categorisation database the proxy uses. Product names change often through acquisitions, so in reports it's better to confirm from the config and log headers "what device and version it actually was, whatever it's called".</p>
+<p><strong>[Changed]</strong> For a while this Broadcom product was called "Symantec WebFilter (formerly Blue Coat)". As of 2026-11-05, Broadcom's support documentation covers this proxy family as "Edge SWG (ProxySG)" (<a href="https://knowledge.broadcom.com/external/article/240610/edge-swg-proxysg-access-log-fields.html">Broadcom knowledge article 240610: Edge SWG (ProxySG) access log fields</a>). WebFilter is closer to the name of the URL categorisation database the proxy uses. Product names change often through acquisitions, so in reports it's better to confirm from the config and log headers "what device and version it actually was, whatever it's called".</p>
 <p><strong>[Supplement] How cloud proxies differ for investigation.</strong> Cloud proxies like Zscaler have the advantage of collecting home workers' traffic too. But the logs and config live in <strong>the vendor's cloud</strong>, so you can't get evidence by copying a server's disk. You have to get it via the admin console, an API or log forwarding (SIEM integration), and retention is set by contract. When writing an incident response plan, check in advance "who can get the logs, how fast, and in what format".</p>
 <h3 id="commercial-vs-foss">6.1 Commercial vs open source: what's different for an investigator<a class="headerlink" href="#commercial-vs-foss" title="Permanent link">¶</a></h3>
 <p>There's no right answer to "is commercial or open source better?" Each has pros and cons. For an investigator, though, the differences are clear.</p>
@@ -16851,12 +16851,12 @@
 <p><strong>TLS interception rules: <code>ssl_bump</code>.</strong> Squid processes a TLS connection in several steps and decides at each step whether to look (peek), pass it through (splice) or intercept (bump). The config above ① peeks at the client's greeting (Client Hello) in the first step to learn the server name being requested (<code>peek step1</code>), ② passes through without interception if that name is one of the banking or healthcare example domains (<code>splice no_bump</code>), ③ intercepts everything else (<code>bump all</code>). If no rule matches, the default action is <code>splice</code> (pass through).</p>
 <p>For the investigator, ② is the key. Records for <code>.bank.example</code> and <code>.health.example</code> appear in the log only as <code>CONNECT</code> lines. You're confirming in the config itself section 5.2's point that "no URL may be due to the exception list".</p>
 <p><strong>Logs and cache.</strong> <code>access_log daemon:/var/log/squid/access.log squid</code> means write the access log to <code>/var/log/squid/access.log</code> in Squid's native format (<code>squid</code>). The <code>daemon:</code> prefix has a separate helper process write the file. If the format name isn't <code>squid</code> but a self-defined name, there will be a <code>logformat</code> line somewhere in the same config; find it to confirm the field order (lesson 1.3). <code>strip_query_terms off</code> means log the query string after <code>?</code> in URLs too. Squid's default is <code>on</code>, which <strong>strips query strings</strong> before logging. That default protects privacy, so switching it <code>off</code> needs agreement from the people with authority. <code>cache_dir ufs /var/spool/squid 51200 16 256</code> means keep a <code>ufs</code>-type disk cache in <code>/var/spool/squid</code> of up to 51,200 MB (50 GB), split into 16 first-level folders each with 256 second-level folders. That's why cache files appear two numbered folder levels down, like <code>/var/spool/squid/00/05/000005F4</code> (lesson 1.5).</p>
-<h3 id="syntax-changes">8.2 [Changed] The source material's config vs today's syntax<a class="headerlink" href="#syntax-changes" title="Permanent link">¶</a></h3>
-<p>The source material's example config uses Squid syntax from a few years ago, so it differs from the current version in places (as of 2026-11-05 the latest stable release is Squid 7.6, and Squid 6 is out of support). Checked against the Squid 7 branch's original config documentation (<code>src/cf.data.pre</code>) and config parsing code.</p>
+<h3 id="syntax-changes">8.2 [Changed] Old config examples vs today's syntax<a class="headerlink" href="#syntax-changes" title="Permanent link">¶</a></h3>
+<p>The example configs you commonly see use Squid syntax from a few years ago, so it differs from the current version in places (as of 2026-11-05 the latest stable release is Squid 7.6, and Squid 6 is out of support). Checked against the Squid 7 branch's original config documentation (<code>src/cf.data.pre</code>) and config parsing code.</p>
 <table>
 <thead>
 <tr>
-<th>Line in the source material</th>
+<th>Old config line</th>
 <th>Current status</th>
 <th>What the investigator should know</th>
 </tr>

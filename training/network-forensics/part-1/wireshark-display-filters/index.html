@@ -13103,7 +13103,7 @@
   <a href="#old-behavior" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6.1 The source material's explanation (old behaviour)
+        6.1 The older explanation (old behaviour)
       
     </span>
   </a>
@@ -16230,7 +16230,7 @@
   <a href="#old-behavior" class="md-nav__link">
     <span class="md-ellipsis">
       
-        6.1 The source material's explanation (old behaviour)
+        6.1 The older explanation (old behaviour)
       
     </span>
   </a>
@@ -16424,7 +16424,7 @@
 <li>Comparisons, sets, substrings, regular expressions and functions, and <strong>operator precedence that's the opposite of BPF's</strong></li>
 <li>Finding field names, and "Apply as Filter" vs "Prepare as Filter"</li>
 <li>The syntax checker's green, red and yellow, and what it doesn't tell you</li>
-<li><strong>Multi-value fields and <code>!=</code></strong>: the difference between the source material's explanation and today's behaviour (since 3.6)</li>
+<li><strong>Multi-value fields and <code>!=</code></strong>: the difference between the older explanation and today's behaviour (since 3.6)</li>
 <li>Following TCP streams, "Decode As", and capturing directly in Wireshark</li>
 </ul>
 </div>
@@ -16556,7 +16556,7 @@
 </table>
 <p>The first line reads as <code>404 or (301 and source is that PC)</code>, so the server's 404 response (packet 6) matched. The same shape in BPF would have read the opposite way. Switching between the two languages, this difference is easy to forget, so the safest habit is <strong>parentheses whenever you mix them, in either language</strong>.</p>
 <h3 id="sets">3.2 [Changed] Sets use commas<a class="headerlink" href="#sets" title="Permanent link">¶</a></h3>
-<p>To check whether a value is one of several, use a set instead of a long chain of <code>or</code>s. The source material separates elements with <strong>spaces</strong>, as in <code>http.response.code in { 200 301 302 404 }</code>, but since Wireshark 3.6 set elements must be separated by <strong>commas</strong>, and space separation became syntax "to be removed in a future version". Testing in 4.2.2, it really was an error (actual output):</p>
+<p>To check whether a value is one of several, use a set instead of a long chain of <code>or</code>s. Older examples separate elements with <strong>spaces</strong>, as in <code>http.response.code in { 200 301 302 404 }</code>, but since Wireshark 3.6 set elements must be separated by <strong>commas</strong>, and space separation became syntax "to be removed in a future version". Testing in 4.2.2, it really was an error (actual output):</p>
 <table>
 <thead>
 <tr>
@@ -16595,7 +16595,7 @@
 <tr>
 <td><code>http.cookie matches "(?i)username"</code></td>
 <td>1</td>
-<td>The source material's method. <code>(?i)</code> means "ignore case"</td>
+<td>The long-standing method. <code>(?i)</code> means "ignore case"</td>
 </tr>
 <tr>
 <td><code>http.cookie matches "username"</code></td>
@@ -16614,9 +16614,9 @@
 </tr>
 </tbody>
 </table>
-<p>The source material says to add <code>(?i)</code> to make <code>matches</code> ignore case, but the current Wireshark documentation describes <code>matches</code> as a PCRE2 regular expression that is <strong>case-insensitive by default</strong>, and 4.2.2 behaved that way. <code>(?i)</code> is harmless but unnecessary; it's when you want case <strong>sensitivity</strong> that you add <code>(?-i)</code>. <code>contains</code>, on the other hand, is still case-sensitive, so when you don't know the case, wrap the field in <code>lower()</code> or use <code>matches</code>. Besides <code>lower()</code>, the current documentation lists more functions such as <code>upper()</code>, <code>len()</code> and <code>count()</code>.</p>
+<p>You'll often be told to add <code>(?i)</code> to make <code>matches</code> ignore case, but the current Wireshark documentation describes <code>matches</code> as a PCRE2 regular expression that is <strong>case-insensitive by default</strong>, and 4.2.2 behaved that way. <code>(?i)</code> is harmless but unnecessary; it's when you want case <strong>sensitivity</strong> that you add <code>(?-i)</code>. <code>contains</code>, on the other hand, is still case-sensitive, so when you don't know the case, wrap the field in <code>lower()</code> or use <code>matches</code>. Besides <code>lower()</code>, the current documentation lists more functions such as <code>upper()</code>, <code>len()</code> and <code>count()</code>.</p>
 <h3 id="dissector-dependence">3.4 It only matches if the dissector knows it<a class="headerlink" href="#dissector-dependence" title="Permanent link">¶</a></h3>
-<p>Let's test one of the source material's examples: "HTTP on ports other than 80 and 8080 containing <code>stolen</code>". Packet 8 in the practice file POSTs <code>stolen=orchid-007</code> to port 4444 (actual output):</p>
+<p>Let's test a commonly cited example: "HTTP on ports other than 80 and 8080 containing <code>stolen</code>". Packet 8 in the practice file POSTs <code>stolen=orchid-007</code> to port 4444 (actual output):</p>
 <table>
 <thead>
 <tr>
@@ -16698,12 +16698,12 @@
 </tr>
 </tbody>
 </table>
-<p>The source material's typical yellow example is <code>!=</code>. In older versions, using <code>!=</code> raised a yellow warning that "results may not be what you expect". Why, and how it has changed now, is the subject of the next section. With no GUI in this environment, I couldn't confirm directly whether today's version still shows yellow for <code>!=</code>.</p>
+<p>The typical yellow example was <code>!=</code>. In older versions, using <code>!=</code> raised a yellow warning that "results may not be what you expect". Why, and how it has changed now, is the subject of the next section. With no GUI in this environment, I couldn't confirm directly whether today's version still shows yellow for <code>!=</code>.</p>
 <p>And the most important limit: <strong>the syntax checker checks syntax only, not logic.</strong> Green doesn't mean it selects the packets you want. In section 3.1's precedence example, the filter without parentheses had perfectly valid syntax too. So test filters <strong>against known packets</strong> to confirm the results are right.</p>
 <h2 id="multi-value">6. [Changed] Multi-value fields and <code>!=</code><a class="headerlink" href="#multi-value" title="Permanent link">¶</a></h2>
 <p>Some fields appear <strong>several times</strong> in one packet. A DNS response's address (<code>dns.a</code>) appears several times if there are several answers; <code>ip.addr</code> appears twice (source and destination), and so does <code>tcp.port</code>. Asking "not equal" of such fields is trickier than it sounds. Does it mean "all values are not equal" or "at least one value is not equal"?</p>
-<h3 id="old-behavior">6.1 The source material's explanation (old behaviour)<a class="headerlink" href="#old-behavior" title="Permanent link">¶</a></h3>
-<p>The source material explains it like this: filtering with <code>dns.a != X</code> matched a packet whose response clearly contained X, because that response also had another <code>dns.a</code> that <strong>wasn't</strong> X. So the old <code>!=</code> was true "<strong>if any value is not equal</strong>". To find "responses that don't contain X", it said to write <code>dns.a &amp;&amp; !(dns.a == X)</code>: among packets with <code>dns.a</code>, exclude those where <strong>any</strong> value equals X.</p>
+<h3 id="old-behavior">6.1 The older explanation (old behaviour)<a class="headerlink" href="#old-behavior" title="Permanent link">¶</a></h3>
+<p>Older material explains it like this: filtering with <code>dns.a != X</code> matched a packet whose response clearly contained X, because that response also had another <code>dns.a</code> that <strong>wasn't</strong> X. So the old <code>!=</code> was true "<strong>if any value is not equal</strong>". To find "responses that don't contain X", it said to write <code>dns.a &amp;&amp; !(dns.a == X)</code>: among packets with <code>dns.a</code>, exclude those where <strong>any</strong> value equals X.</p>
 <h3 id="new-behavior">6.2 Today's behaviour<a class="headerlink" href="#new-behavior" title="Permanent link">¶</a></h3>
 <p><strong>Since Wireshark 3.6, <code>a != b</code> always means the same as <code>!(a == b)</code>.</strong> The release notes explain that with this change, <code>ip.addr != 1.1.1.1</code> works "as expected", giving the same result as <code>ip.src != 1.1.1.1 and ip.dst != 1.1.1.1</code>, and it removes the contradiction of <code>a == b</code> and <code>a != b</code> both being true (checked 2026-11-05). A separate operator was introduced for the old meaning: <code>~=</code> in 3.6, then in 4.0.0 <code>~=</code> was deprecated in favour of <code>!==</code>. The current documentation summarises:</p>
 <table>
@@ -16762,7 +16762,7 @@
 <tr>
 <td><code>dns.a &amp;&amp; !(dns.a == 203.0.113.70)</code></td>
 <td>2</td>
-<td>The source material's workaround; now the same as the line above</td>
+<td>The workaround once recommended; now the same as the line above</td>
 </tr>
 <tr>
 <td><code>dns.a !== 203.0.113.70</code></td>
@@ -16796,7 +16796,7 @@
 </tr>
 </tbody>
 </table>
-<p>With the <code>!=</code> of the source material's era, packet 1 would have matched too. Now only packet 2 does. The last row is interesting as well: under the old behaviour, <code>ip.addr != 10.10.6.14</code> would have matched almost every packet (one of source or destination is always another address), but now it has the intuitive meaning "packets not involving that PC", and matched 0.</p>
+<p>With the <code>!=</code> of older versions, packet 1 would have matched too. Now only packet 2 does. The last row is interesting as well: under the old behaviour, <code>ip.addr != 10.10.6.14</code> would have matched almost every packet (one of source or destination is always another address), but now it has the intuitive meaning "packets not involving that PC", and matched 0.</p>
 <p><strong>Why does this matter for investigations?</strong> Because the same filter string <strong>selects different packets depending on the Wireshark version</strong>. Rerun a report's or script's <code>!=</code> filter written for a version before 3.6 on today's version, and it gives <strong>a different result silently</strong>, with no error. So reports must record the <strong>tool version</strong> alongside the filters used, and when reusing someone else's filters, check which version's meaning they were written for. And when asking "not" of a multi-value field, <strong>choose explicitly</strong> the meaning you want: <code>!=</code> (none equal) or <code>!==</code> (at least one different). Running filters on large data sets without understanding these nuances produces grossly inaccurate results.</p>
 <h2 id="follow-stream">7. Following TCP streams<a class="headerlink" href="#follow-stream" title="Permanent link">¶</a></h2>
 <p>Looking at packets one at a time doesn't show the flow of a conversation well, because HTTP requests and responses are split across several packets. <strong>Follow TCP Stream</strong> stitches together just the data portion of one TCP connection in order, showing the whole conversation in one view. It's one of the features you'll use most in this series and in real cases.</p>
@@ -16893,7 +16893,7 @@
 <p><strong>Question 4. (Case)</strong> To find requests with <code>curl</code> in the User-Agent you used <code>http.user_agent contains "curl"</code>, but requests sending <code>CURL/8.5.0</code> or <code>Curl/7.88</code> were missed. Explain why and fix it two ways.</p>
 <details class="success">
 <summary>Answer and explanation</summary>
-<p><code>contains</code> is <strong>case-sensitive</strong>, so it treats <code>curl</code>, <code>CURL</code> and <code>Curl</code> as different text. Fix it by ① lowercasing the field before comparing, as in <code>lower(http.user_agent) contains "curl"</code>, or ② using <code>matches</code>, which ignores case by default, as in <code>http.user_agent matches "curl"</code>. Writing <code>matches "(?i)curl"</code> as in the source material works too, but today's version ignores case even without <code>(?i)</code>. And remember the User-Agent is a value the program sets freely (lesson 1.3), so no <code>curl</code> doesn't mean it isn't a command-line tool.</p>
+<p><code>contains</code> is <strong>case-sensitive</strong>, so it treats <code>curl</code>, <code>CURL</code> and <code>Curl</code> as different text. Fix it by ① lowercasing the field before comparing, as in <code>lower(http.user_agent) contains "curl"</code>, or ② using <code>matches</code>, which ignores case by default, as in <code>http.user_agent matches "curl"</code>. Writing <code>matches "(?i)curl"</code> the old way works too, but today's version ignores case even without <code>(?i)</code>. And remember the User-Agent is a value the program sets freely (lesson 1.3), so no <code>curl</code> doesn't mean it isn't a command-line tool.</p>
 </details>
 <p><strong>Question 5. (Dissector dependence)</strong> A colleague searched a whole pcap with <code>http contains "password"</code>, got 0 hits, and concluded "no password was ever sent in plaintext". When could this conclusion be wrong? Suggest a broader filter too.</p>
 <details class="success">

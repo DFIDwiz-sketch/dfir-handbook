@@ -16498,7 +16498,7 @@
 <p>네트워크 조사에서 가장 큰 벽은 암호화입니다. 제대로 쓴 강한 암호화를 "깨는" 쉬운 방법은 없고, 평문 서비스는 빠르게 사라지고 있습니다. 분석 방법이 <strong>내용을 본다는 전제</strong> 위에 서 있다면, 그 효과는 곧장 줄어들어요.</p>
 <p>그래도 암호화는 결국 <strong>신뢰</strong> 위에 서 있고, 신뢰 관계는 복잡합니다. 기업 환경에서는 1.2강에서 본 TLS 가로채기(프록시가 조직의 인증 기관으로 인증서를 다시 만들어 주는 방식)로 대부분의 TLS를 평문으로 검사하고 수집할 수 있습니다.</p>
 <h3 id="decrypt-later">3.2 [변경됨] "지금 떠 두고, 나중에 키로 푼다"는 이제 거의 안 된다<a class="headerlink" href="#decrypt-later" title="Permanent link">¶</a></h3>
-<p>교재는 수사기관 관점에서 "나중에 개인 키를 확보할 수 있다면(예: 압수수색), 지금 암호화된 트래픽을 떠 두는 것이 유용하고, 키를 얻으면 Wireshark 같은 도구로 풀 수 있다"고 설명합니다. 지금의 TLS에서 이 설명이 얼마나 맞는지 직접 시험했습니다.</p>
+<p>수사기관 관점에서는 "나중에 개인 키를 확보할 수 있다면(예: 압수수색), 지금 암호화된 트래픽을 떠 두는 것이 유용하고, 키를 얻으면 Wireshark 같은 도구로 풀 수 있다"고 보기도 합니다. 지금의 TLS에서 이 설명이 얼마나 맞는지 직접 시험했습니다.</p>
 <p>같은 서버 인증서와 개인 키로 세 가지 연결을 맺고, 각각 <code>GET /secret-report.txt</code> 요청을 보냈습니다. 그리고 tshark에 ① 아무 키도 주지 않고, ② <strong>서버 개인 키</strong>를 주고, ③ 클라이언트가 남긴 <strong>세션 키 기록(key log)</strong>​을 줘서 요청 경로가 보이는지 확인했습니다.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="c1"># ② 서버 개인 키로 풀기</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>t13.pcap<span class="w"> </span>-d<span class="w"> </span>tcp.port<span class="o">==</span><span class="m">8444</span>,tls<span class="w"> </span>-o<span class="w"> </span><span class="s1">'uat:rsa_keys:"srv.key",""'</span><span class="w"> </span>-Y<span class="w"> </span>http.request<span class="w"> </span>-T<span class="w"> </span>fields<span class="w"> </span>-e<span class="w"> </span>http.request.uri
@@ -16555,7 +16555,7 @@
 </ul>
 <div class="admonition info">
 <p class="admonition-title">[보충] SSH와 그 밖의 프로토콜</p>
-<p>교재는 SSHv2의 복호화된 내용에는 현재 접근할 수 없다고 적었습니다. SSHv2의 키 교환도 Diffie-Hellman 계열이라 같은 이유로 사후 복호화가 사실상 어렵습니다. 단말에서 키를 뽑아내는 연구와 도구는 있지만, 그건 단말 포렌식의 영역입니다.</p>
+<p>SSHv2의 복호화된 내용에는 지금도 접근할 수 없다고 보는 게 맞습니다. SSHv2의 키 교환도 Diffie-Hellman 계열이라 같은 이유로 사후 복호화가 사실상 어렵습니다. 단말에서 키를 뽑아내는 연구와 도구는 있지만, 그건 단말 포렌식의 영역입니다.</p>
 </div>
 <h3 id="flow-analysis">3.3 기회: 플로우 분석은 암호화된 트래픽에도 그대로 통한다<a class="headerlink" href="#flow-analysis" title="Permanent link">¶</a></h3>
 <p>내용을 못 본다면 <strong>내용이 필요 없는 분석</strong>을 합니다. 이것이 <strong>플로우 분석</strong>입니다. 주소와 포트뿐 아니라 <strong>패킷 크기와 시간 간격</strong>만으로도 단서를 만들고 가설을 세울 수 있습니다. 1.11강에서 5분 간격의 같은 크기(717바이트) 연결과 20MB 업로드를 내용 없이 찾아낸 것처럼요. 그리고 TLS 1.3이라도 Client Hello는 여전히 대부분 평문이라, ECH를 쓰지 않는 한 <strong>접속하려는 서버 이름(SNI)</strong>​이 보입니다(1.2강).</p>
@@ -16630,15 +16630,15 @@
 <p>요즘 VPN은 사내 목적지만 터널로 보내고 나머지 인터넷 트래픽은 사용자 회선으로 바로 내보내는 <strong>분할 터널</strong>(split tunneling) 설정이 흔합니다. 이 경우 원격 사용자의 웹 활동은 사내 프록시나 VPN 뒤의 수집 장비에 <strong>나타나지 않습니다.</strong> VPN 설정이 전체 터널인지 분할 터널인지를 먼저 확인하세요.</p>
 </div>
 <h2 id="wan-optimization">6. WAN 최적화: 구성도와 다른 흐름<a class="headerlink" href="#wan-optimization" title="Permanent link">¶</a></h2>
-<p>망의 속도와 효율을 높이는 장비도 흐름을 바꿉니다. 가장 흔한 예가 웹 프록시예요. 같은 내용은 원격 서버에서 <strong>한 번만</strong> 받아 두고, 안쪽의 여러 사용자에게는 빠른 LAN으로 나눠 줍니다(1.2강, 1.5강의 캐시). 이 생각이 HTTP 밖으로 넓어진 것이 <strong>WAN 최적화 장비</strong>입니다. 교재는 Riverbed SteelHead, F5 BIG-IP 같은 상용 제품을 예로 들고, 메일, 웹 앱, 파일 공유, 영상 등에 대해 투명하게 프록시처럼 동작한다고 설명합니다.</p>
+<p>망의 속도와 효율을 높이는 장비도 흐름을 바꿉니다. 가장 흔한 예가 웹 프록시예요. 같은 내용은 원격 서버에서 <strong>한 번만</strong> 받아 두고, 안쪽의 여러 사용자에게는 빠른 LAN으로 나눠 줍니다(1.2강, 1.5강의 캐시). 이 생각이 HTTP 밖으로 넓어진 것이 <strong>WAN 최적화 장비</strong>입니다. Riverbed SteelHead, F5 BIG-IP 같은 상용 제품이 대표적이고, 메일, 웹 앱, 파일 공유, 영상 등에 대해 투명하게 프록시처럼 동작합니다.</p>
 <p><strong>어려움:</strong> 클라이언트는 원격 서버와 연결했다고 생각하지만, 실제로는 가운데의 최적화 장비가 <strong>자기 캐시에서</strong> 답을 줄 수 있습니다. 그러면 원격 서버(그리고 최적화 장비 바깥쪽의 모든 구간)는 그 요청이 있었는지조차 모르고, 누가 요청했는지도 모릅니다. 바깥에서 보면 모든 연결이 최적화 장비에서 나온 것으로 보여요. 결국 <strong>실제 흐름이 구성도에서 기대한 것과 다릅니다.</strong> 바깥쪽 pcap에 "없다"고 해서 안쪽에서 요청이 없었다는 뜻이 아닙니다.</p>
 <p><strong>기회:</strong> 이런 장비는 대체로 <strong>로그를 아주 잘 남깁니다.</strong> 최적화 장비 양쪽에서 본 활동을 맞추는 데 귀한 자료가 되죠. 그리고 보통 큰 망의 경계에 놓이므로, 그 자리 자체가 수집이나 모니터링에 <strong>좋은 위치</strong>일 수 있습니다.</p>
 <h2 id="wireless">7. 무선랜: 벽에서 끝나지 않는다<a class="headerlink" href="#wireless" title="Permanent link">¶</a></h2>
 <p>무선랜은 이제 망의 주요 부분입니다. 불과 몇 년 전만 해도 기업망에 무선을 들이지 않겠다는 곳이 많았지만, 사용자 요구, 모바일 기기, 보안을 갖춘 구축 방식, 편리함 때문에 빠르게 퍼졌습니다.</p>
 <p><strong>어려움:</strong></p>
 <ul>
-<li><strong>망이 어디에나 있습니다.</strong> 무선망의 범위는 기반 장비만이 아니라 <strong>클라이언트 쪽 장비의 능력</strong>에도 달려 있어요. 송신 출력은 규제되지만 나쁜 의도를 가진 사람이 그걸 지킨다는 보장은 없고, 크거나 방향성이 강한 <strong>수신</strong> 안테나는 규제 대상이 아닌 경우가 많습니다. 그래서 물리적으로 "통제된" 무선망도 설계한 범위를 훨씬 넘어서 닿습니다. 교재 슬라이드의 그림처럼, 생각한 범위(사무실 안)와 실제 범위는 다릅니다.</li>
-<li><strong>법적 요구가 크게 달라집니다.</strong> 무선 신호를 수집하는 일은 지역마다 법이 다르고, 유선보다 제약이 많은 경우가 흔합니다. 반드시 <strong>법률 자문</strong>을 먼저 받으세요. 교재는 지도 서비스의 거리 촬영 차량이 무선 데이터를 수집해 크게 문제가 된 사례를 경고로 듭니다.</li>
+<li><strong>망이 어디에나 있습니다.</strong> 무선망의 범위는 기반 장비만이 아니라 <strong>클라이언트 쪽 장비의 능력</strong>에도 달려 있어요. 송신 출력은 규제되지만 나쁜 의도를 가진 사람이 그걸 지킨다는 보장은 없고, 크거나 방향성이 강한 <strong>수신</strong> 안테나는 규제 대상이 아닌 경우가 많습니다. 그래서 물리적으로 "통제된" 무선망도 설계한 범위를 훨씬 넘어서 닿습니다. 생각한 범위(사무실 안)와 실제 범위는 다릅니다.</li>
+<li><strong>법적 요구가 크게 달라집니다.</strong> 무선 신호를 수집하는 일은 지역마다 법이 다르고, 유선보다 제약이 많은 경우가 흔합니다. 반드시 <strong>법률 자문</strong>을 먼저 받으세요. 지도 서비스의 거리 촬영 차량이 무선 데이터를 수집해 크게 문제가 된 사례는 좋은 경고가 됩니다.</li>
 </ul>
 <p><strong>기회:</strong></p>
 <ul>
@@ -16668,7 +16668,7 @@
 <h2 id="everything-over-network">9. 흐름 ①: 모든 것이 네트워크 위로<a class="headerlink" href="#everything-over-network" title="Permanent link">¶</a></h2>
 <p>예전에는 한가하던 사내 LAN이 이제는 VLAN으로 나뉜 고속 스위치망이 됐고, 그래도 늘 느리다는 소리를 듣습니다. 음성(VoIP), 저장 장치(SAN, iSCSI), 백업, 원격 동기화, 영상, 보안 카메라까지 모두 네트워크 위로 올라왔어요.</p>
 <p><strong>어려움:</strong> 새 데이터는 새 분석 과제를 낳고, <strong>양이 엄청납니다.</strong> 수십 Gbps 회선에 초당 몇 GB씩 흐르는 일이 흔하니, 관련 있는 데이터만 골라내는 데 큰 노력이 듭니다. 이 과정에서 플로우 분석과 데이터 줄이기에 이렇게 많은 시간을 쓰는 이유가 이것입니다. 플로우로 많은 트래픽을 <strong>빠르게 특징짓고</strong>, 깊이 볼 <strong>시간대</strong>를 찾은 다음, 데이터 줄이기(1.10강 8절의 tcpdump와 BPF)로 그 시간대의 트래픽만 꺼내 깊이 봅니다.</p>
-<p><strong>기회:</strong> 교재의 농담대로, 할 일이 늘어나니 일자리는 안전합니다.</p>
+<p><strong>기회:</strong> 농담처럼 들리지만, 할 일이 늘어나니 일자리는 안전합니다.</p>
 <h2 id="malware-needs-network">10. 흐름 ②: 악성코드는 네트워크에 기댄다<a class="headerlink" href="#malware-needs-network" title="Permanent link">¶</a></h2>
 <p>악성코드의 본질은 주인에게서 <strong>명령을 받고</strong>, 무언가를 <strong>돌려주는</strong> 것입니다. 영화 속 이야기를 빼면, 악성코드는 거의 항상 네트워크로 통신합니다. 단말의 탐지 도구로부터 "숨는" 영리한 방법은 있지만, 네트워크 경로에는 수많은 장비와 꽤 엄격한 프로토콜들이 있어 그 안에서 숨기는 훨씬 어렵습니다. 그래서 단말에서 시작해 거슬러 올라가는 것보다 <strong>네트워크에서 악성코드를 찾고 분석하는 편이 더 빠르고 성과가 클 때</strong>가 있습니다.</p>
 <p>공격자는 암호화와 난독화 등으로 발견과 분석을 어렵게 만들지만, 데이터는 <strong>회선 위에 있고</strong>, 제대로 준비된 환경이라면 찾아낼 수 있습니다. 물론 이 일은 늘 군비 경쟁입니다. 우리가 새 능력을 얻으면 공격자는 그것을 피할 방법을 찾고, 그 반복이에요.</p>

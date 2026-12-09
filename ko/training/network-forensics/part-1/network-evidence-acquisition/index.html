@@ -16846,12 +16846,12 @@
 </ul>
 <p>그래서 pcap을 건네받으면 "어디에, 무엇에 연결해서, 어떤 설정으로 떴나요?"를 꼭 물어 기록합니다. 그게 없으면 "없다"는 결과를 해석할 수 없어요.</p>
 <h3 id="netflow">3.2 F: NetFlow와 IPFIX<a class="headerlink" href="#netflow" title="Permanent link">¶</a></h3>
-<p><strong>이름 정리.</strong> NetFlow는 Cisco가 만든 기술의 이름이고(버전 5, 7, 9가 널리 쓰였습니다), IETF가 NetFlow 9를 바탕으로 만든 공개 표준이 <strong>IPFIX</strong>(IP Flow Information Export)입니다. 교재가 든 IPFIX 문서 중 프로토콜(RFC 5101)은 <strong>RFC 7011</strong>로, 정보 모델(RFC 5102)은 <strong>RFC 7012</strong>로 대체됐습니다​<strong>[변경됨]</strong>. 이 강의에서도 "NetFlow"는 NetFlow, IPFIX, 그리고 비슷한 플로우 기술을 두루 가리키는 말로 씁니다.</p>
+<p><strong>이름 정리.</strong> NetFlow는 Cisco가 만든 기술의 이름이고(버전 5, 7, 9가 널리 쓰였습니다), IETF가 NetFlow 9를 바탕으로 만든 공개 표준이 <strong>IPFIX</strong>(IP Flow Information Export)입니다. 예전에 자주 인용되던 IPFIX 문서 중 프로토콜(RFC 5101)은 <strong>RFC 7011</strong>로, 정보 모델(RFC 5102)은 <strong>RFC 7012</strong>로 대체됐습니다​<strong>[변경됨]</strong>. 이 강의에서도 "NetFlow"는 NetFlow, IPFIX, 그리고 비슷한 플로우 기술을 두루 가리키는 말로 씁니다.</p>
 <p><strong>구조.</strong> 패킷을 보는 장비(라우터, 방화벽, 수집 서버)가 <strong>익스포터(exporter)</strong>​가 되어 플로우 기록을 만들고, 그것을 <strong>컬렉터(collector)</strong>​로 보냅니다. 분석가는 컬렉터에 쌓인 기록을 조회합니다.</p>
 <p><strong>플로우란?</strong> "같은 두 주소, 같은 두 포트, 같은 프로토콜"을 한 묶음으로 보고, 그 묶음에 대해 <strong>패킷 수, 바이트 수, 처음·마지막 시각, TCP 플래그</strong> 등을 세어 둔 한 줄입니다. 내용은 없고 <strong>봉투의 겉면만</strong> 셉니다. 그래서 pcap보다 훨씬 작고, 오래 보관할 수 있습니다.</p>
 <div class="admonition info">
 <p class="admonition-title">[보충] sFlow·샘플링 플로우는 같지 않다</p>
-<p>교재는 sFlow, J-Flow 같은 다른 이름도 "우리 목적에서는 같다"고 봅니다. 큰 틀에서는 맞지만 하나는 알아 두세요. <strong>sFlow</strong>나 샘플링을 켠 NetFlow는 패킷을 <strong>N개 중 하나만</strong> 보고 전체를 추정합니다. 그러면 짧은 연결 몇 개는 기록에 아예 안 나타날 수 있어요. 비컨처럼 작고 드문 통신을 찾을 때는 그 플로우 기록이 <strong>샘플링을 했는지, 비율이 얼마인지</strong>부터 확인합니다.</p>
+<p>sFlow, J-Flow 같은 다른 이름도 조사 목적에서는 같은 것으로 봐도 됩니다. 큰 틀에서는 맞지만 하나는 알아 두세요. <strong>sFlow</strong>나 샘플링을 켠 NetFlow는 패킷을 <strong>N개 중 하나만</strong> 보고 전체를 추정합니다. 그러면 짧은 연결 몇 개는 기록에 아예 안 나타날 수 있어요. 비컨처럼 작고 드문 통신을 찾을 때는 그 플로우 기록이 <strong>샘플링을 했는지, 비율이 얼마인지</strong>부터 확인합니다.</p>
 </div>
 <h3 id="flow-lab">3.3 직접 만들어 본 플로우 기록<a class="headerlink" href="#flow-lab" title="Permanent link">¶</a></h3>
 <p>말로만 보면 감이 잘 안 오니 직접 만들어 봤습니다. 30분짜리 연습용 pcap에는 네 대의 PC가 프록시(<code>10.10.4.3:3128</code>)를 통해 웹을 쓴 연결 120개, <code>10.10.6.14</code>(hq-rd-04)가 외부 <code>198.51.100.66:443</code>에 5분마다 맺은 작은 연결 6개, 그리고 같은 PC가 <code>203.0.113.80:443</code>으로 20MB를 올린 연결 1개가 들어 있습니다.</p>
@@ -16895,8 +16895,8 @@
 </span></code></pre></div>
 <p>필터 문법이 1.7강의 BPF와 거의 같다는 점도 눈여겨보세요(<code>-N</code>은 바이트를 <code>20.6 M</code>처럼 줄이지 않고 그대로 보여 줍니다). 여기서 두 가지 모양이 보입니다. <strong>5분 간격으로 똑같은 크기(717바이트)</strong>​의 연결 여섯 개, 그리고 <strong>한 번의 큰 전송</strong>. 플로우 분석에서 흔히 찾는 "규칙적인 작은 연결"(비컨 의심)과 "유난히 큰 바깥 방향 전송"(유출 의심)이 한 화면에 나왔습니다. 물론 둘 다 <strong>관찰</strong>일 뿐입니다. 정기 백업이나 업데이트 확인도 같은 모양을 만들 수 있으니, 목적지가 무엇인지와 다른 증거로 판단해야 합니다.</p>
 <h3 id="flow-corrections">3.4 [정정] 플로우가 세는 바이트, 그리고 플로우는 연결이 아니다<a class="headerlink" href="#flow-corrections" title="Permanent link">¶</a></h3>
-<p><strong>바이트는 헤더까지 센다.</strong> 교재는 플로우 기록에 "모든 패킷의 <strong>페이로드</strong> 전체 양"이 담긴다고 설명합니다. 직접 확인해 보니 그렇지 않았습니다. 위 20MB 업로드에서 클라이언트가 보낸 내용은 정확히 20,000,000바이트였는데, 플로우의 바이트는 <strong>20,571,600</strong>이었어요. 같은 패킷들의 IP 전체 길이(<code>ip.len</code>)를 tshark로 더하니 <strong>20,571,600</strong>으로 정확히 같았습니다​<strong>(직접 실행 결과)</strong>. 패킷 14,290개 × (IP 헤더 20 + TCP 헤더 20바이트) = 571,600바이트가 더해진 거예요. IANA의 IPFIX 정보 요소 등록부도 <code>octetDeltaCount</code>가 IP 헤더와 IP 페이로드를 포함한다고 정의합니다. 1.1강에서 "프록시 로그는 HTTP 응답 크기를, 플로우는 IP·TCP 헤더까지 센다"고 한 것이 이것입니다. 그래서 프록시 로그의 크기와 플로우의 바이트가 다르다고 해서 둘 중 하나가 틀린 건 아닙니다.</p>
-<p><strong>플로우는 연결과 1:1이 아니다.</strong> 교재는 TCP의 경우 초기 순서 번호로 서로 다른 플로우를 구분한다고 설명합니다. 이 실습의 도구는 그렇게 동작하지 않았습니다. 같은 주소·포트로 <strong>10초 간격을 두고 두 번</strong> 연결을 맺고 끊은 pcap을 만들어 넣어 봤어요. 두 연결은 각각 SYN부터 FIN까지 완전히 끝났습니다.</p>
+<p><strong>바이트는 헤더까지 센다.</strong> 플로우 기록에 "모든 패킷의 <strong>페이로드</strong> 전체 양"이 담긴다는 설명을 흔히 봅니다. 직접 확인해 보니 그렇지 않았습니다. 위 20MB 업로드에서 클라이언트가 보낸 내용은 정확히 20,000,000바이트였는데, 플로우의 바이트는 <strong>20,571,600</strong>이었어요. 같은 패킷들의 IP 전체 길이(<code>ip.len</code>)를 tshark로 더하니 <strong>20,571,600</strong>으로 정확히 같았습니다​<strong>(직접 실행 결과)</strong>. 패킷 14,290개 × (IP 헤더 20 + TCP 헤더 20바이트) = 571,600바이트가 더해진 거예요. IANA의 IPFIX 정보 요소 등록부도 <code>octetDeltaCount</code>가 IP 헤더와 IP 페이로드를 포함한다고 정의합니다. 1.1강에서 "프록시 로그는 HTTP 응답 크기를, 플로우는 IP·TCP 헤더까지 센다"고 한 것이 이것입니다. 그래서 프록시 로그의 크기와 플로우의 바이트가 다르다고 해서 둘 중 하나가 틀린 건 아닙니다.</p>
+<p><strong>플로우는 연결과 1:1이 아니다.</strong> TCP의 경우 초기 순서 번호로 서로 다른 플로우를 구분한다는 설명도 있습니다. 이 실습의 도구는 그렇게 동작하지 않았습니다. 같은 주소·포트로 <strong>10초 간격을 두고 두 번</strong> 연결을 맺고 끊은 pcap을 만들어 넣어 봤어요. 두 연결은 각각 SYN부터 FIN까지 완전히 끝났습니다.</p>
 <p><strong>(직접 실행 결과)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>Date first seen             Duration     Proto      Src IP Addr:Port          Dst IP Addr:Port     Flags Tos  Packets    Bytes Flows
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>2026-11-02 10:00:00.000           10.060 6           10.10.7.11:50500 -&gt;    198.51.100.25:443   ...AP.SF   0       10      600     1
@@ -16916,7 +16916,7 @@
 <li><strong>고치기 쉽습니다.</strong> 글자 파일이니까요. 그래서 다루는 방법이 중요합니다. 다음 절에서 직접 해 봅니다.</li>
 </ul>
 <h2 id="log-handling">4. 로그를 증거로 다루기: 해시, 읽기 전용, 작업 사본<a class="headerlink" href="#log-handling" title="Permanent link">¶</a></h2>
-<p>받은 로그는 <strong>받자마자 해시를 남기고, 읽기 전용 저장소</strong>에 두며, 권한 있는 사람만 접근하게 합니다. 분석을 위해 특정 시간대나 주소만 잘라 낸 <strong>작업 파일</strong>은 원본이 아닌 사본에서 만들고, 무엇을 바꿨는지와 원본 파일 이름을 기록합니다. 여기까지는 교재와 같습니다. 그런데 "읽기 전용"이 정말 무엇을 막아 주는지 직접 확인해 봤습니다.</p>
+<p>받은 로그는 <strong>받자마자 해시를 남기고, 읽기 전용 저장소</strong>에 두며, 권한 있는 사람만 접근하게 합니다. 분석을 위해 특정 시간대나 주소만 잘라 낸 <strong>작업 파일</strong>은 원본이 아닌 사본에서 만들고, 무엇을 바꿨는지와 원본 파일 이름을 기록합니다. 여기까지는 널리 알려진 절차와 같습니다. 그런데 "읽기 전용"이 정말 무엇을 막아 주는지 직접 확인해 봤습니다.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>sha256sum<span class="w"> </span>proxy-access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>../evidence.sha256<span class="w">   </span><span class="c1"># 해시를 증거 폴더 밖에 저장</span>
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>chmod<span class="w"> </span>a-w<span class="w"> </span>proxy-access.log<span class="w">                             </span><span class="c1"># 모든 사용자의 쓰기 권한 제거</span>
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="nb">echo</span><span class="w"> </span>extra<span class="w"> </span>&gt;&gt;<span class="w"> </span>proxy-access.log<span class="w">                         </span><span class="c1"># (실수로) 덧붙이기 시도</span>
@@ -16938,7 +16938,7 @@
 </ul>
 <div class="admonition info">
 <p class="admonition-title">[보충] 로그의 양과 보관 기간</p>
-<p>글자 로그는 압축이 아주 잘 됩니다. 중요한 서버의 로그는 보관 정책이 허락하는 한 오래 두는 것이 좋습니다. 침입이 발견되기까지 걸리는 시간을 생각하면(1.1강), 몇 주 치 로그로는 처음 들어온 시점에 닿지 못할 수 있어요. 어떤 로그를 얼마나 남길지는 사고가 난 뒤가 아니라 <strong>준비 단계</strong>에 정해 둡니다. <strong>[변경됨]</strong> 교재가 기대는 사고 대응 6단계 모델과 달리, 2025년 4월에 나온 NIST SP 800-61 Rev. 3은 사고 대응을 CSF 2.0의 기능(통제, 식별, 보호, 탐지, 대응, 복구)에 맞춰 다시 정리했습니다. 이름은 바뀌었어도 "준비해 두라"는 요구는 그대로입니다.</p>
+<p>글자 로그는 압축이 아주 잘 됩니다. 중요한 서버의 로그는 보관 정책이 허락하는 한 오래 두는 것이 좋습니다. 침입이 발견되기까지 걸리는 시간을 생각하면(1.1강), 몇 주 치 로그로는 처음 들어온 시점에 닿지 못할 수 있어요. 어떤 로그를 얼마나 남길지는 사고가 난 뒤가 아니라 <strong>준비 단계</strong>에 정해 둡니다. <strong>[변경됨]</strong> 오래 쓰여 온 사고 대응 6단계 모델과 달리, 2025년 4월에 나온 NIST SP 800-61 Rev. 3은 사고 대응을 CSF 2.0의 기능(통제, 식별, 보호, 탐지, 대응, 복구)에 맞춰 다시 정리했습니다. 이름은 바뀌었어도 "준비해 두라"는 요구는 그대로입니다.</p>
 </div>
 <h2 id="span">5. 패킷을 얻는 길 ①: 스위치 미러링<a class="headerlink" href="#span" title="Permanent link">¶</a></h2>
 <p>수집 소프트웨어(libpcap)를 돌리려면 먼저 그 패킷이 <strong>흐르는 자리</strong>에 물리적으로 닿아 있어야 합니다. 대표적인 방법 세 가지를 차례로 봅니다.</p>
@@ -16946,8 +16946,8 @@
 <p>스위치는 효율을 위해 각 포트에 <strong>그 포트에 필요한 패킷만</strong> 보냅니다. 그래서 아무 포트에나 노트북을 꽂으면 내 트래픽과 브로드캐스트 정도만 보여요. 기업용 스위치에는 <strong>포트 미러링</strong> 기능이 있어서, 지정한 포트나 VLAN의 트래픽을 <strong>복사해서</strong> 다른 포트(대상 포트)로 내보냅니다. Cisco의 이름인 <strong>SPAN</strong>(Switch Port ANalyzer)이 흔히 일반 명사처럼 쓰입니다. 일종의 <strong>소프트웨어 탭</strong>이에요. 큰 장비는 프로토콜 같은 조건으로 미러링할 대상을 더 세밀하게 고르기도 합니다.</p>
 <p><strong>장점은 "이미 있다"는 것입니다.</strong> 대부분의 기업에 이미 있는 장비의 설정만 바꾸면 되므로 회선을 끊을 필요가 없습니다. 중단이 허용되지 않거나, 장비 변경 하나하나에 인증·승인이 필요한 환경에서 특히 반갑습니다.</p>
 <h3 id="span-oversubscription">5.2 단점: 대상 포트가 넘친다<a class="headerlink" href="#span-oversubscription" title="Permanent link">¶</a></h3>
-<p><strong>(계산 예)</strong> 스위치의 세 포트를 한 대상 포트로 미러링한다고 해 봅시다. 세 포트의 트래픽이 각각 525Mbps, 1Gbps, 218Mbps라면 합은 <strong>1,743Mbps</strong>입니다. 대상 포트는 1Gbps짜리 하나예요. 넘치는 약 743Mbps는 어디로 갈까요? 스위치 내부 버퍼가 잠깐 버티다가 <strong>버려집니다.</strong> 장비에 따라서는 미러링이 아예 꺼지는 경우도 있다고 교재는 경고합니다.</p>
-<p>여기에 숨은 함정이 하나 더 있습니다. 이 숫자들이 <strong>한 방향</strong>만 센 것이라면, 각 포트는 전이중(보내기와 받기를 동시에)이니 실제로 미러링해야 할 양은 최대 <strong>두 배</strong>가 될 수 있어요. 반면 대상 포트는 수집 장비 쪽으로 <strong>보내기 방향 하나</strong>만 씁니다. 교재 슬라이드가 대상 포트를 "반이중"처럼 표현한 이유가 이것입니다. 1Gbps 포트 <strong>하나를 양방향 모두</strong> 미러링해도, 그 회선이 꽉 찬 순간에는 2Gbps를 1Gbps로 보내야 합니다.</p>
+<p><strong>(계산 예)</strong> 스위치의 세 포트를 한 대상 포트로 미러링한다고 해 봅시다. 세 포트의 트래픽이 각각 525Mbps, 1Gbps, 218Mbps라면 합은 <strong>1,743Mbps</strong>입니다. 대상 포트는 1Gbps짜리 하나예요. 넘치는 약 743Mbps는 어디로 갈까요? 스위치 내부 버퍼가 잠깐 버티다가 <strong>버려집니다.</strong> 장비에 따라서는 미러링이 아예 꺼지는 경우도 있으니 주의하세요.</p>
+<p>여기에 숨은 함정이 하나 더 있습니다. 이 숫자들이 <strong>한 방향</strong>만 센 것이라면, 각 포트는 전이중(보내기와 받기를 동시에)이니 실제로 미러링해야 할 양은 최대 <strong>두 배</strong>가 될 수 있어요. 반면 대상 포트는 수집 장비 쪽으로 <strong>보내기 방향 하나</strong>만 씁니다. 대상 포트를 "반이중"처럼 설명하는 자료가 있는 이유가 이것입니다. 1Gbps 포트 <strong>하나를 양방향 모두</strong> 미러링해도, 그 회선이 꽉 찬 순간에는 2Gbps를 1Gbps로 보내야 합니다.</p>
 <p>그리고 1.6강 7.1절에서 본 것처럼, 스위치가 버린 패킷은 수집 장비의 <code>dropped by kernel</code>에 <strong>나타나지 않습니다.</strong> 수집 장비는 받지도 못한 패킷을 셀 수 없으니까요. 그래서 미러링으로 수집할 때는 <strong>스위치 쪽 통계</strong>도 함께 확인해야 합니다. 장비마다 동작이 다르므로, 쓰려는 장비의 문서를 미리 확인하고 <strong>포트 하나 분량을 넘는 미러링은 특히 조심</strong>합니다.</p>
 <div class="admonition info">
 <p class="admonition-title">[보충] 미러링은 같은 패킷을 두 번 줄 수도 있다</p>
@@ -16961,7 +16961,7 @@
 <li><strong>집선형(aggregating):</strong> 두 방향을 합쳐 <strong>모니터링 포트 하나</strong>로 내보냅니다. 수집 장비 연결이 간단하지만, 5.2절과 같은 이유로 회선이 양쪽 다 꽉 차면 모니터링 포트가 넘칠 수 있습니다.</li>
 <li><strong>재생형(regenerating):</strong> 같은 복사본을 <strong>여러 모니터링 포트</strong>로 내보냅니다. 상시 보안 모니터링 장비와 사고 때 꽂을 임시 수집 장비를 동시에 붙일 수 있어요.</li>
 </ul>
-<p>소규모 사고 대응 키트용으로는 저렴한 탭도 있습니다. 교재가 예로 든 Throwing Star LAN Tap은 수동형으로 <strong>10/100 이더넷 전용</strong>이라고 제작사 설계 저장소에 적혀 있습니다. 1Gbps 회선에 끼우면 연결이 그 속도로 맞춰지지 않을 수 있으니 용도를 가려 써야 합니다. 1Gbps용 휴대형 탭도 여러 제조사에서 나옵니다.</p>
+<p>소규모 사고 대응 키트용으로는 저렴한 탭도 있습니다. 흔히 예로 드는 Throwing Star LAN Tap은 수동형으로 <strong>10/100 이더넷 전용</strong>이라고 제작사 설계 저장소에 적혀 있습니다. 1Gbps 회선에 끼우면 연결이 그 속도로 맞춰지지 않을 수 있으니 용도를 가려 써야 합니다. 1Gbps용 휴대형 탭도 여러 제조사에서 나옵니다.</p>
 <h3 id="tap-pros-cons">6.2 장점과 단점<a class="headerlink" href="#tap-pros-cons" title="Permanent link">¶</a></h3>
 <p><strong>장점:</strong> 한 가지 일만 하도록 만든 장치라 제대로 고르면 <strong>패킷을 잃지 않습니다.</strong> 좋은 제품은 모니터링 포트를 여러 개 두거나 전원을 이중화하고, 대부분 <strong>전원이 꺼져도 원래 회선은 계속 통하도록</strong>(fail-safe) 만들어집니다. 모니터링은 멈추지만 망 운영자 입장에서는 새로운 장애 지점이 생기지 않는 셈이에요. 탭이 내보낸 복사본은 전체 패킷 저장뿐 아니라 플로우 생성(pmacct, 3.3절의 softflowd 같은 도구)이나 로그 생성(Zeek)에도 쓸 수 있습니다.</p>
 <p><strong>단점:</strong> 첫째, <strong>비쌉니다.</strong> 고급 장비는 대당 수천 달러가 흔해서 망 곳곳에 수십 개를 뿌려 둘 수는 없습니다. 둘째, <strong>설치할 때 회선이 끊깁니다.</strong> 케이블을 탭으로 옮겨 꽂는 몇 초라도, 그것조차 허용되지 않는 환경이 있어요. 그래서 보통은 <strong>전략적인 몇 곳에 미리 설치</strong>해 두고, 필요하면 일정을 조율해 더 설치합니다.</p>
@@ -16993,7 +16993,7 @@
 </ul>
 <div class="admonition warning">
 <p class="admonition-title">[변경됨] Azure NSG 플로우 로그 퇴역</p>
-<p>교재가 Azure 예로 든 <strong>NSG(네트워크 보안 그룹) 플로우 로그</strong>는 <strong>2027년 9월 30일에 퇴역</strong>합니다. Microsoft 문서 원본(2026-07-30 개정)에 따르면 이미 <strong>새 NSG 플로우 로그는 만들 수 없고</strong>, 퇴역일 이후에는 기존 NSG 플로우 로그 리소스가 삭제됩니다. 다만 저장소에 이미 쌓인 기록은 지우지 않고 설정한 보관 정책을 따릅니다. 대체 기능은 <strong>가상 네트워크(VNet) 플로우 로그</strong>입니다. Azure 환경을 조사할 때는 "어느 플로우 로그가, 언제부터 켜져 있었나"를 먼저 확인하고, NSG 플로우 로그에 기대는 탐지나 보관 절차가 있다면 미리 옮겨야 합니다. 참고로 NSG 플로우 로그 버전 2의 바이트 필드도 "패킷 헤더와 페이로드를 포함한다"고 문서에 적혀 있습니다. 3.4절과 같은 기준이에요.</p>
+<p>Azure의 대표적인 예였던 <strong>NSG(네트워크 보안 그룹) 플로우 로그</strong>는 <strong>2027년 9월 30일에 퇴역</strong>합니다. Microsoft 문서 원본(2026-07-30 개정)에 따르면 이미 <strong>새 NSG 플로우 로그는 만들 수 없고</strong>, 퇴역일 이후에는 기존 NSG 플로우 로그 리소스가 삭제됩니다. 다만 저장소에 이미 쌓인 기록은 지우지 않고 설정한 보관 정책을 따릅니다. 대체 기능은 <strong>가상 네트워크(VNet) 플로우 로그</strong>입니다. Azure 환경을 조사할 때는 "어느 플로우 로그가, 언제부터 켜져 있었나"를 먼저 확인하고, NSG 플로우 로그에 기대는 탐지나 보관 절차가 있다면 미리 옮겨야 합니다. 참고로 NSG 플로우 로그 버전 2의 바이트 필드도 "패킷 헤더와 페이로드를 포함한다"고 문서에 적혀 있습니다. 3.4절과 같은 기준이에요.</p>
 </div>
 <p>플로우는 가장 민감한 자료가 있는 곳에 집중할 수도 있지만, 흔히 <strong>경계</strong>에 둡니다. 조회가 아주 빠르고 내용이 없어서 수집 자체의 민감도도 낮으니, 범위 산정에 쓰기 좋고 <strong>새로 알게 된 침해 지표를 과거 기록에 거슬러 대 보기</strong>에도 좋습니다. 3.3절처럼 큰 유출 의심 흐름, 잦고 작은 연결(C2 의심), 알려진 공격자 주소와의 통신을 금방 찾아 줍니다. 그래서 조사 팀은 플로우 기록이 <strong>있는지, 얼마나 보관되는지</strong>를 평소에 확인해 둬야 합니다.</p>
 <h3 id="infrastructure-logs">8.2 인프라 장비의 로그<a class="headerlink" href="#infrastructure-logs" title="Permanent link">¶</a></h3>
@@ -17023,25 +17023,25 @@
 <p><strong>그림 읽는 법:</strong> 맨 위의 질문("수집 능력을 언제 준비하나")에서 세 갈래로 나뉘고, 그중 위의 두 갈래가 아래의 "현실" 상자로 합쳐집니다. 세 번째 갈래는 어디로도 이어지지 않습니다.</p>
 <ul>
 <li><strong>이상적인 경우: 설계에 넣는다.</strong> 망을 설계할 때부터 보안팀이 참여해, 사고 때 쓸모 있는 관찰 지점을 정합니다. 쉬운 예가 웹 프록시의 위치, 그리고 사용자가 프록시를 <strong>우회하지 못하게</strong> 하는 설계예요. 장점은 수집이 <strong>늘 돌고 있거나, 중단 없이 바로 켤 수 있다</strong>는 것입니다. 사고 대응이 회선 몇 분 중단을 허락받지 못해 미뤄지는 일이 실제로 적지 않거든요. 단점은 비용입니다. "언젠가 필요할지도 모르는" 일을 위한 <strong>보험</strong>이라 예산을 설득하기 어렵고, 사고가 수집 장비가 <strong>없는 곳</strong>에서 날 수도 있으며, 제품의 독자 저장 형식에 묶일 위험도 있습니다.</li>
-<li><strong>괜찮은 경우: 대기 장비와 좋은 계획.</strong> 필요할 때 꽂을 수집 장비를 <strong>미리 만들어 두는</strong> 것입니다. 사고 지점에 바로 둘 수 있어 유연하고, 실제로 쓸 장비로 <strong>훈련</strong>할 수 있으며, 보통 더 쌉니다. 대신 꽂으려면 회선 중단과 조율이 필요할 수 있어요. 교재 저자는 심각한 침해 피해자가 센서 설치를 <strong>닷새나</strong> 미룬 일도 봤다고 적었습니다. 누가, 왜, 어떻게 쓰는지 <strong>문서화된 절차</strong>가 함께 있어야 합니다.</li>
+<li><strong>괜찮은 경우: 대기 장비와 좋은 계획.</strong> 필요할 때 꽂을 수집 장비를 <strong>미리 만들어 두는</strong> 것입니다. 사고 지점에 바로 둘 수 있어 유연하고, 실제로 쓸 장비로 <strong>훈련</strong>할 수 있으며, 보통 더 쌉니다. 대신 꽂으려면 회선 중단과 조율이 필요할 수 있어요. 심각한 침해를 겪는 중에도 센서 설치가 <strong>며칠씩</strong> 미뤄지는 일이 드물지 않습니다. 누가, 왜, 어떻게 쓰는지 <strong>문서화된 절차</strong>가 함께 있어야 합니다.</li>
 <li><strong>절대 안 되는 경우: "일 나면 그때 생각하자".</strong> 비행하면서 비행기를 만드는 격입니다.</li>
 <li><strong>현실적인 경우: 섞는다.</strong> 경계와 가장 민감한 자료를 다루는 구역에는 상시 수집을 두고, 이동식 장비 몇 대로 나머지를 메웁니다. 그러면 사고 대응이든 헌팅이든 원하는 곳에 빠르게 눈을 둘 수 있습니다.</li>
 </ul>
 <h2 id="platforms">10. 수집 장비: 사거나, 만들거나<a class="headerlink" href="#platforms" title="Permanent link">¶</a></h2>
 <h3 id="commercial">10.1 상용 장비<a class="headerlink" href="#commercial" title="Permanent link">¶</a></h3>
-<p>네트워크 보안은 큰 시장이라 전체 패킷 저장을 포함한 상용 장비가 많습니다. "네트워크 블랙박스(비행 기록 장치)"라고 홍보되곤 하는데 꽤 맞는 비유예요. 핵심은 패킷을 받아 저장하는 능력이고, 제품마다 분석 기능이 더해집니다. 교재는 Endace, LiveAction, NIKSUN, NetWitness 제품군을 예로 듭니다. 제품 이름과 회사 소유는 자주 바뀌므로, 고를 때는 <strong>그 시점의 제품 정보</strong>와 함께 "pcap 같은 공개 형식으로 내보낼 수 있는가"를 꼭 확인하세요.</p>
+<p>네트워크 보안은 큰 시장이라 전체 패킷 저장을 포함한 상용 장비가 많습니다. "네트워크 블랙박스(비행 기록 장치)"라고 홍보되곤 하는데 꽤 맞는 비유예요. 핵심은 패킷을 받아 저장하는 능력이고, 제품마다 분석 기능이 더해집니다. Endace, LiveAction, NIKSUN, NetWitness 제품군이 대표적입니다. 제품 이름과 회사 소유는 자주 바뀌므로, 고를 때는 <strong>그 시점의 제품 정보</strong>와 함께 "pcap 같은 공개 형식으로 내보낼 수 있는가"를 꼭 확인하세요.</p>
 <h3 id="homegrown">10.2 직접 만든 수집 장비<a class="headerlink" href="#homegrown" title="Permanent link">¶</a></h3>
 <p>더 전술적이거나, 맞춤형이거나, 싼 장비가 필요하면 직접 만들 수 있습니다. 리눅스 서버에 수집용 네트워크 카드와 충분한 저장 장치를 붙이는 식이에요. 아낀 돈만큼 <strong>만들고 유지하는 시간과 전문성</strong>이 듭니다. 대신 보관 정책, 보안 강화 기준, 예산, 대역폭 같은 우리 요구에 딱 맞출 수 있습니다. 설계할 때 따질 것들을 차례로 봅니다.</p>
 <p><strong>① 어떤 회선을 볼 것인가.</strong> 수집용 카드가 탭이나 미러링 포트의 물리 규격과 속도에 맞아야 합니다. 요즘은 SFP 모듈을 바꿔 끼워 여러 물리 규격(구리선, 광섬유)에 맞추는 경우가 많습니다.</p>
-<p><strong>② 수집 방식.</strong> 교재는 "libpcap의 <code>AF_INET</code> 커널 인터페이스는 튜닝 없이는 10Gbps 이상에 맞지 않을 수 있고, <code>AF_PACKET</code>이나 PF_RING이 낫다"고 설명합니다.</p>
+<p><strong>② 수집 방식.</strong> 흔히 "libpcap의 <code>AF_INET</code> 커널 인터페이스는 튜닝 없이는 10Gbps 이상에 맞지 않을 수 있고, <code>AF_PACKET</code>이나 PF_RING이 낫다"고 설명합니다.</p>
 <div class="admonition warning">
 <p class="admonition-title">[정정] 리눅스의 libpcap은 이미 <code>AF_PACKET</code>을 쓴다</p>
-<p>리눅스용 libpcap(<code>pcap-linux.c</code>)은 <code>PF_PACKET</code>(= <code>AF_PACKET</code>) 소켓으로 수집하고, 커널과 메모리를 공유하는 링 버퍼(<code>TPACKET_V2</code>/<code>TPACKET_V3</code>)를 씁니다. libpcap 1.10.4와 1.11.0 소스 모두에서 확인했고, 1.11.0 소스에는 <code>TPACKET_V2</code>를 지원하지 않는 커널에서는 빌드되지 않는다고까지 적혀 있습니다. 즉 "libpcap 대 <code>AF_PACKET</code>"은 맞는 대비가 아닙니다. 고속 회선에서 진짜 문제는 <strong>한 프로세스가 모든 패킷을 받아 처리하는 구조</strong>입니다. 그래서 여러 프로세스에 패킷을 나눠 주는 <code>AF_PACKET</code>의 팬아웃 기능을 쓰는 도구(예: Suricata), ntop의 PF_RING, 커널을 우회하는 방식, 전용 수집 카드 같은 선택지가 나옵니다. 어느 것이 맞는지는 교재 말처럼 <strong>실제 부하로 시험</strong>해 봐야 압니다.</p>
+<p>리눅스용 libpcap(<code>pcap-linux.c</code>)은 <code>PF_PACKET</code>(= <code>AF_PACKET</code>) 소켓으로 수집하고, 커널과 메모리를 공유하는 링 버퍼(<code>TPACKET_V2</code>/<code>TPACKET_V3</code>)를 씁니다. libpcap 1.10.4와 1.11.0 소스 모두에서 확인했고, 1.11.0 소스에는 <code>TPACKET_V2</code>를 지원하지 않는 커널에서는 빌드되지 않는다고까지 적혀 있습니다. 즉 "libpcap 대 <code>AF_PACKET</code>"은 맞는 대비가 아닙니다. 고속 회선에서 진짜 문제는 <strong>한 프로세스가 모든 패킷을 받아 처리하는 구조</strong>입니다. 그래서 여러 프로세스에 패킷을 나눠 주는 <code>AF_PACKET</code>의 팬아웃 기능을 쓰는 도구(예: Suricata), ntop의 PF_RING, 커널을 우회하는 방식, 전용 수집 카드 같은 선택지가 나옵니다. 어느 것이 맞는지는 <strong>실제 부하로 시험</strong>해 봐야 압니다.</p>
 </div>
 <p><strong>③ CPU, 메모리, 그리고 저장 장치.</strong> 예상 부하에 맞춰 CPU와 메모리를 정하고, 가장 큰 고민인 저장 공간은 회선 속도, 평소와 최대 사용률, 보관 기간으로 계산합니다.</p>
 <p><strong>(계산 예)</strong> 1Gbps 회선의 한 방향이 하루 종일 꽉 찬다면 1,000,000,000 ÷ 8 = 초당 125,000,000바이트, 하루 86,400초를 곱하면 <strong>하루 10.8TB</strong>입니다. 탭으로 <strong>양방향</strong>을 받으면 최대 그 두 배인 21.6TB예요. 평균 사용률이 30%라면 양방향 기준 하루 약 6.5TB, 30일 보관이면 <strong>약 194TB</strong>가 필요합니다. 여기에 pcap의 패킷마다 붙는 16바이트 기록 머리말(1.6강)이 더해지는데, 1,500바이트짜리 패킷이라면 약 1%입니다. 작은 패킷이 많을수록 그 비율은 커집니다.</p>
-<p><strong>저장 장치의 쓰기 속도와 연결 버스</strong>도 병목입니다. 교재의 예처럼 USB 2.0은 최대 480Mbps라 1Gbps 회선을 받을 수 없고, USB 3.0(지금 이름으로 USB 3.2 Gen 1)은 이론상 5Gbps입니다. 그리고 <strong>"최대"는 "실제"가 아닙니다.</strong> 꽉 찬 회선을 받기 전에 저장 장치의 실제 지속 쓰기 속도를 꼭 시험하세요.</p>
-<p><strong>④ 관리 방법.</strong> 보안이나 규제 때문에 장비 앞에서 직접만 다뤄야 할 수도, 멀리 떨어져 있어 SSH나 HTTPS 같은 원격 관리가 필요할 수도 있습니다. 슬라이드가 강조하듯 관리용 연결은 <strong>수집 회선과 분리</strong>(대역 외 관리)하는 것이 좋습니다. 어떤 방식이든 운영체제는 내부 정책에 맞게 <strong>보안을 강화</strong>합니다.</p>
+<p><strong>저장 장치의 쓰기 속도와 연결 버스</strong>도 병목입니다. 예를 들어 USB 2.0은 최대 480Mbps라 1Gbps 회선을 받을 수 없고, USB 3.0(지금 이름으로 USB 3.2 Gen 1)은 이론상 5Gbps입니다. 그리고 <strong>"최대"는 "실제"가 아닙니다.</strong> 꽉 찬 회선을 받기 전에 저장 장치의 실제 지속 쓰기 속도를 꼭 시험하세요.</p>
+<p><strong>④ 관리 방법.</strong> 보안이나 규제 때문에 장비 앞에서 직접만 다뤄야 할 수도, 멀리 떨어져 있어 SSH나 HTTPS 같은 원격 관리가 필요할 수도 있습니다. 관리용 연결은 <strong>수집 회선과 분리</strong>(대역 외 관리)하는 것이 좋습니다. 어떤 방식이든 운영체제는 내부 정책에 맞게 <strong>보안을 강화</strong>합니다.</p>
 <p><strong>⑤ 믿을 수 있는 시계.</strong> 눈에 덜 띄지만 결정적인 요구입니다. 수집 장비의 시계가 틀리면 그 장비가 만든 모든 증거의 시각이 틀립니다. 전용 GPS 시계까지는 아니어도, 신뢰할 수 있는 NTP 설정은 분석 단계의 많은 골칫거리를 막아 줍니다.</p>
 <p><strong>⑥ 승인된 계획과 훈련된 사람.</strong> 네트워크 트래픽 수집에는 법적 요구와 제약이 따르므로, 언제 어떻게 쓰는지 <strong>경영진이 승인한 표준 계획</strong>이 있어야 하고, 그 계획을 <strong>실제로 따라야</strong> 합니다. 수집을 맡을 사람은 장비와 계획 모두에 대해 훈련받아야 하고요.</p>
 <h2 id="what-to-capture">11. 무엇을 수집할 것인가<a class="headerlink" href="#what-to-capture" title="Permanent link">¶</a></h2>

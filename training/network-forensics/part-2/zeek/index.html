@@ -16654,7 +16654,7 @@
 </table>
 <div class="admonition info">
 <p class="admonition-title">[Supplement] \"Rotates logs every hour on the hour\" is about operational sensors</p>
-<p>The book says Zeek archives and compresses logs <strong>every hour on the hour</strong> by default. That's the default for live sensors run with ZeekControl or as a cluster. When you process a pcap with <code>zeek -r</code>, as here, there's no rotation, just one file per log (printing <code>Log::default_rotation_interval</code> in Zeek 9.0.1 gave <code>0 secs</code>). When investigating logs from an operational sensor, you'll need <strong>several hourly files</strong> such as <code>conn.20:00:00-21:00:00.log.gz</code> to see the full picture.</p>
+<p>Zeek is often said to archive and compress logs <strong>every hour on the hour</strong> by default. That's the default for live sensors run with ZeekControl or as a cluster. When you process a pcap with <code>zeek -r</code>, as here, there's no rotation, just one file per log (printing <code>Log::default_rotation_interval</code> in Zeek 9.0.1 gave <code>0 secs</code>). When investigating logs from an operational sensor, you'll need <strong>several hourly files</strong> such as <code>conn.20:00:00-21:00:00.log.gz</code> to see the full picture.</p>
 </div>
 <h3 id="tsv-json">3.1 TSV and JSON<a class="headerlink" href="#tsv-json" title="Permanent link">¶</a></h3>
 <p>Tab-separated values (TSV) was historically the default, and <strong>TSV is still the default</strong> (in Zeek 9.0.1, <code>LogAscii::use_json</code> is <code>F</code>). But the move to JSON logging reached Zeek too, and in practice you'll meet JSON logs very often.</p>
@@ -16794,7 +16794,7 @@
 <p>I also confirmed that <code>user_agent</code> is recorded <strong>per request</strong> within one connection (same <code>uid</code>): the first request said <code>LabBrowser/1.0</code>, the other two <code>curl/8.5.0</code> (I changed only the first on purpose). It's a per-request record, not per-connection.</p>
 <div class="admonition warning">
 <p class="admonition-title">[Correction] The <code>password</code> field is empty by default</p>
-<p>The book introduces <code>password</code> as "the password if Basic auth is provided", but Zeek <strong>does not log passwords by default</strong> (<code>HTTP::default_capture_password</code> defaults to <code>F</code>, checked in Zeek 9.0.1). On the same pcap:</p>
+<p><code>password</code> is often introduced as "the password if Basic auth is provided", but Zeek <strong>does not log passwords by default</strong> (<code>HTTP::default_capture_password</code> defaults to <code>F</code>, checked in Zeek 9.0.1). On the same pcap:</p>
 <p><strong>(Actual output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>default:                       {"uri":"/admin/","status_code":401,"username":"jdoe","password":null}
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":null}
@@ -16907,7 +16907,7 @@
 <p>It summarised client and server software and versions from the <code>User-Agent</code> and <code>Server</code> headers, which is handy for spotting when an unfamiliar tool (<code>python-requests</code>) first appeared internally. There are also public projects that use Zeek scripts to hunt adversary behaviour retrospectively (for example BZAR, which maps Zeek logs to ATT&amp;CK techniques).</p>
 <div class="admonition warning">
 <p class="admonition-title">[Changed] TLS fingerprints: from JA3 to JA4</p>
-<p>The book introduces the <strong>JA3</strong> TLS client fingerprint, the <strong>JA3S</strong> server fingerprint and the <strong>HASSH</strong> SSH client fingerprint as add-on modules. Two things have changed.</p>
+<p>The <strong>JA3</strong> TLS client fingerprint, the <strong>JA3S</strong> server fingerprint and the <strong>HASSH</strong> SSH client fingerprint were long used as add-on modules. Two things have changed.</p>
 <ul>
 <li><strong>They're not built in.</strong> Zeek 9.0.1's <code>ssl.log</code> had no <code>ja3</code> or <code>ja4</code> values (actual output: both <code>null</code>). You install them separately with the package manager (<code>zkg</code>).</li>
 <li><strong>JA3 has become less useful.</strong> Since early 2023, Chrome <strong>randomises the order of ClientHello extensions</strong>, so the same browser produces a different JA3 on each connection. <strong>JA4</strong> (FoxIO, 2023) and its family (JA4S, JA4H and others), which for example sort the extension list before hashing, have become widespread. Licence terms differ across the JA4 components, so check them before commercial use.</li>
@@ -16944,7 +16944,7 @@
 </span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>Zeek conn.log community_id     1:agacjPK3vGloIKDtKkjCFusqawU=
 </span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>TShark communityid field       1:agacjPK3vGloIKDtKkjCFusqawU=
 </span></code></pre></div>
-<p>All three tools produced <strong>the same value</strong>, reversing the direction didn't change it, and a different seed changed it completely. So you can paste an interesting connection's <code>community_id</code> from Zeek straight into Wireshark's or another tool's search and get the same flow. Arkime (formerly Moloch), mentioned in the book, also adds this value as metadata (<code>communityid</code>) at ingestion.</p>
+<p>All three tools produced <strong>the same value</strong>, reversing the direction didn't change it, and a different seed changed it completely. So you can paste an interesting connection's <code>community_id</code> from Zeek straight into Wireshark's or another tool's search and get the same flow. Arkime (formerly Moloch), covered in Part 4, also adds this value as metadata (<code>communityid</code>) at ingestion.</p>
 <p>In TShark I enabled it like this:</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>$ tshark -r lab.pcap --enable-protocol communityid -Y 'tcp.srcport==33276 &amp;&amp; tcp.flags.syn==1' \
 </span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport -e communityid
@@ -16953,7 +16953,7 @@
 <p>In the Wireshark GUI, enable <code>CommunityID</code> under "Analyze &gt; Enabled Protocols"; the value appears in packet details and you can filter with <code>communityid == "1:…"</code>.</p>
 <div class="admonition info">
 <p class="admonition-title">[Changed] Zeek now ships it</p>
-<p>The book says Zeek needs an <strong>external module</strong> for Community ID. It's now a bundled script (since Zeek 6.0). In this lab's Zeek 9.0.1, loading <code>policy/protocols/conn/community-id-logging</code> was enough to add <code>community_id</code> to <code>conn.log</code>. It's <strong>not on by default</strong>, though, so load it in your policy (section 10).</p>
+<p>Zeek used to need an <strong>external module</strong> for Community ID. It's now a bundled script (since Zeek 6.0). In this lab's Zeek 9.0.1, loading <code>policy/protocols/conn/community-id-logging</code> was enough to add <code>community_id</code> to <code>conn.log</code>. It's <strong>not on by default</strong>, though, so load it in your policy (section 10).</p>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">[Caution] Community ID names a 5-tuple, not a connection</p>
@@ -16963,7 +16963,7 @@
 <p>Once marketed as a threat-ending solution, the IDS has found a more fitting role as a <strong>monitoring device tuned to the organisation's needs</strong> without drowning administrators in alerts. It often provides the <strong>first indication</strong> that an attack is under way or has succeeded. NSM is a natural progression from rule-based IDS towards <strong>more proactive continuous monitoring</strong>, and platforms that process pcaps and live traffic the same way are especially valuable in incident response.</p>
 <p>Both provide evidence in the form of logs. That's extremely useful for finding past activity that becomes recognisably suspicious <strong>after</strong> details about an attack or threat actor come to light. During an incident, you can write signatures for the attacker's known or suspected activity yourself and react quickly as their tactics change (section 7.1).</p>
 <h2 id="forensic-policy">10. Building a Zeek policy for investigations<a class="headerlink" href="#forensic-policy" title="Permanent link">¶</a></h2>
-<p>The book presents two course policies, but their contents are principles worth applying in any investigation. I wrote my own policy file for this lab and ran it.</p>
+<p>There are two principles worth following when you put together a policy for an investigation. I wrote my own policy file for this lab and ran it.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a># Practice policy for offline (pcap) forensic processing.
 </span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a># Loads selected pieces instead of "local", so the hash lookup over DNS (detect-MHR) is not loaded.
 </span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>@load frameworks/files/hash-all-files                # MD5/SHA1/SHA256 in files.log
@@ -17028,7 +17028,7 @@
 </div>
 <div class="admonition info">
 <p class="admonition-title">[Changed] The SMB analyser is now on by default</p>
-<p>The book says the SMB analyser must be enabled in the policy. Zeek 9.0.1's default script list (<code>base/init-default.zeek</code>) contains <code>@load base/protocols/smb</code> (checked directly), so SMB traffic produces <code>smb_files.log</code>, <code>smb_mapping.log</code> and so on out of the box. That metadata is invaluable in Windows-heavy environments.</p>
+<p>The SMB analyser used to need enabling separately in the policy. Zeek 9.0.1's default script list (<code>base/init-default.zeek</code>) contains <code>@load base/protocols/smb</code> (checked directly), so SMB traffic produces <code>smb_files.log</code>, <code>smb_mapping.log</code> and so on out of the box. That metadata is invaluable in Windows-heavy environments.</p>
 </div>
 <h2 id="in-practice">11. How this is used in real investigations<a class="headerlink" href="#in-practice" title="Permanent link">¶</a></h2>
 <ol>

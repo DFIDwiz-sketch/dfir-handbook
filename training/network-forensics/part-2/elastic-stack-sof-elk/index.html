@@ -16373,7 +16373,7 @@
 <p class="admonition-title">[Changed] Licensing and security defaults (as of 2026-11-05)</p>
 <ul>
 <li><strong>Licensing</strong>: as in lesson 2.12, section 5, Elastic moved to the Elastic License and SSPL in 2021 and added AGPL as an option in 2024. "Free to use" holds, but some features still need a paid subscription.</li>
-<li><strong>Security is on by default</strong>: the book says Kibana lacks native security such as authentication and access control, and should sit behind a reverse proxy in production. In the 9.4.3 instance I ran, Elasticsearch accepted <strong>HTTPS only</strong> (plain HTTP connections failed), answered <strong>401</strong> without credentials, and Kibana redirected to a <strong>login page</strong> before showing anything (actual output). Since Elastic 8.0 (2022), security is enabled by default even for single-node installs. The principle of not exposing it directly to the Internet and restricting access still stands.</li>
+<li><strong>Security is on by default</strong>: older advice was that Kibana lacked native security such as authentication and access control, so it should sit behind a reverse proxy in production. In the 9.4.3 instance I ran, Elasticsearch accepted <strong>HTTPS only</strong> (plain HTTP connections failed), answered <strong>401</strong> without credentials, and Kibana redirected to a <strong>login page</strong> before showing anything (actual output). Since Elastic 8.0 (2022), security is enabled by default even for single-node installs. The principle of not exposing it directly to the Internet and restricting access still stands.</li>
 </ul>
 </div>
 <h2 id="logstash">2. Logstash: inputs, filters, outputs<a class="headerlink" href="#logstash" title="Permanent link">¶</a></h2>
@@ -16403,7 +16403,7 @@
 <p>All three stages use a plugin architecture, so adding sources and destinations is fairly straightforward.</p>
 <h3 id="grok">2.1 grok: turning human-readable logs into fields<a class="headerlink" href="#grok" title="Permanent link">¶</a></h3>
 <p>The most important part of the filter stage is the <strong>grok</strong> pattern syntax — "regex without all the crying and gnashing of teeth", as the unofficial tagline goes. You combine predefined patterns (<code>WORD</code>, <code>IPORHOST</code>, <code>POSINT</code>, <code>USERNAME</code> and so on) as <code>%{PATTERN:field}</code> to pull values out of logs meant for humans (syslog, web server logs). Kibana includes a grok debugger (Dev Tools) for testing.</p>
-<p>I ran the book's SSH log example on practice data (documentation addresses): first stripping the syslog prefix, then matching the book's SSH pattern against the message.</p>
+<p>I ran an SSH log example on practice data (documentation addresses): first stripping the syslog prefix, then matching an SSH pattern against the message.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>grok { match =&gt; { "message" =&gt; "^%{SYSLOGTIMESTAMP:syslog_ts} %{SYSLOGHOST:syslog_host} %{PROG:syslog_prog}(?:\[%{POSINT:syslog_pid}\])?: %{GREEDYDATA:syslog_msg}$" } }
 </span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>grok { match =&gt; { "syslog_msg" =&gt; "^%{WORD:ssh_result} %{WORD:ssh_loginmethod} for %{USERNAME:ssh_user} from %{IPORHOST:ssh_src_ip} port %{POSINT:ssh_src_port} %{WORD:ssh_proto}(?:: %{WORD:ssh_keytype} %{DATA:ssh_keyid})?$" } }
 </span></code></pre></div>
@@ -16427,7 +16427,7 @@
 <p><strong>What this means for investigations:</strong> check parsed fields <strong>against the original line</strong> (<code>event.original</code>, <code>message</code>), especially lines with odd characters (quotes, tabs, byte escapes) and lines likely to be attack traces. Record the parsing rules (which patterns, which format definitions) with the evidence.</p>
 <div class="admonition info">
 <p class="admonition-title">[Changed] Field names are now ECS</p>
-<p>As above, Logstash 9.4.3's <code>COMBINEDAPACHELOG</code> produced <strong>ECS (Elastic Common Schema)</strong> names such as <code>source.address</code>, <code>http.request.method</code>, <code>url.original</code>, <code>http.response.status_code</code> and <code>user_agent.original</code> (actual output). Older versions used names like <code>clientip</code>, <code>verb</code>, <code>request</code>, <code>response</code> and <code>agent</code>, because ECS compatibility became the default in Logstash 8. Old course material, queries and dashboards may not find their fields, so check the data's real field names first.</p>
+<p>As above, Logstash 9.4.3's <code>COMBINEDAPACHELOG</code> produced <strong>ECS (Elastic Common Schema)</strong> names such as <code>source.address</code>, <code>http.request.method</code>, <code>url.original</code>, <code>http.response.status_code</code> and <code>user_agent.original</code> (actual output). Older versions used names like <code>clientip</code>, <code>verb</code>, <code>request</code>, <code>response</code> and <code>agent</code>, because ECS compatibility became the default in Logstash 8. Older tutorials, queries and dashboards may not find their fields, so check the data's real field names first.</p>
 </div>
 <h3 id="syslog-year">2.3 [Caution] Year-less syslog in Logstash<a class="headerlink" href="#syslog-year" title="Permanent link">¶</a></h3>
 <p>Lesson 2.10, section 3.3's problem (no year in traditional syslog) persists in Logstash. I placed the same four <code>Dec 31 …</code> lines in two places: <code>/data/syslog/2025/auth.log</code> and <code>/data/syslog/nodate/auth.log</code>. As SOF-ELK does, when a four-digit year appears in the path, it's attached to the timestamp.</p>
@@ -16448,7 +16448,7 @@
 <p><strong>Figure 2-1. Discover in Kibana 9.4.3 (actual output).</strong> At the top is the KQL search bar, to its right the time range, in the middle the histogram of documents over time, and below the document list. The warning icon next to <code>host</code> in the field list on the left is a <strong>type conflict</strong>: viewing several indices together, a same-named field has different types per index (Zeek's string versus Logstash's <code>host.name</code> object). Click the image to enlarge it.</p>
 <h2 id="kibana-kql">3. Kibana and KQL<a class="headerlink" href="#kibana-kql" title="Permanent link">¶</a></h2>
 <p>Kibana lets you search, filter and explore data stored in Elasticsearch, using <strong>KQL (Kibana Query Language)</strong> — designed to be intuitive for people while still allowing very focused searches.</p>
-<p>I ran a query shaped like the book's example against this lab's data, both in the Kibana UI (Figure 2-1) and as KQL inside Elasticsearch's ES|QL via the <code>KQL()</code> function.</p>
+<p>I ran a query of a shape often used in investigations against this lab's data, both in the Kibana UI (Figure 2-1) and as KQL inside Elasticsearch's ES|QL via the <code>KQL()</code> function.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>FROM lab-httpd
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>| WHERE KQL("url.original:*zip* or (http.response.status_code &gt;= 400 and http.response.status_code &lt; 500)")
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>| KEEP @timestamp, url.original, http.response.status_code | SORT @timestamp
@@ -16469,10 +16469,10 @@
 </ul>
 <div class="admonition info">
 <p class="admonition-title">[Supplement] ES|QL</p>
-<p>Since the book, Elastic has added <strong>ES|QL</strong>, a query language that chains steps with pipes (<code>|</code>), as above. <code>STATS … BY</code> aggregates directly, handy for investigations. For example, <code>FROM lab-syslog | WHERE KQL("ssh_result:Accepted") | STATS n = COUNT(*) BY ssh_user, ssh_src_ip</code> returned <code>deploy 198.51.100.23 2</code> and <code>root 203.0.113.9 2</code> (actual output; 2 each because the same four lines went in twice, under two years).</p>
+<p>Elastic has recently added <strong>ES|QL</strong>, a query language that chains steps with pipes (<code>|</code>), as above. <code>STATS … BY</code> aggregates directly, handy for investigations. For example, <code>FROM lab-syslog | WHERE KQL("ssh_result:Accepted") | STATS n = COUNT(*) BY ssh_user, ssh_src_ip</code> returned <code>deploy 198.51.100.23 2</code> and <code>root 203.0.113.9 2</code> (actual output; 2 each because the same four lines went in twice, under two years).</p>
 </div>
 <h3 id="tokenization">3.1 [Correction] Tokenisation: what "split on dots" really means<a class="headerlink" href="#tokenization" title="Permanent link">¶</a></h3>
-<p>The book explains that text fields are <strong>tokenised</strong> by default (Elasticsearch calls them "analyzed"), split on characters such as <code>.</code>, <code>/</code>, <code>-</code> and whitespace, so a search <code>somefield:sitename</code> matches values like <code>sitename.com</code> or <code>/cases/sitename/lab-2.3/</code>; and that a separate <code>.keyword</code> field may hold the untokenised string.</p>
+<p>You'll often read that text fields are <strong>tokenised</strong> by default (Elasticsearch calls them "analyzed"), split on characters such as <code>.</code>, <code>/</code>, <code>-</code> and whitespace, so a search <code>somefield:sitename</code> matches values like <code>sitename.com</code> or <code>/cases/sitename/lab-2.3/</code>; and that a separate <code>.keyword</code> field may hold the untokenised string.</p>
 <p>I checked how the default (standard) analyzer actually splits, using Elasticsearch's <code>_analyze</code> API.</p>
 <p><strong>(Actual output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>www.lab.example              -&gt; ['www.lab.example']
@@ -16518,11 +16518,11 @@
 <li>Latest release: <strong>v20260706</strong>, based on Ubuntu 26.04 with <strong>Elastic Stack 9.4.3</strong>, configuration from the repository's <code>public/v20260706</code> branch, in separate <strong>x86 and ARM (Apple M-series and others)</strong> builds. Check downloads against the SHA-256 values on the wiki.</li>
 <li>Components: Elasticsearch, Logstash, Kibana, and Filebeat (handling file ingestion).</li>
 <li>Updates: configuration files are updated from GitHub with an included script; a new VM download is needed only for major changes to the OS or Elastic Stack.</li>
-<li>GeoIP: because MaxMind's licensing changed, current GeoIP databases aren't redistributed. Create a free MaxMind account and licence key, load them with <code>geoip_bootstrap.sh</code>, and optionally enable periodic updates (as in the book).</li>
+<li>GeoIP: because MaxMind's licensing changed, current GeoIP databases aren't redistributed. Create a free MaxMind account and licence key, load them with <code>geoip_bootstrap.sh</code>, and optionally enable periodic updates.</li>
 </ul>
 </div>
 <h3 id="ingest">4.1 Loading evidence: drop it in a directory<a class="headerlink" href="#ingest" title="Permanent link">¶</a></h3>
-<p>SOF-ELK parses and loads files placed in <strong>subdirectories of <code>/logstash/</code></strong> according to their type. There are more types than at the book's time (per the official wiki).</p>
+<p>SOF-ELK parses and loads files placed in <strong>subdirectories of <code>/logstash/</code></strong> according to their type. There are more types than there used to be (per the official wiki).</p>
 <table>
 <thead>
 <tr>
@@ -16565,7 +16565,7 @@
 </tr>
 <tr>
 <td><code>hayabusa/</code>, <code>volatility/</code>, <code>kubernetes/</code></td>
-<td>[Supplement] added since the book: output of the Windows event log analysis tool Hayabusa, Volatility 3 JSON, Kubernetes logs</td>
+<td>[Supplement] added recently: output of the Windows event log analysis tool Hayabusa, Volatility 3 JSON, Kubernetes logs</td>
 </tr>
 </tbody>
 </table>
@@ -16579,10 +16579,10 @@
 <p><strong>What this means for investigations:</strong> after loading evidence, always <strong>compare the original's line count with the number of indexed documents</strong>. Small files or files with identical headers may have been silently skipped. (I confirmed this rule from the wiki; I didn't test it with SOF-ELK here.)</p>
 </div>
 <h3 id="live">4.2 Live input<a class="headerlink" href="#live" title="Permanent link">¶</a></h3>
-<p>The book describes SOF-ELK as a live collector too, listing ports for syslog (TCP/UDP 5514), HTTPD logs (5515), RELP and Filebeat (TCP 5516) and NetFlow v5 (UDP 9995). You open firewall ports and often switch the VM's network from NAT to bridged mode.</p>
+<p>SOF-ELK can act as a live collector too, and older material lists ports for syslog (TCP/UDP 5514), HTTPD logs (5515), RELP and Filebeat (TCP 5516) and NetFlow v5 (UDP 9995). You open firewall ports and often switch the VM's network from NAT to bridged mode.</p>
 <div class="admonition info">
 <p class="admonition-title">[Changed] Network inputs listed on the current wiki</p>
-<p>The official wiki's input page (checked 2026-11-05) lists only <strong>NetFlow v5, v9 and IPFIX (UDP 9995)</strong> as a network input, noting that the firewall port must be opened first. Whether the book's syslog, HTTPD and RELP ports still exist in the current release isn't confirmed by that page; check the introduction dashboard and documentation of the release you're using.</p>
+<p>The official wiki's input page (checked 2026-11-05) lists only <strong>NetFlow v5, v9 and IPFIX (UDP 9995)</strong> as a network input, noting that the firewall port must be opened first. Whether those syslog, HTTPD and RELP ports still exist in the current release isn't confirmed by that page; check the introduction dashboard and documentation of the release you're using.</p>
 </div>
 <h3 id="sof-elk-dashboards">4.3 Built-in dashboards<a class="headerlink" href="#sof-elk-dashboards" title="Permanent link">¶</a></h3>
 <p>Because SOF-ELK's data loading and parsing are predictable, it ships with default dashboards.</p>
@@ -16605,7 +16605,7 @@
 <h2 id="summary">6. Summary<a class="headerlink" href="#summary" title="Permanent link">¶</a></h2>
 <ul>
 <li>Elastic Stack = Elasticsearch (storage and search) + Logstash (input, filter, output) + Kibana (front end), plus Beats. It scales enormously but does almost nothing out of the box. <strong>[Changed]</strong> Licensing has changed, and in 9.4.3 HTTPS, authentication and the Kibana login were on by default.</li>
-<li>grok turns human-readable logs into fields; the book's SSH pattern worked as is. <strong>[Caution]</strong> <code>COMBINEDAPACHELOG</code> truncated a User-Agent containing an escaped quote without a failure tag, and put Ubuntu's <code>%O</code> under a "body bytes" name. <strong>[Changed]</strong> Field names are ECS.</li>
+<li>grok turns human-readable logs into fields; the SSH pattern above worked as is. <strong>[Caution]</strong> <code>COMBINEDAPACHELOG</code> truncated a User-Agent containing an escaped quote without a failure tag, and put Ubuntu's <code>%O</code> under a "body bytes" name. <strong>[Changed]</strong> Field names are ECS.</li>
 <li>Year-less syslog got the current year in Logstash too and landed in the future; taking the year from the path, as SOF-ELK does, fixed it.</li>
 <li>I filtered with KQL and aggregated with ES|QL's <code>KQL()</code> and <code>STATS</code>. <strong>[Correction]</strong> The default analyzer splits on <code>/</code>, <code>-</code> and whitespace, but not on <code>.</code> between letters, so <code>host:lab</code> returned zero. Kibana's default time range is the last 15 minutes.</li>
 <li>SOF-ELK is an investigation-oriented Elastic Stack with parsers and dashboards. <strong>[Changed]</strong> Release v20260706 (Ubuntu 26.04, Elastic 9.4.3, x86 and ARM), more input types, Filebeat 9's 1,024-byte rule, and the wiki now lists NetFlow (UDP 9995) as the network input.</li>
