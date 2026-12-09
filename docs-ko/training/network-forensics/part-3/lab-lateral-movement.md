@@ -609,6 +609,7 @@ Windows 이벤트 로그를 모으고 읽는 방법은 [2.11강](../part-2/windo
 - **[변경됨] SMB가 445가 아닐 수 있다** (확인: 2026-12-09). Windows Server 2025에서는 SMB over QUIC이 모든 에디션에서 쓸 수 있게 됐어요(Windows Server 2022에서는 Azure Edition에만 있었음). QUIC 위의 SMB는 기본으로 **UDP 443**을 쓰고 TLS 1.3으로 전부 암호화되니, 플로우에서는 웹(HTTP/3) 트래픽처럼 보입니다. 또 Windows 11 24H2와 Windows Server 2025의 SMB 클라이언트는 TCP, QUIC, RDMA의 **다른 포트**로도 접속할 수 있어요(서버가 그 포트로 듣도록 설정된 경우). 이번 실습처럼 `dst port 445`로만 거르면 이런 SMB를 놓칩니다. 사내 서버로 가는 UDP 443이 보이면 "웹이겠지" 하고 넘기지 마세요. [SMB over QUIC](https://learn.microsoft.com/windows-server/storage/file-server/smb-over-quic), [SMB security hardening](https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security-hardening).
 - **[변경됨] NetBIOS 포트는 기본 방화벽 규칙에서 빠졌다** (확인: 2026-12-09). 같은 Microsoft 문서에 따르면 Windows 11 24H2와 Windows Server 2025의 기본 SMB 방화벽 규칙에는 더 이상 NetBIOS 포트가 들어 있지 않아요. 그 포트는 SMB1에만 필요했고, SMB1은 기본으로 설치되지 않습니다. 최신 Windows끼리의 환경에서 TCP 139 연결이 보인다면 **누군가 규칙을 되돌렸거나 오래된 장비가 있다**는 뜻이니 한 번 더 들여다볼 가치가 있어요.
 - **[보충] Windows 서버의 SSH가 더 흔해졌다** (확인: 2026-12-09). Windows Server 2025부터 OpenSSH가 기본으로 설치되어 있고, 서버 관리자에서 `sshd` 서비스를 켜고 끌 수 있어요. Windows 서버끼리의 TCP 22 연결이 예전만큼 드문 일이 아니게 됐으니, 22번 포트만으로 "리눅스 관리" 또는 "이상함"을 판단하지 말고 4~7절의 맥락으로 보세요. [Get started with OpenSSH for Windows](https://learn.microsoft.com/windows-server/administration/openssh/openssh_install_firstuse).
+- **[주의] 1.7.9의 `-b`/`-B` 문제** (확인: 2026-12-09). 2026년 9월의 1.7.9는 gcc의 기본 최적화(`-O3`)로 빌드하면 두 방향 집계(`-b`/`-B`)가 **오류 없이 틀린 결과를 낼 수 있다**는 알려진 문제를 안고 나왔고, 다음 날 1.7.10에서 고쳐졌어요(clang 빌드는 영향 없음). 6.2절처럼 두 방향의 양으로 결론을 내린다면, 쓰는 판이 1.7.9가 아닌지 확인하고 한 방향 기록의 합계와 한 번 맞대어 보세요. [nfdump Releases](https://github.com/phaag/nfdump/releases).
 - **[보충] 최신 nfdump의 시간 조건** (확인: 2026-12-09). 4절과 5절의 `-t`는 1.7.6부터 옛 방식으로 분류되고, `first seen`/`last seen` 필터로 "창과 겹치는 플로우"까지 직접 표현할 수 있어요. 자세한 내용은 [3.3강 12절](nfcapd-nfdump.md#updates-2026)에 정리했습니다.
 
 ## 12. 정리 { #summary }
@@ -665,7 +666,7 @@ Windows 이벤트 로그를 모으고 읽는 방법은 [2.11강](../part-2/windo
 
 ## 참고 자료 { #references }
 
-- 작업 환경에서 쓴 도구: nfdump 1.7.3, 파이썬 3 표준 라이브러리, GNU coreutils(`sort`, `comm`, `wc`). 실행 결과는 2026-12-09에 얻었습니다. nfdump의 `-a`, `-b`, `-B` 설명은 [nfdump(1) v1.7.3 설명서](https://github.com/phaag/nfdump/tree/v1.7.3/man)를 봤어요.
+- 작업 환경에서 쓴 도구: nfdump 1.7.3, 파이썬 3 표준 라이브러리, GNU coreutils(`sort`, `comm`, `wc`). 실행 결과는 2026-12-09에 얻었습니다. nfdump의 `-a`, `-b`, `-B` 설명은 [nfdump(1) v1.7.3 설명서](https://github.com/phaag/nfdump/tree/v1.7.3/man)를 봤어요. nfdump [Releases](https://github.com/phaag/nfdump/releases)(1.7.9의 `-b`/`-B` 문제와 1.7.10). 확인: 2026-12-09.
 - MITRE ATT&CK, [TA0008 Lateral Movement](https://attack.mitre.org/tactics/TA0008/), [T1021 Remote Services](https://attack.mitre.org/techniques/T1021/), [T1570 Lateral Tool Transfer](https://attack.mitre.org/techniques/T1570/). 확인: 2026-12-09(ATT&CK v20.1).
 - Microsoft, [Ports used by Remote Desktop Services](https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/ports-used-by-rds). 확인: 2026-12-09.
 - Microsoft, [SMB over QUIC](https://learn.microsoft.com/windows-server/storage/file-server/smb-over-quic), [SMB security hardening](https://learn.microsoft.com/en-us/windows-server/storage/file-server/smb-security-hardening). 확인: 2026-12-09.
