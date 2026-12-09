@@ -29,7 +29,7 @@ All 14 lessons of Part 2 are published. Reading in order is recommended, but the
 | [2.11](windows-event-logs.md) | Windows event logs and event forwarding | Published |
 | [2.12](log-aggregation.md) | Log aggregation: why collect, and how to ship | Published |
 | [2.13](elastic-stack-sof-elk.md) | The Elastic Stack and SOF-ELK | Published |
-| [2.14](lab-log-aggregation.md) | Lab guide: log aggregation and analysis | Published |
+| [2.14](lab-log-aggregation.md) | Lab guide: log aggregation and analysis, finding a process chain in Windows endpoint logs | Published |
 
 
 ## Wrapping up Part 2 { #wrap-up }
@@ -43,6 +43,7 @@ After Part 2 you should be able to:
 - Turn pcaps into logs with Zeek, select and link them with jq, and move between tools with Community ID (lesson 2.8).
 - Know the format, timestamp and transport limits of syslog and Windows event logs, and find scrubbed traces using central copies (lessons 2.10–2.12).
 - Load multiple sources into the Elastic Stack (SOF-ELK), check that everything arrived and that time zones align, then tie the whole incident together from one clue (lessons 2.13–2.14).
+- Separate the two times in syslog-forwarded Windows events, and use a time found on the network to find the process chain and persistence inside the endpoint (lesson 2.14, step 8).
 
 Each lesson's outputs were produced with the tool versions stated in that lesson; changes are marked **[Changed]** and corrections **[Correction]**.
 
