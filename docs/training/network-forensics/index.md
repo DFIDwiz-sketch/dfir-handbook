@@ -50,7 +50,7 @@ The diagram shows the flow of the series. Going down, it moves from "how to get 
 
     How flow records work, collection and analysis tools, visual analysis and tracking lateral movement, and reconstructing sessions of file-access protocols such as SMB.
 
-    [:octicons-arrow-right-24: Part 3](part-3/index.md) (in progress)
+    [:octicons-arrow-right-24: Part 3](part-3/index.md)
 
 -   :material-tools:{ .lg .middle } **Part 4 · Analysis Tools, Wireless & Full-Packet Hunting**
 
