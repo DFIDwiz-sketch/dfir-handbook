@@ -50,7 +50,7 @@ flowchart TD
 
     플로우 기록의 원리와 수집·분석 도구, 시각적 분석과 내부 이동(lateral movement) 추적, SMB 같은 파일 공유 프로토콜 세션 재구성.
 
-    :octicons-clock-24: 준비 중
+    [:octicons-arrow-right-24: 3부](part-3/index.md) (작성 중)
 
 -   :material-tools:{ .lg .middle } **4부 · 분석 도구, 무선, 전체 패킷 헌팅**
 

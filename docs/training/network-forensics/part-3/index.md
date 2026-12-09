@@ -1,0 +1,40 @@
+---
+title: "Part 3 — NetFlow & File-Access Protocols"
+tags:
+  - training
+  - network-forensics
+---
+
+# Part 3 — NetFlow & File-Access Protocols { #part-3 }
+
+!!! abstract "What Part 3 covers"
+    It starts with **flow records**, which survive long after full packets are gone. After learning what NetFlow and IPFIX record and what they miss, and how to design collection, you'll collect and query flows with nfcapd and nfdump, skim them visually in the Elastic Stack, and track lateral movement. The second half reads the protocols used to move files, FTP and SMB in a Windows domain, plus Exchange/Outlook traffic, through an investigator's eyes, and recovers files from SMB sessions.
+
+## Lessons { #lessons }
+
+Lessons are being published one at a time. Reading the flow lessons (3.1–3.6) first and then moving on to the file-access protocol lessons (3.7–3.10) is recommended.
+
+| Lesson | Topic | Status |
+| --- | --- | --- |
+| [3.1](netflow-concepts.md) | What NetFlow is: the structure and versions of flow records (v5, v9, IPFIX) | Published |
+| 3.2 | Designing NetFlow collection, and the limits of flow analysis | In preparation |
+| 3.3 | Working with flows in nfcapd and nfdump | In preparation |
+| 3.4 | Lab guide: visual NetFlow analysis (Elasticsearch and Kibana) | In preparation |
+| 3.5 | Lab guide: tracking lateral movement with NetFlow | In preparation |
+| 3.6 | Lab guide: merging and reducing nfcapd data | In preparation |
+| 3.7 | FTP: two connections, active and passive modes, FTPS and SFTP | In preparation |
+| 3.8 | Windows domain traffic and Exchange/Outlook | In preparation |
+| 3.9 | SMB: versions, commands and the flow of a session | In preparation |
+| 3.10 | Lab guide: SMB session analysis and file recovery | In preparation |
+
+## Wrapping up Part 3 { #wrap-up }
+
+After Part 3 you should be able to:
+
+- Know what flow records contain and what they miss, and interpret them allowing for the way timeouts and direction turn one connection into several records (lesson 3.1).
+
+Each lesson's outputs were produced with the tool versions stated in that lesson; changes are marked **[Changed]** and corrections **[Correction]**.
+
+## Back to the series { #back }
+
+[Network Forensics home](../index.md)
