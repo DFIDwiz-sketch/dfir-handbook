@@ -24,7 +24,7 @@ All 14 lessons of Part 2 are published. Reading in order is recommended, but the
 | [2.6](dns-structure.md) | DNS structure: records, messages, compression, hierarchy | Published |
 | [2.7](dns-investigation.md) | DNS investigation: logs, fast flux, DGAs, encrypted DNS, punycode | Published |
 | [2.8](zeek.md) | Turning packets into logs with Zeek: log structure, jq, Community ID | Published |
-| [2.9](lab-dns-profiling.md) | Lab guide: DNS profiling, anomalies and scoping | Published |
+| [2.9](lab-dns-profiling.md) | Lab guide: DNS profiling, anomalies and scoping, pivoting from a threat intel IP | Published |
 | [2.10](syslog.md) | syslog: daemon and protocol, facility and severity, reading configuration | Published |
 | [2.11](windows-event-logs.md) | Windows event logs and event forwarding | Published |
 | [2.12](log-aggregation.md) | Log aggregation: why collect, and how to ship | Published |

@@ -24,7 +24,7 @@ tags:
 | [2.6강](dns-structure.md) | DNS의 구조: 레코드, 메시지, 압축, 위계 | 게시 |
 | [2.7강](dns-investigation.md) | DNS 조사: 로그, 빠른 플럭스, DGA, 암호화 DNS, 퓨니코드 | 게시 |
 | [2.8강](zeek.md) | Zeek로 패킷을 로그로: 로그 구조, jq, Community ID | 게시 |
-| [2.9강](lab-dns-profiling.md) | 실습 가이드: DNS 프로파일링, 이상 징후, 범위 산정 | 게시 |
+| [2.9강](lab-dns-profiling.md) | 실습 가이드: DNS 프로파일링, 이상 징후, 범위 산정, 위협 정보 IP에서 출발하는 피벗 | 게시 |
 | [2.10강](syslog.md) | syslog: 데몬과 프로토콜, 시설과 심각도, 설정 읽기 | 게시 |
 | [2.11강](windows-event-logs.md) | Windows 이벤트 로그와 이벤트 전달 | 게시 |
 | [2.12강](log-aggregation.md) | 로그 집계: 왜 모으고, 어떻게 보내나 | 게시 |

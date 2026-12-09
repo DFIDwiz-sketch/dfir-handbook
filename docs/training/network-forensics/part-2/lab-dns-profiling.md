@@ -15,10 +15,11 @@ tags:
     - Finding anomalies: resolver bypass, NXDOMAIN surges and DGAs, TXT tunnelling, a C2 waking up from `127.0.0.1`, look-alike domains
     - Separating them from **everyday noise**: the mail server's PTRs, typos, browsers' interception-detection queries
     - **Scoping**: starting from the names you found to locate other infected PCs and infection times
+    - **Pivoting from a single threat intel IP**: IP → names whose answers contain it → PCs that asked → period per PC, and what the cache hides when the collection point is outside the resolver
     - Writing results up as facts, hypotheses, evidence still needed and observation limits
 
 !!! note "Lab environment and notation"
-    **(Actual output)** came from Zeek 9.0.1 (official Docker image), jq 1.7 and GNU coreutils in this environment. The lab pcap `office-dns.pcap` was **assembled by me** with dnspython to imitate **one day (2026-11-03, UTC)** of DNS in an office segment (94,324 packets). The collection point is **between clients and the internal resolver (`10.10.0.53`)** — lesson 2.6's "inside vantage point" — and the resolver's caching (TTLs counting down) is imitated too. Addresses are private and documentation addresses, domains are example domains, and all anomalous behaviour is **invented for practice**. Remember that assembled data is simpler and cleaner than the real thing.
+    **(Actual output)** came from Zeek 9.0.1 (official Docker image), jq 1.7 and GNU coreutils in this environment. The lab pcap `office-dns.pcap` was **assembled by me** with dnspython to imitate **one day (2026-11-03, UTC)** of DNS in an office segment (94,324 packets). The collection point is **between clients and the internal resolver (`10.10.0.53`)** — lesson 2.6's "inside vantage point" — and the resolver's caching (TTLs counting down) is imitated too. Addresses are private and documentation addresses, domains are example domains, and all anomalous behaviour is **invented for practice**. Remember that assembled data is simpler and cleaner than the real thing. Step 9 (section 11) was added later; its data and environment are described at the start of that section.
 
 ## 1. The situation { #scenario }
 
@@ -73,7 +74,8 @@ flowchart TD
     E --> F["Step 6 · A name's history<br/>the C2 waking up"]
     F --> G["Step 7 · Scoping<br/>from names to PCs"]
     G --> H["Step 8 · Look-alike domains"]
-    H --> I["Facts · hypotheses · evidence needed · limits"]
+    H --> J["Step 9 · From a single threat intel IP<br/>IP → names → PCs → periods"]
+    J --> I["Facts · hypotheses · evidence needed · limits"]
 ```
 
 ## 3. Step 1: who asks which resolver { #resolvers }
@@ -454,7 +456,187 @@ cоrp.example ['0x63', '0x43e', '0x72', '0x70']
 
 Decoded, it's `cоrp.example`, but the second letter is **Cyrillic `о` (U+043E)**, not Latin `o` (0x6f). It's a **look-alike** that renders identically to our internal domain `corp.example` (seen in step 2's sites as `intranet.corp.example` and `portal.corp.example`). `10.10.1.19` asked once at 10:12:04 and got `203.0.113.140`. Suspect a click on a phishing link, and check mail records just before that time and the HTTP/HTTPS connections afterwards (proxy logs). Include in scoping whether other PCs asked for the same name (none did in this data).
 
-## 11. Writing it up { #report }
+## 11. Step 9: starting from a single IP in threat intelligence { #ip-pivot }
+
+So far we've found the odd things in this day's DNS **on our own**. But real investigations often start from the other direction: a single lead arrives from outside.
+
+**(Hypothetical, continued)** That evening, a threat intelligence report the security team follows lists "**`198.51.100.77`** is used for malware distribution and command and control". All you have is one IP address. Are any of our PCs connected to it? If so, since when?
+
+**Why start with DNS?** PCs usually don't know addresses directly; they **ask for a name** and get an address back (lesson 2.6). So if that address appears in the **answer** column of the DNS records, you can work backwards: "which names pointed to that address, and who asked for those names?" Here's the order.
+
+**Figure 11-1. Pivoting from a single IP** (top to bottom)
+
+```mermaid
+flowchart TD
+    A["Threat intel IP<br/>198.51.100.77"] --> B["① Names whose answers contain that IP<br/>records with the IP in answers"]
+    B --> C["② PCs that asked for those names<br/>id.orig_h"]
+    C --> D["③ Period per PC<br/>first and last time, count"]
+    D --> E["Interpretation · priority · evidence still needed"]
+```
+
+**What to look at:** each arrow changes the question. ① is "address → names", ② is "names → PCs", ③ is "PC → time". The key is to pass **everything** found at each stage on to the next.
+
+It's like **a reverse phone lookup**: from one number you find "the businesses using this number", then look at the call records of everyone who rang them. The analogy breaks in two places. First, internet addresses are commonly **shared by many businesses** (shared hosting, CDNs); one address can carry hundreds of legitimate sites. Second, DNS records only capture **people who looked the number up**. Someone who knows the number by heart and dials straight away (a program using the address directly) doesn't show up here.
+
+!!! note "Data for this step"
+    This step was added later and run against two separate pcaps, **assembled by me** in Python (Scapy) to imitate 35 PCs on another floor (`10.10.3.x`, `10.10.4.x`) using the same internal resolver (`10.10.0.53`) on the same day (2026-11-03). `inside.pcap` is assumed to be captured **between clients and the resolver**, as before; `outside.pcap` **between the resolver and outside servers** (section 11.4). The resolver's caching is imitated too. **(Actual output)** came from Zeek 9.0.1 (official Docker image) and jq 1.7 on 2026-12-09. The `dns.log` from `inside.pcap` has 2,745 records.
+
+### 11.1 ① IP → names whose answers contain it { #ip-to-names }
+
+```bash
+jq -r 'select((.answers // []) | index("198.51.100.77")) | .query' dns.log | sort | uniq -c
+```
+
+One piece at a time:
+
+- `.answers // []`: Zeek's `answers` is an **array** that only exists when there are answers. Records with none, like NXDOMAIN, don't have the field at all. `//` is jq's "if the left side is missing or `null`, use the right side" operator, so a missing field becomes an empty array and nothing errors.
+- `| index("198.51.100.77")`: finds the value's position in the array — a number (true) if present, `null` (false) if not. The same trick used to filter name lists in step 7.
+- `select(…) | .query`: only the **query name** of records that pass.
+- `sort | uniq -c`: how many times each name appears.
+
+**(Actual output)**
+
+```text
+      2 files.cdn-mirror.example
+     20 recipes.example.net
+     85 update-check.example.org
+```
+
+**Three** names. But a question: was the answer for `files.cdn-mirror.example` really `198.51.100.77`? Let's open the records.
+
+```bash
+jq -c 'select(.query=="files.cdn-mirror.example") | {ts: (.ts|todate), src: ."id.orig_h", answers, TTLs}' dns.log
+```
+
+**(Actual output)**
+
+```text
+{"ts":"2026-11-03T13:40:55Z","src":"10.10.3.22","answers":["edge7.cdn-mirror.example","198.51.100.77"],"TTLs":[3600.0,60.0]}
+{"ts":"2026-11-03T16:02:11Z","src":"10.10.4.40","answers":["edge7.cdn-mirror.example","198.51.100.77"],"TTLs":[3600.0,60.0]}
+```
+
+`answers` holds two values. The first is a **CNAME** (alias, lesson 2.6) saying "this name is really `edge7.cdn-mirror.example`"; the second is that alias's address. Zeek puts **every record** in the answer section into `answers`, **in order**. So searching with `index` also catches names that reach the address through an alias. Look only at the query name's own A record and you'd miss names like this. Note the different TTLs too: 3,600 seconds for the alias, 60 for the address — a shape that makes it easy for an attacker to **change just the address often** (the same idea as fast flux in lesson 2.7).
+
+### 11.2 ② Names → PCs that asked for them { #names-to-hosts }
+
+Put **every** name from ① into a file, then find the PCs that asked for them.
+
+```bash
+jq -r 'select((.answers // []) | index("198.51.100.77")) | .query' dns.log | sort -u > names.txt
+jq -r --rawfile f names.txt '($f | split("\n") | map(select(length>0))) as $names
+  | select(.query as $q | $names | index($q)) | [.query, ."id.orig_h"] | @tsv' dns.log | sort | uniq -c
+```
+
+- First line: same as ①, but `sort -u` keeps each name once, in `names.txt`.
+- Second line: the same shape as the DGA list in step 7. Read the file into a name array `$names`, and for records whose query name is in it, output "name, source" separated by tabs.
+- [Caution] This time we search by **`query`**, not `answers`. Why go back to names? To catch queries whose answer **wasn't** that IP. The same name may have pointed elsewhere at another time (the address changed), or failed. "Asked for that name" is what we care about.
+
+**(Actual output)**
+
+```text
+      1 files.cdn-mirror.example	10.10.3.22
+      1 files.cdn-mirror.example	10.10.4.40
+      1 recipes.example.net	10.10.3.12
+      3 recipes.example.net	10.10.3.17
+      3 recipes.example.net	10.10.3.18
+      1 recipes.example.net	10.10.3.23
+      3 recipes.example.net	10.10.3.26
+      3 recipes.example.net	10.10.3.28
+      2 recipes.example.net	10.10.3.29
+      3 recipes.example.net	10.10.4.32
+      1 recipes.example.net	10.10.4.44
+     54 update-check.example.org	10.10.3.15
+     31 update-check.example.org	10.10.3.22
+```
+
+**Eleven** PCs. So are all eleven infected? We don't know yet. The next stage adds **time**.
+
+### 11.3 ③ Period per PC { #per-host-period }
+
+```bash
+jq -s -r --rawfile f names.txt '($f | split("\n") | map(select(length>0))) as $names
+  | map(select(.query as $q | $names | index($q)))
+  | group_by([."id.orig_h", .query])[]
+  | [.[0]."id.orig_h", .[0].query, length, (map(.ts)|min|todate), (map(.ts)|max|todate)] | @tsv' dns.log
+```
+
+- `-s`: all records as one array (section 2), needed to take minimums and maximums over groups.
+- `map(select(…))`: filter with the same condition as ②.
+- `group_by([."id.orig_h", .query])[]`: group by **(PC, name) pair** and emit the groups one by one. Grouping by PC alone would mix the periods of different names asked by the same PC.
+- `[…] | @tsv`: for each group, PC, name, count, first time, last time.
+
+**(Actual output, re-sorted by time)**
+
+```text
+10.10.3.28	recipes.example.net	3	2026-11-03T03:06:15Z	2026-11-03T03:52:45Z
+10.10.3.17	recipes.example.net	3	2026-11-03T03:10:29Z	2026-11-03T04:16:03Z
+…(7 more for recipes.example.net, all between 03:06 and 04:28)
+10.10.3.15	update-check.example.org	54	2026-11-03T06:12:40Z	2026-11-03T23:52:22Z
+10.10.3.22	files.cdn-mirror.example	1	2026-11-03T13:40:55Z	2026-11-03T13:40:55Z
+10.10.3.22	update-check.example.org	31	2026-11-03T13:41:30Z	2026-11-03T23:41:29Z
+10.10.4.40	files.cdn-mirror.example	1	2026-11-03T16:02:11Z	2026-11-03T16:02:11Z
+```
+
+Now three groups separate.
+
+1. **`recipes.example.net`: 9 PCs, 03:06–04:28 UTC (noon to 1:30 p.m. Korea time), one to three times each.** It looks like several people browsing a recipe site at lunch. There's a good chance this name just happens to share the address (shared hosting).
+2. **`update-check.example.org`: 2 PCs, all day, 54 and 31 times.** Dividing count by period gives roughly every 20 minutes (06:12–23:52 is 17 hours 40 minutes, 54 times). That's a program's rhythm, not a person's (lesson 2.4, step 4).
+3. **`files.cdn-mirror.example`: 2 PCs, once each.** But `10.10.3.22` asked for it at 13:40:55 and, **35 seconds later** from 13:41:30, began asking for `update-check.example.org` every 20 minutes. `10.10.4.40` asked once at 16:02:11 and **never** asked for `update-check` afterwards.
+
+**Interpretation:** ① The observed facts are the table above. ② Supported hypothesis: on `10.10.3.15` and `10.10.3.22`, a program checks in with `update-check.example.org` every 20 minutes. On `10.10.3.22` it started right after something was fetched via `files.cdn-mirror.example` at 13:40:55, which may be **the infection vector**. `10.10.3.15` starts at 06:12, so it may predate this day's data (there's no `files.cdn-mirror.example` before 06:12, so either a different vector or the previous day). ③ Conclusions that need more evidence: `10.10.4.40` asked for the same distribution name but the check-in program never started. It may have downloaded without running, been blocked, or started after this day ended. **It may be a PC that isn't infected yet, which makes it high priority.** Check the file it downloaded around 16:02 on the endpoint first.
+
+And the nine `recipes.example.net` PCs aren't called infected on this data alone. [Caution] **A single IP** from threat intelligence drags in the legitimate names sharing that address, all the more so with shared hosting or a CDN. Check which names sit on that address (passive DNS, the hosting provider), for what period the report considers the address malicious (addresses change hands), and whether those nine PCs did anything else unusual after asking for the name.
+
+### 11.4 When the collection point is outside the resolver: what the cache hides { #upstream-view }
+
+Now look at the same day from **outside the resolver**. In some organisations, DNS records exist only outside the resolver (a firewall, a sensor on the ISP side, an outside resolver's logs). Run the same pivot on the `dns.log` from `outside.pcap`.
+
+```bash
+jq -r 'select((.answers // []) | index("198.51.100.77")) | [.query, ."id.orig_h"] | @tsv' dns.log | sort | uniq -c
+```
+
+**(Actual output)**
+
+```text
+      2 files.cdn-mirror.example	10.10.0.53
+      2 recipes.example.net	10.10.0.53
+     85 update-check.example.org	10.10.0.53
+```
+
+Two things changed. Let's ask about each.
+
+**First, why is every source `10.10.0.53`?** From outside, the one sending queries is the **resolver**, not the PC — the resolver asks on the PCs' behalf. So stage ② (names → PCs) is **impossible from this record alone**. You need the resolver's own query log (which client asked for what).
+
+**Second, why did `recipes.example.net` drop from 20 to 2?** The inside records, in time order, give the answer.
+
+```bash
+jq -r 'select(.query=="recipes.example.net") | [(.ts|todate), ."id.orig_h", (.TTLs|tostring)] | @tsv' dns.log
+```
+
+**(Actual output, inside `dns.log`, first five lines)**
+
+```text
+2026-11-03T03:06:15Z	10.10.3.28	[3600.0]
+2026-11-03T03:10:29Z	10.10.3.17	[3346.0]
+2026-11-03T03:11:37Z	10.10.3.23	[3277.0]
+2026-11-03T03:18:21Z	10.10.3.18	[2873.0]
+2026-11-03T03:24:54Z	10.10.4.32	[2480.0]
+```
+
+On the first query (03:06:15), the resolver asked outside, got an answer with a 3,600-second TTL and put it in its **cache**. For the next hour, other PCs' queries are answered straight from cache — which is why the TTLs **count down**: 3346, 3277, 2873… Nothing goes outside. The two queries left in the outside record are 03:06:15 (the first) and 04:16:03 (asking again after the cache expired). It's like one student asking the teacher and writing the answer on the whiteboard: classmates read the board instead of visiting the staffroom. From the staffroom, it looks like "one student from that class asked".
+
+**So why does `update-check.example.org` stay at 85?** Its TTL is 300 seconds (five minutes), but the PCs asked every 20 minutes. Each time, the cache had already expired, so **every** query went outside. In other words, how much the cache hides depends on the relationship between "how often it's asked" and "how long the TTL is". If the asking interval is longer than the TTL, everything shows outside; if shorter, you see one query per TTL. This is related to why attackers often keep TTLs short: they can change addresses quickly, and clients ask afresh every time.
+
+**What it means for an investigation:** matching a threat intel IP against records outside the resolver tells you ① **"our organisation asked for that name", with first and last times** (to the precision of cache expiry), but not ② **which PCs, how many, or how often**. The more popular the name, the less you see outside. So don't conclude "only two queries outside, nothing to worry about" — inside, nine PCs asked 20 times. If you have both vantage points, use the outside record for timing and the inside record or resolver log to find the PCs.
+
+**The observation limits of this pivot:**
+
+- **Traffic that uses the address directly** never touches DNS. If the IP is hard-coded in a program, this pivot finds nothing. Always search connection records (Zeek `conn.log`, firewall, NetFlow) for the same IP too (lesson 2.14, step 3).
+- Names resolved via **encrypted DNS** (DoH/DoT, lesson 2.7, section 6) or the `hosts` file are invisible too.
+- Queries **outside the evidence window** obviously aren't there. If the infection began before the data (like `10.10.3.15`), request earlier records (lesson 2.4, section 7.1).
+- A DNS answer is the address **at that time**. Check that query times overlap the period the report says the address was malicious.
+
+## 12. Writing it up { #report }
 
 - **Observations (facts):**
     - On 2026-11-03, this collection point (in front of the internal resolver) saw 47,162 DNS query/response records.
@@ -464,30 +646,37 @@ Decoded, it's `cоrp.example`, but the second letter is **Cyrillic `о` (U+043E)
     - From 13:20:00 to 13:33:59, `10.10.7.8` sent 258 TXT queries to `*.t.example.net`. Joining the first labels in sequence and decoding as base32 yields a PC name, a username and what looks like document content.
     - From 19:00 to 19:59, `10.10.9.9` asked `192.0.2.53`, not the internal resolver, directly, 40 times.
     - At 10:12:04, `10.10.1.19` asked for `xn--crp-sed.example` (Cyrillic `о`), resembling the internal domain, and got `203.0.113.140`.
+    - (Step 9, separate pcaps) The threat intel address `198.51.100.77` appeared in answers for three names: `update-check.example.org` (A, TTL 300), `files.cdn-mirror.example` (via CNAME `edge7.cdn-mirror.example`, address TTL 60) and `recipes.example.net` (A, TTL 3600). `10.10.3.15` asked for `update-check.example.org` 54 times from 06:12:40 to 23:52:22; `10.10.3.22` asked for it 31 times from 35 seconds after asking for `files.cdn-mirror.example` at 13:40:55 until 23:41:29. `10.10.4.40` asked only for `files.cdn-mirror.example`, once, at 16:02:11. Nine PCs asked for `recipes.example.net` one to three times each between 03:06 and 04:28.
+    - (Step 9) In the record outside the resolver, every source was the resolver (`10.10.0.53`); `recipes.example.net` fell from 20 queries inside to 2 outside, while `update-check.example.org` stayed at 85.
 - **Interpretation (hypotheses):**
     - `10.10.4.21` and `10.10.5.17` are infected with **the same DGA-based malware**, and the day's C2 is `203.0.113.99`. `10.10.5.17` may have been newly infected around 15:05–15:07.
     - `sync.example.org` is a C2 normally parked on `127.0.0.1`, woken between about 1:30 and 2:30 p.m. `10.10.2.30` and `10.10.4.22` may carry its implant.
     - Data left `10.10.7.8` through DNS tunnelling.
     - Whether these activities are one attack or separate events is not yet known.
+    - (Step 9) A program checking in every 20 minutes runs on `10.10.3.15` and `10.10.3.22`. `10.10.3.22`'s infection vector may be `files.cdn-mirror.example` at 13:40:55. `10.10.4.40` asked for the same distribution name but may not have run it yet. `recipes.example.net` is most likely a legitimate site sharing the address.
 - **Evidence still needed:**
     - Connections to `203.0.113.99`, `198.51.100.7` and `203.0.113.140` in firewall, NetFlow and proxy records (which PCs, when, how much).
     - Endpoint records on those PCs: the querying processes (Sysmon 22), `10.10.5.17`'s activity around 15:05, `10.10.1.19`'s mail around 10:12.
     - Records outside the resolver or external passive DNS (the exact time `sync.example.org` changed; its history on other days).
     - pcaps from other days (when the DGA and the 30-minute rhythm began).
     - The user and configuration of `10.10.9.9` (why it bypassed the resolver).
+    - (Step 9) Connection records to `198.51.100.77` (including traffic using the address directly), the file `10.10.4.40` downloaded around 16:02, passive DNS for the address and the malicious period the threat intel gives, and `10.10.3.15`'s records from the previous day.
 - **Observation limits:**
     - One day, DNS at this collection point only. Encrypted DNS such as DoH (lesson 2.7, section 6) isn't visible.
     - Caching can make PCs receive answers later than the real change, and queries the resolver answered from cache never go outside.
     - "Domain" grouping approximated by the last two labels.
+    - A pivot from an IP only catches traffic that asked for a name. Records outside the resolver can't identify the PC, and caching reduces the counts.
     - This data was assembled for practice.
 
-## 12. Summary { #summary }
+## 13. Summary { #summary }
 
 - I summarised a day of `dns.log` with jq **by resolver, host, type and response code** to draw the segment's normal, building a per-host table in one go with `-s` and `group_by`.
 - I set aside everyday noise first: the mail server's PTRs and their NXDOMAINs, human typos, and browsers' three random single-word names at start-up.
 - Found directly: resolver bypass (`10.10.9.9`), a DGA (:07 every hour, one success in 24, `10.10.4.21`), a new infection by the same DGA (`10.10.5.17`, from 15:07), TXT tunnelling (`10.10.7.8`, decoded from base32), a parked C2 waking up (`sync.example.org`, changed between 13:30 and 14:31), and a look-alike domain (`10.10.1.19`, Cyrillic `о`).
 - Scoping works **backwards from names (or name lists) to PCs**, and searching by the whole list catches even freshly infected PCs.
 - TTLs separate fresh answers (original value) from cached ones (counted down), which lets you state the **window** in which a record changed.
+- From a single threat intel IP, I pivoted **answer → name → PC → period**. `answers` includes CNAMEs, so names reached via an alias were caught too, and periods grouped by (PC, name) separated infected PCs, a likely infection vector, a PC that may not have run anything yet, and shared-hosting noise.
+- Outside the resolver, every source appears as the resolver, and names asked more often than their TTL showed up only once per TTL because of caching (20 → 2). Names asked less often than their TTL showed up in full.
 - Results were written up as facts, hypotheses, evidence needed and limits.
 
 ## Review questions { #review }
@@ -532,11 +721,27 @@ Decoded, it's `cоrp.example`, but the second letter is **Cyrillic `о` (U+043E)
 ??? success "Answer and explanation"
     For example: ① **List monitoring**: sinkhole today's DGA list (or tomorrow's, if you've recovered the algorithm), `sync.example.org`, `t.example.net` and `xn--crp-sed.example` at the resolver, and alert on PCs that ask. Few false positives, but DGA names change daily, so the list needs updating. ② **NXDOMAIN rate**: alert when a user PC gets 20 or more NXDOMAINs in an hour. False positives: typo-prone users, misconfigured programs, browser detection queries (exclude dotless names). ③ **TXT/NULL from user PCs**: alert when a non-mail host asks for TXT, or when one domain gets 50+ distinct names in an hour. False positives: some security products and cloud services fetch configuration via TXT; long CDN names. ④ **Resolver bypass**: port 53/853 queries whose `id.resp_h` isn't an internal resolver. False positives: approved exceptions, test equipment. ⑤ **Outside names answered with `127.0.0.1` or private addresses changing**: alert when an answer moves from loopback to a public address. False positives: some blocking services and ad-block lists. Give every rule **a baseline and an exception list**, and tune them regularly.
 
+**Question 9. (Reading commands)** What happens if you drop `.answers // []` from section 11.1's query and write `select(.answers | index("198.51.100.77"))`? And why search `answers` first rather than `.query`?
+
+??? success "Answer and explanation"
+    Records without answers, like NXDOMAIN, have no `answers` field, so `.answers` is `null`; in jq 1.7, `null | index(…)` returns `null`, so the record silently drops out. The result looks the same, but with a different jq version or another function (`contains`, say) a `null` can stop with an error. Spelling out "empty array if missing" with `// []` makes the intent clear and is less version-sensitive. We search `answers` first because what we know is **the address**; we don't yet know any query names. And `answers` holds every record in a CNAME chain, so names that reach the address **via an alias**, like `files.cdn-mirror.example`, are caught too.
+
+**Question 10. (Common misconception)** "Every PC that asked for a name resolving to the threat intel IP is infected." Refute this with this lab's results.
+
+??? success "Answer and explanation"
+    Eleven PCs were linked to `198.51.100.77`, but nine of them had looked at `recipes.example.net` one to three times at lunch. That's most likely **shared hosting**, with several sites on one address, and there was no program rhythm. Only the two PCs asking for `update-check.example.org` every 20 minutes showed a rhythm. And a PC like `10.10.4.40`, which asked for the distribution name once with no rhythm afterwards, should be handled as **"exposed"** (received something, execution unknown) rather than "infected". One address is a starting point, not a conclusion; separate PCs by period and behaviour. Also check for what period the threat intel considers the address malicious.
+
+**Question 11. (Changed conditions)** In section 11.4, if `update-check.example.org` had a TTL of **3,600 seconds** instead of 300, roughly how many times would it appear in the record outside the resolver? What might you misjudge as a result?
+
+??? success "Answer and explanation"
+    Even with two PCs asking every 20 minutes, the resolver would only ask outside once an hour, so over roughly 18 hours from 06:12 to 23:52 it would appear **about 18 times** (versus 85 inside). And when the second PC starts asking at 13:41, the outside rhythm **doesn't change at all**, because the cache merges both PCs' queries into one. From the outside record alone you'd read "one PC, hourly" and miss the second infection (13:41). You need the inside record or the resolver's query log to know how many PCs and when a new infection started.
+
 ## References { #references }
 
 - Tools used in this environment: Zeek 9.0.1 (official Docker image `zeek/zeek`), jq 1.7, GNU coreutils, Python 3.13 and dnspython 2.9.2 (assembling the lab pcap; decoding base32 and Punycode). Results obtained on 2026-11-05.
 - Lab pcap `office-dns.pcap`: assembled by me, SHA-256 `9519a551b4fb32efb03b45894076df3b8ee97a28fce1cf943cda0821d047f2d0`, 94,324 packets.
-- jq, [manual](https://jqlang.github.io/jq/manual/) (`-s`, `group_by`, `--arg`, `--rawfile`, `strftime`, `@tsv`, `index`).
+- Step 9: Zeek 9.0.1 (official Docker image), jq 1.7, Python 3 with Scapy 2.8 (assembling the pcaps and imitating the resolver cache). Results obtained on 2026-12-09. First 16 hex digits of SHA-256: `inside.pcap` 38a51f4a07427289, `outside.pcap` afe12bf21775db5f.
+- jq, [manual](https://jqlang.github.io/jq/manual/) (`-s`, `group_by`, `--arg`, `--rawfile`, `strftime`, `@tsv`, `index`, the alternative operator `//`).
 - Zeek, [dns.log documentation](https://docs.zeek.org/en/master/logs/dns.html).
 - Mozilla, [Public Suffix List](https://publicsuffix.org/) (for finding the "registrable domain").
 - This lab builds on lesson 2.6 (vantage points, caching and TTLs, type ratios), lesson 2.7 (DGAs, tunnelling, parked C2, Punycode) and lesson 2.8 (Zeek, jq).
