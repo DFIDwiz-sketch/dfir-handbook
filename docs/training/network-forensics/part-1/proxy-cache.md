@@ -37,7 +37,7 @@ Appliances such as Broadcom's Edge SWG (ProxySG), for example, accumulate logs o
 
 Field names follow a rule. The leading letters give the **direction**. `c` is the client, `s` the proxy itself (server), `r` the origin server (remote); `cs-` means "sent by the client to the proxy", `sc-` "sent by the proxy to the client", and `rs()` "a header sent by the origin server". So `cs-bytes` is **how much the client uploaded**, and `sc-bytes` **how much the client received**.
 
-Here's an important connection to lesson 1.4. There, Squid's default log had no upload size, so we couldn't tell how much went to the paste site. This sample line shows `cs-bytes` as **664,912 bytes**. The commercial appliance's example format shown in the source material includes `cs-bytes` too. It depends on the device and configuration, so always check, but it means commercial logs **may hold more** than plain Squid logs. Fields like `cs-categories` (URL category) and `sc-filter-result` (policy verdict) aren't in Squid's default log either.
+Here's an important connection to lesson 1.4. There, Squid's default log had no upload size, so we couldn't tell how much went to the paste site. This sample line shows `cs-bytes` as **664,912 bytes**. Commercial proxy appliances' log formats often include `cs-bytes` too. It depends on the device and configuration, so always check, but it means commercial logs **may hold more** than plain Squid logs. Fields like `cs-categories` (URL category) and `sc-filter-result` (policy verdict) aren't in Squid's default log either.
 
 ### 1.1 A shell command that finds fields by name { #elff-awk }
 
@@ -100,7 +100,7 @@ refresh_pattern .               0       20%     4320
 
 A worked example. If an image response has neither `max-age` nor `Expires`, and `Last-Modified` is 10 days before the response time, the freshness period is 10 days × 20% = **2 days**. That's between min (0 minutes) and max (3 days), so for 2 days the cached copy is served without asking the server. If `Last-Modified` were 100 days earlier, 20% would be 20 days, but max caps it at **3 days**. And if there's no `Last-Modified` at all, there's no basis for percent, so min applies, **0 minutes**: "not fresh" as soon as it arrives.
 
-The source material continues from here to "min is 0, so nothing is cached unless the server instructs it, which is why the pastes weren't in the cache". But testing it myself showed something slightly different.
+The usual explanation continues from here to "min is 0, so nothing is cached unless the server instructs it, which is why the pastes weren't in the cache". But testing it myself showed something slightly different.
 
 ### 2.2 [Correction] What testing showed: "not fresh" is not "not stored" { #cache-test }
 
@@ -122,7 +122,7 @@ So the right summary for investigators:
 - **If there were no instructions**, it may have been stored. But a repeat request for the same URL replaces it with a new copy, and when the cache fills, the oldest objects are deleted.
 - **So don't conclude "this site isn't cached" from zero cache search hits.** Conversely, if something turns up, you were lucky, and you must check **when** that copy was stored (the `Date` header, section 4).
 
-Why the pastes in the source material's case weren't in the cache can only be known by checking the headers the real site sent (cookies, `private`, etc.). Note too that this test was one version, Squid 6.14, against a simple test server, so other versions or settings (`refresh_pattern` options such as `store-stale` or `ignore-private`) may behave differently. If an administrator used options like `ignore-private` or `ignore-no-store` to cache more than the standard allows, there's more evidence, but correspondingly bigger privacy issues. That too is something to check in the config first, as in lesson 1.2.
+In a case like this, why the pastes weren't in the cache can only be known by checking the headers the real site sent (cookies, `private`, etc.). Note too that this test was one version, Squid 6.14, against a simple test server, so other versions or settings (`refresh_pattern` options such as `store-stale` or `ignore-private`) may behave differently. If an administrator used options like `ignore-private` or `ignore-no-store` to cache more than the standard allows, there's more evidence, but correspondingly bigger privacy issues. That too is something to check in the config first, as in lesson 1.2.
 
 ## 3. The folder layout of a Squid cache { #cache-layout }
 
@@ -132,7 +132,7 @@ To secure the cache, first know **where** it is. The starting point is always th
 cache_dir ufs /var/spool/squid 100 16 256
 ```
 
-You read this line in lesson 1.2. It gives the storage type (`ufs`), location, maximum size (MB), number of first-level folders (16) and second-level folders (256). The source material describes the default size as 100 MB, which is closer to the example value distributions put in their default config; in practice most administrators make it much larger. And as lesson 1.2 showed, per the Squid 7 documentation, with no `cache_dir` line at all there's no disk cache.
+You read this line in lesson 1.2. It gives the storage type (`ufs`), location, maximum size (MB), number of first-level folders (16) and second-level folders (256). Many guides describe the default size as 100 MB, which is closer to the example value distributions put in their default config; in practice most administrators make it much larger. And as lesson 1.2 showed, per the Squid 7 documentation, with no `cache_dir` line at all there's no disk cache.
 
 Two things to watch when securing it:
 
@@ -337,7 +337,7 @@ To see the content you eventually have to open the file. This PDF was made by ha
 Applying this to lesson 1.4's case:
 
 - **The currency declaration form PDF:** the log had `TCP_MEM_HIT`, so it likely entered the cache. Using this lesson's method, find it by URL, check the headers' `Cache-Control` and `Date`, carve it, confirm with `file` and a hash, and open it in a throwaway environment to confirm it really is "a currency declaration form". This turns lesson 1.4 section 7's "PDF that appears to be a form" into "the form".
-- **The three pastes:** try `grep -railF k7Qm2x` with the paste IDs. If it turns up, that's a big win; if not, weigh which of section 2.2's reasons applies (headers, replacement on re-request, deletion for lack of space). In the source material's case, nothing turned up. Even then, the conclusion "the paste content could not be confirmed from proxy evidence alone" stands.
+- **The three pastes:** try `grep -railF k7Qm2x` with the paste IDs. If it turns up, that's a big win; if not, weigh which of section 2.2's reasons applies (headers, replacement on re-request, deletion for lack of space). It may well turn up nothing. Even then, the conclusion "the paste content could not be confirmed from proxy evidence alone" stands.
 
 Before wrapping up, ask these questions of the evidence not yet fully reviewed:
 

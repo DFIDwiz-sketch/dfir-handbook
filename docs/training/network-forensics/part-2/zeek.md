@@ -102,7 +102,7 @@ Zeek doesn't write one unified log; it writes **dozens of log files depending on
 | | `notice.log` | Potentially concerning observations (certificate validation errors, brute force, etc.) |
 
 !!! info "[Supplement] \"Rotates logs every hour on the hour\" is about operational sensors"
-    The book says Zeek archives and compresses logs **every hour on the hour** by default. That's the default for live sensors run with ZeekControl or as a cluster. When you process a pcap with `zeek -r`, as here, there's no rotation, just one file per log (printing `Log::default_rotation_interval` in Zeek 9.0.1 gave `0 secs`). When investigating logs from an operational sensor, you'll need **several hourly files** such as `conn.20:00:00-21:00:00.log.gz` to see the full picture.
+    Zeek is often said to archive and compress logs **every hour on the hour** by default. That's the default for live sensors run with ZeekControl or as a cluster. When you process a pcap with `zeek -r`, as here, there's no rotation, just one file per log (printing `Log::default_rotation_interval` in Zeek 9.0.1 gave `0 secs`). When investigating logs from an operational sensor, you'll need **several hourly files** such as `conn.20:00:00-21:00:00.log.gz` to see the full picture.
 
 ### 3.1 TSV and JSON { #tsv-json }
 
@@ -200,7 +200,7 @@ $ jq 'select(.uri=="/report.zip")' http.log
 I also confirmed that `user_agent` is recorded **per request** within one connection (same `uid`): the first request said `LabBrowser/1.0`, the other two `curl/8.5.0` (I changed only the first on purpose). It's a per-request record, not per-connection.
 
 !!! warning "[Correction] The `password` field is empty by default"
-    The book introduces `password` as "the password if Basic auth is provided", but Zeek **does not log passwords by default** (`HTTP::default_capture_password` defaults to `F`, checked in Zeek 9.0.1). On the same pcap:
+    `password` is often introduced as "the password if Basic auth is provided", but Zeek **does not log passwords by default** (`HTTP::default_capture_password` defaults to `F`, checked in Zeek 9.0.1). On the same pcap:
 
     **(Actual output)**
 
@@ -360,7 +360,7 @@ Zeek's real power is its **scripting framework**. You attach processing to speci
 It summarised client and server software and versions from the `User-Agent` and `Server` headers, which is handy for spotting when an unfamiliar tool (`python-requests`) first appeared internally. There are also public projects that use Zeek scripts to hunt adversary behaviour retrospectively (for example BZAR, which maps Zeek logs to ATT&CK techniques).
 
 !!! warning "[Changed] TLS fingerprints: from JA3 to JA4"
-    The book introduces the **JA3** TLS client fingerprint, the **JA3S** server fingerprint and the **HASSH** SSH client fingerprint as add-on modules. Two things have changed.
+    The **JA3** TLS client fingerprint, the **JA3S** server fingerprint and the **HASSH** SSH client fingerprint were long used as add-on modules. Two things have changed.
 
     - **They're not built in.** Zeek 9.0.1's `ssl.log` had no `ja3` or `ja4` values (actual output: both `null`). You install them separately with the package manager (`zkg`).
     - **JA3 has become less useful.** Since early 2023, Chrome **randomises the order of ClientHello extensions**, so the same browser produces a different JA3 on each connection. **JA4** (FoxIO, 2023) and its family (JA4S, JA4H and others), which for example sort the extension list before hashing, have become widespread. Licence terms differ across the JA4 components, so check them before commercial use.
@@ -410,7 +410,7 @@ Zeek conn.log community_id     1:agacjPK3vGloIKDtKkjCFusqawU=
 TShark communityid field       1:agacjPK3vGloIKDtKkjCFusqawU=
 ```
 
-All three tools produced **the same value**, reversing the direction didn't change it, and a different seed changed it completely. So you can paste an interesting connection's `community_id` from Zeek straight into Wireshark's or another tool's search and get the same flow. Arkime (formerly Moloch), mentioned in the book, also adds this value as metadata (`communityid`) at ingestion.
+All three tools produced **the same value**, reversing the direction didn't change it, and a different seed changed it completely. So you can paste an interesting connection's `community_id` from Zeek straight into Wireshark's or another tool's search and get the same flow. Arkime (formerly Moloch), covered in Part 4, also adds this value as metadata (`communityid`) at ingestion.
 
 In TShark I enabled it like this:
 
@@ -423,7 +423,7 @@ $ tshark -r lab.pcap --enable-protocol communityid -Y 'tcp.srcport==33276 && tcp
 In the Wireshark GUI, enable `CommunityID` under "Analyze > Enabled Protocols"; the value appears in packet details and you can filter with `communityid == "1:…"`.
 
 !!! info "[Changed] Zeek now ships it"
-    The book says Zeek needs an **external module** for Community ID. It's now a bundled script (since Zeek 6.0). In this lab's Zeek 9.0.1, loading `policy/protocols/conn/community-id-logging` was enough to add `community_id` to `conn.log`. It's **not on by default**, though, so load it in your policy (section 10).
+    Zeek used to need an **external module** for Community ID. It's now a bundled script (since Zeek 6.0). In this lab's Zeek 9.0.1, loading `policy/protocols/conn/community-id-logging` was enough to add `community_id` to `conn.log`. It's **not on by default**, though, so load it in your policy (section 10).
 
 !!! warning "[Caution] Community ID names a 5-tuple, not a connection"
     Time isn't part of the calculation. If the same address/port combination is **reused later** (source-port reuse, long captures), different connections share a value. When you find results in another tool by Community ID, **match the times too** to confirm it's the same connection. And across points where addresses change, such as either side of a NAT device, the same communication gets different values.
@@ -436,7 +436,7 @@ Both provide evidence in the form of logs. That's extremely useful for finding p
 
 ## 10. Building a Zeek policy for investigations { #forensic-policy }
 
-The book presents two course policies, but their contents are principles worth applying in any investigation. I wrote my own policy file for this lab and ran it.
+There are two principles worth following when you put together a policy for an investigation. I wrote my own policy file for this lab and ran it.
 
 ```text
 # Practice policy for offline (pcap) forensic processing.
@@ -467,7 +467,7 @@ Running `zeek -r lab.pcap forensic.zeek`, even without `-C`, produced `http.log`
     This image's `local.zeek` loads `frameworks/files/detect-MHR` (checked directly). That script asks Team Cymru's Malware Hash Registry about observed file hashes **via DNS queries**. No files are sent, so general OPSEC constraints are met, but revealing which hashes you're investigating can be a problem, and in an analysis environment without Internet access the lookups fail and can slow processing. That's why the policy above picks pieces instead of loading `local` wholesale.
 
 !!! info "[Changed] The SMB analyser is now on by default"
-    The book says the SMB analyser must be enabled in the policy. Zeek 9.0.1's default script list (`base/init-default.zeek`) contains `@load base/protocols/smb` (checked directly), so SMB traffic produces `smb_files.log`, `smb_mapping.log` and so on out of the box. That metadata is invaluable in Windows-heavy environments.
+    The SMB analyser used to need enabling separately in the policy. Zeek 9.0.1's default script list (`base/init-default.zeek`) contains `@load base/protocols/smb` (checked directly), so SMB traffic produces `smb_files.log`, `smb_mapping.log` and so on out of the box. That metadata is invaluable in Windows-heavy environments.
 
 ## 11. How this is used in real investigations { #in-practice }
 

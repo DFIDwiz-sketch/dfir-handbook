@@ -29,7 +29,7 @@ As the name says, syslog handles system log events. But the word refers to **two
 
 As an analogy, the syslog daemon is **the company mail room** and the protocol is **the envelope format**. Each department (program) hands a note to the mail room, which looks at the markings on the envelope (facility and severity, section 4) to decide which filing cabinet (file) it goes in, whether to send it to head office (a remote server), or, if urgent, to phone the boss (every user's screen). Where it breaks: a real mail room checks who sent something, but syslog **trusts the sender and date written on the envelope** (section 3.4). And an envelope sent by UDP can be **lost without anyone knowing** (section 6).
 
-Syslog was built to help administrators with operations, but the security community soon saw its value. Logs are a **partial transcript** of past events. Used with an understanding of their limits, they greatly improve our picture of the past when added to the body of evidence, and point to **further evidence** to seek. Durable logs are therefore a critical part of security posture, and the book recommends every organisation keep **at least a year of logs on hot standby**. Storage keeps getting cheaper and logs compress well, so keeping more is advisable. Where regulations such as PCI-DSS, HIPAA, SOX or FISMA apply, the requirements are clear and inflexible, and some even mandate keeping logs **in multiple locations** via network aggregation (lesson 2.12).
+Syslog was built to help administrators with operations, but the security community soon saw its value. Logs are a **partial transcript** of past events. Used with an understanding of their limits, they greatly improve our picture of the past when added to the body of evidence, and point to **further evidence** to seek. Durable logs are therefore a critical part of security posture, and every organisation should ideally keep **at least a year of logs on hot standby**. Storage keeps getting cheaper and logs compress well, so keeping more is advisable. Where regulations such as PCI-DSS, HIPAA, SOX or FISMA apply, the requirements are clear and inflexible, and some even mandate keeping logs **in multiple locations** via network aggregation (lesson 2.12).
 
 ## 2. Who sends, and who receives { #sources-destinations }
 
@@ -100,7 +100,7 @@ logger --rfc5424 -n 127.0.0.30 -P 10514 -d -p authpriv.warning -t sshd "Failed p
 After `<84>` (the PRI) comes `1`, the **format version**, then a **timestamp with year and time zone** (to microseconds), the hostname, the app name (`sshd`), the process ID (`-` = none), the message ID (`-`), **structured data** (`[timeQuality …]`) and the message.
 
 !!! info "[Supplement] RFC 5424 (2009) is the current standard"
-    The book shows a default format and an "enhanced" one (with ISO 8601 timestamp and PRI). As a wire format, **RFC 5424** (2009) is the standard that replaces RFC 3164. In the structured data `timeQuality` above, `tzKnown="1"` means "the time zone is known" and **`isSynced="0"` means "the sender's clock is not synchronised (by NTP or similar)"**. The sender reports its own clock quality, a useful clue for investigators (this container really had no time-sync information). Many devices still send RFC 3164 shapes or variants, though.
+    Many guides show a default format and an "enhanced" one (with ISO 8601 timestamp and PRI). As a wire format, **RFC 5424** (2009) is the standard that replaces RFC 3164. In the structured data `timeQuality` above, `tzKnown="1"` means "the time zone is known" and **`isSynced="0"` means "the sender's clock is not synchronised (by NTP or similar)"**. The sender reports its own clock quality, a useful clue for investigators (this container really had no time-sync information). Many devices still send RFC 3164 shapes or variants, though.
 
 ### 3.3 [Caution] No year, no time zone { #no-year }
 
@@ -166,11 +166,11 @@ template(name="Forensic" type="string"
 | `%fromhost-ip%` | The network address that **actually sent** the message |
 | `%inputname%` | The input module that received it (`imudp`, `imtcp`) |
 
-**What this means for investigations:** if you run a central collector, configure it to **record reception time and sender address too**, as here. If they aren't recorded, state in the report that logged hostnames and timestamps are **claims**, and confirm them with the device's own logs or network records (the real source of the syslog packets). The book's enhanced format (`<%PRI%>%timegenerated:::date-rfc3339% …`) uses `timegenerated` for the same reason; if you choose just one, understand what that choice means.
+**What this means for investigations:** if you run a central collector, configure it to **record reception time and sender address too**, as here. If they aren't recorded, state in the report that logged hostnames and timestamps are **claims**, and confirm them with the device's own logs or network records (the real source of the syslog packets). The commonly used enhanced format (`<%PRI%>%timegenerated:::date-rfc3339% …`) uses `timegenerated` for the same reason; if you choose just one, understand what that choice means.
 
 ### 3.5 Message size { #size }
 
-Maximum message length depends on the syslog implementation. Many older implementations cut messages at **1,024 bytes** (the limit RFC 3164 describes). UDP has its own limit: over IPv4, a single UDP datagram can carry at most 65,507 bytes of data (65,535 − 20-byte IP header − 8-byte UDP header). The book's 65,527 doesn't subtract the IP header.
+Maximum message length depends on the syslog implementation. Many older implementations cut messages at **1,024 bytes** (the limit RFC 3164 describes). UDP has its own limit: over IPv4, a single UDP datagram can carry at most 65,507 bytes of data (65,535 − 20-byte IP header − 8-byte UDP header). The 65,527 figure you sometimes see doesn't subtract the IP header.
 
 I sent this rsyslog UDP messages of various lengths.
 
@@ -245,7 +245,7 @@ TShark also splits the PRI into facility and level when it dissects syslog (this
 
 ## 5. Reading the configuration: "where do this system's logs go?" { #config }
 
-Here's the book's example adapted to this environment as the sender's configuration (only paths and addresses changed).
+Here's the sender's configuration for this environment.
 
 ```text
 template(name="FullDateWithPRI" type="string" string="<%PRI%>%timegenerated:::date-rfc3339% %HOSTNAME% %syslogtag%%msg:::drop-last-lf%\n")
@@ -278,7 +278,7 @@ They take the form `facility.severity`, chain with semicolons (`;`) and allow wi
 | --- | --- |
 | `/path/file` | Write to that file |
 | `@host:port` | Forward to a remote server over **UDP** |
-| `@@host:port` | Forward over **TCP** ([Supplement]: the book's example has only `@`) |
+| `@@host:port` | Forward over **TCP** ([Supplement]: common examples have only `@`) |
 | `^/path/program;template` | Run a program for each message (legacy syntax) |
 | `action(type="omprog" …)` | Keep a program running and pass messages on standard input (rsyslog's current way) |
 | `:omusrmsg:*` | Show on **every logged-in user's terminal** (like `wall`) |
@@ -334,7 +334,7 @@ How to read it:
 - `clamd_debug.log`, meant to receive `local6.debug`, **was never even created**. See the next box.
 
 !!! warning "[Correction] `kern.!notice` on its own selects nothing"
-    The book says "`kern.!notice` would match all kernel messages with a severity lower than notice". In rsyslog's rules (and sysklogd's, on which they're based), `!` **removes from what's already selected**, so with nothing selected beforehand the result is empty. I checked directly.
+    It's often said that "`kern.!notice` would match all kernel messages with a severity lower than notice". In rsyslog's rules (and sysklogd's, on which they're based), `!` **removes from what's already selected**, so with nothing selected beforehand the result is empty. I checked directly.
 
     **(Actual output; sending local6 debug, info, notice, warning and err one each)**
 
@@ -347,7 +347,7 @@ How to read it:
     To select "below notice", **select everything first, then remove**: `local6.*;local6.!notice`. When reading someone else's configuration during an investigation, remember that a `!` line may have logged nothing at all, contrary to its intent. Where you can, confirm with `rsyslogd -N1 -f configfile` (configuration check) and whether the files actually exist.
 
 !!! info "[Supplement] How `^` program execution actually behaves"
-    The book's `^/usr/local/bin/sms_send.py;smsTemplate` (legacy syntax) still worked in rsyslog 8.2312. Running it, **a new program process was started for each message, with the message passed as a command-line argument** (the script's arguments: ` CARET_TEST`). Many messages mean as many processes, and message content lands on the command line verbatim, so rsyslog's documentation recommends `omprog`, which keeps the program running and passes messages on standard input.
+    The legacy-syntax `^/usr/local/bin/sms_send.py;smsTemplate` still worked in rsyslog 8.2312. Running it, **a new program process was started for each message, with the message passed as a command-line argument** (the script's arguments: ` CARET_TEST`). Many messages mean as many processes, and message content lands on the command line verbatim, so rsyslog's documentation recommends `omprog`, which keeps the program running and passes messages on standard input.
 
 **Figure 5-1. Where logs go in this configuration** (one group per selector, top to bottom: selector → destination)
 
@@ -366,7 +366,7 @@ flowchart TD
     E -.-> X["also matches *.info, so it also goes<br/>to messages and the UDP forward"]
 ```
 
-**How to read it:** a message matching a selector goes to the destinations its arrows point to. A message matching several selectors goes to **all** their destinations (dotted line: an `*.emerg` message also matches `*.info`, so it also goes to messages and the UDP forward). The unlinked gaps between groups only stack them vertically and don't imply any order. As the book says, "where does this system's log data go?" is a deceptively complex question even for a basic configuration. During an investigation, collect the configuration (including **included files** such as `/etc/rsyslog.d/*.conf`) and draw a picture like this yourself.
+**How to read it:** a message matching a selector goes to the destinations its arrows point to. A message matching several selectors goes to **all** their destinations (dotted line: an `*.emerg` message also matches `*.info`, so it also goes to messages and the UDP forward). The unlinked gaps between groups only stack them vertically and don't imply any order. "Where does this system's log data go?" is a deceptively complex question even for a basic configuration. During an investigation, collect the configuration (including **included files** such as `/etc/rsyslog.d/*.conf`) and draw a picture like this yourself.
 
 ## 6. Transport: UDP, TCP and beyond { #transport }
 

@@ -206,7 +206,7 @@ IDENTICAL compiled code
 
 Tools like tcpdump **optimise** filters before running them, so expressions with the same meaning often become the same program however a person wrote them. But the logical flow a person reads differs. The first reads "among IPv4, HTTP or DNS"; the second "IPv4 HTTP, or IPv4 DNS".
 
-As the source material stresses, **whether a person can understand and explain the filter** matters as much as computational efficiency, perhaps more. Filters get written into reports, reused by colleagues, and become the answer in court to "under what conditions was this evidence collected?" The more complex a filter, the more room for syntax mistakes and the harder to explain, so pick **the most readable form**.
+**Whether a person can understand and explain the filter** matters as much as computational efficiency, perhaps more. Filters get written into reports, reused by colleagues, and become the answer in court to "under what conditions was this evidence collected?" The more complex a filter, the more room for syntax mistakes and the harder to explain, so pick **the most readable form**.
 
 ## 6. Less common but useful primitives { #advanced-primitives }
 
@@ -222,7 +222,7 @@ The problem is that the 4-byte tag **shifts every later position by 4 bytes**. F
 | `vlan and tcp port 80` | 1 | Only 12 |
 | `vlan 20` | 1 | Packets with VLAN number 20 |
 
-With the `vlan` keyword, libpcap computes the conditions **after** it at positions shifted by the tag. So for a file captured on a trunk, write `vlan and tcp port 80`. If tagged and untagged packets are mixed, write both, as in `tcp port 80 or (vlan and tcp port 80)` (6 matches, actual output). Order matters: putting `vlan` first and the untagged condition after can make the later condition use shifted positions too, contrary to intent. As the source material puts it, this "can get tricky", so always test filters for trunk links against real files.
+With the `vlan` keyword, libpcap computes the conditions **after** it at positions shifted by the tag. So for a file captured on a trunk, write `vlan and tcp port 80`. If tagged and untagged packets are mixed, write both, as in `tcp port 80 or (vlan and tcp port 80)` (6 matches, actual output). Order matters: putting `vlan` first and the untagged condition after can make the later condition use shifted positions too, contrary to intent. This part is easy to get wrong, so always test filters for trunk links against real files.
 
 The lesson for investigations: **when a filter returns "nothing matched", first check whether the capture point was a trunk.** The tags may have made the filter silently miss.
 
@@ -240,7 +240,7 @@ But per the documentation, `gateway` must be followed by a **name**, and that na
 
 The most cryptic but most powerful feature. The form is `protocol[offset:size]`, with size 1, 2 or 4 bytes (1 if omitted). You can use comparisons (`=`, `!=`, `>`, `<`) and bitwise operations (`&` and, `|` or).
 
-**[Correction] Offsets count from the start of that protocol's header.** The source material says "the offset is zero-based and calculated from the first byte of the IP header", which is true for `ip[...]`. Per the libpcap documentation, `tcp[...]` counts from **the start of the TCP header** and `ether[...]` from **the start of the Ethernet header**.
+**[Correction] Offsets count from the start of that protocol's header.** A common explanation is that "the offset is zero-based and calculated from the first byte of the IP header", which is true for `ip[...]`. Per the libpcap documentation, `tcp[...]` counts from **the start of the TCP header** and `ether[...]` from **the start of the Ethernet header**.
 
 Some examples (actual output):
 

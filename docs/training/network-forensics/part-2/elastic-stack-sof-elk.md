@@ -46,7 +46,7 @@ Where the analogy breaks: a librarian classifies books by reading them, but Logs
 
 !!! warning "[Changed] Licensing and security defaults (as of 2026-11-05)"
     - **Licensing**: as in lesson 2.12, section 5, Elastic moved to the Elastic License and SSPL in 2021 and added AGPL as an option in 2024. "Free to use" holds, but some features still need a paid subscription.
-    - **Security is on by default**: the book says Kibana lacks native security such as authentication and access control, and should sit behind a reverse proxy in production. In the 9.4.3 instance I ran, Elasticsearch accepted **HTTPS only** (plain HTTP connections failed), answered **401** without credentials, and Kibana redirected to a **login page** before showing anything (actual output). Since Elastic 8.0 (2022), security is enabled by default even for single-node installs. The principle of not exposing it directly to the Internet and restricting access still stands.
+    - **Security is on by default**: older advice was that Kibana lacked native security such as authentication and access control, so it should sit behind a reverse proxy in production. In the 9.4.3 instance I ran, Elasticsearch accepted **HTTPS only** (plain HTTP connections failed), answered **401** without credentials, and Kibana redirected to a **login page** before showing anything (actual output). Since Elastic 8.0 (2022), security is enabled by default even for single-node installs. The principle of not exposing it directly to the Internet and restricting access still stands.
 
 ## 2. Logstash: inputs, filters, outputs { #logstash }
 
@@ -64,7 +64,7 @@ All three stages use a plugin architecture, so adding sources and destinations i
 
 The most important part of the filter stage is the **grok** pattern syntax — "regex without all the crying and gnashing of teeth", as the unofficial tagline goes. You combine predefined patterns (`WORD`, `IPORHOST`, `POSINT`, `USERNAME` and so on) as `%{PATTERN:field}` to pull values out of logs meant for humans (syslog, web server logs). Kibana includes a grok debugger (Dev Tools) for testing.
 
-I ran the book's SSH log example on practice data (documentation addresses): first stripping the syslog prefix, then matching the book's SSH pattern against the message.
+I ran an SSH log example on practice data (documentation addresses): first stripping the syslog prefix, then matching an SSH pattern against the message.
 
 ```text
 grok { match => { "message" => "^%{SYSLOGTIMESTAMP:syslog_ts} %{SYSLOGHOST:syslog_host} %{PROG:syslog_prog}(?:\[%{POSINT:syslog_pid}\])?: %{GREEDYDATA:syslog_msg}$" } }
@@ -102,7 +102,7 @@ user_agent.original = 'tab\\there \\'
 **What this means for investigations:** check parsed fields **against the original line** (`event.original`, `message`), especially lines with odd characters (quotes, tabs, byte escapes) and lines likely to be attack traces. Record the parsing rules (which patterns, which format definitions) with the evidence.
 
 !!! info "[Changed] Field names are now ECS"
-    As above, Logstash 9.4.3's `COMBINEDAPACHELOG` produced **ECS (Elastic Common Schema)** names such as `source.address`, `http.request.method`, `url.original`, `http.response.status_code` and `user_agent.original` (actual output). Older versions used names like `clientip`, `verb`, `request`, `response` and `agent`, because ECS compatibility became the default in Logstash 8. Old course material, queries and dashboards may not find their fields, so check the data's real field names first.
+    As above, Logstash 9.4.3's `COMBINEDAPACHELOG` produced **ECS (Elastic Common Schema)** names such as `source.address`, `http.request.method`, `url.original`, `http.response.status_code` and `user_agent.original` (actual output). Older versions used names like `clientip`, `verb`, `request`, `response` and `agent`, because ECS compatibility became the default in Logstash 8. Older tutorials, queries and dashboards may not find their fields, so check the data's real field names first.
 
 ### 2.3 [Caution] Year-less syslog in Logstash { #syslog-year }
 
@@ -136,7 +136,7 @@ The figure below shows this data in Kibana. The same events appear as bars in **
 
 Kibana lets you search, filter and explore data stored in Elasticsearch, using **KQL (Kibana Query Language)** — designed to be intuitive for people while still allowing very focused searches.
 
-I ran a query shaped like the book's example against this lab's data, both in the Kibana UI (Figure 2-1) and as KQL inside Elasticsearch's ES|QL via the `KQL()` function.
+I ran a query of a shape often used in investigations against this lab's data, both in the Kibana UI (Figure 2-1) and as KQL inside Elasticsearch's ES|QL via the `KQL()` function.
 
 ```text
 FROM lab-httpd
@@ -162,11 +162,11 @@ Reading KQL:
 - The search is only meaningful **when fields are present with appropriate names and types**. If parsing is wrong or field names differ, as in 2.2, a correct query gives wrong results.
 
 !!! info "[Supplement] ES|QL"
-    Since the book, Elastic has added **ES|QL**, a query language that chains steps with pipes (`|`), as above. `STATS … BY` aggregates directly, handy for investigations. For example, `FROM lab-syslog | WHERE KQL("ssh_result:Accepted") | STATS n = COUNT(*) BY ssh_user, ssh_src_ip` returned `deploy 198.51.100.23 2` and `root 203.0.113.9 2` (actual output; 2 each because the same four lines went in twice, under two years).
+    Elastic has recently added **ES|QL**, a query language that chains steps with pipes (`|`), as above. `STATS … BY` aggregates directly, handy for investigations. For example, `FROM lab-syslog | WHERE KQL("ssh_result:Accepted") | STATS n = COUNT(*) BY ssh_user, ssh_src_ip` returned `deploy 198.51.100.23 2` and `root 203.0.113.9 2` (actual output; 2 each because the same four lines went in twice, under two years).
 
 ### 3.1 [Correction] Tokenisation: what "split on dots" really means { #tokenization }
 
-The book explains that text fields are **tokenised** by default (Elasticsearch calls them "analyzed"), split on characters such as `.`, `/`, `-` and whitespace, so a search `somefield:sitename` matches values like `sitename.com` or `/cases/sitename/lab-2.3/`; and that a separate `.keyword` field may hold the untokenised string.
+You'll often read that text fields are **tokenised** by default (Elasticsearch calls them "analyzed"), split on characters such as `.`, `/`, `-` and whitespace, so a search `somefield:sitename` matches values like `sitename.com` or `/cases/sitename/lab-2.3/`; and that a separate `.keyword` field may hold the untokenised string.
 
 I checked how the default (standard) analyzer actually splits, using Elasticsearch's `_analyze` API.
 
@@ -227,11 +227,11 @@ Kibana dashboards are fundamentally **interactive**: not a read-only view of one
     - Latest release: **v20260706**, based on Ubuntu 26.04 with **Elastic Stack 9.4.3**, configuration from the repository's `public/v20260706` branch, in separate **x86 and ARM (Apple M-series and others)** builds. Check downloads against the SHA-256 values on the wiki.
     - Components: Elasticsearch, Logstash, Kibana, and Filebeat (handling file ingestion).
     - Updates: configuration files are updated from GitHub with an included script; a new VM download is needed only for major changes to the OS or Elastic Stack.
-    - GeoIP: because MaxMind's licensing changed, current GeoIP databases aren't redistributed. Create a free MaxMind account and licence key, load them with `geoip_bootstrap.sh`, and optionally enable periodic updates (as in the book).
+    - GeoIP: because MaxMind's licensing changed, current GeoIP databases aren't redistributed. Create a free MaxMind account and licence key, load them with `geoip_bootstrap.sh`, and optionally enable periodic updates.
 
 ### 4.1 Loading evidence: drop it in a directory { #ingest }
 
-SOF-ELK parses and loads files placed in **subdirectories of `/logstash/`** according to their type. There are more types than at the book's time (per the official wiki).
+SOF-ELK parses and loads files placed in **subdirectories of `/logstash/`** according to their type. There are more types than there used to be (per the official wiki).
 
 | Directory | Contents |
 | --- | --- |
@@ -243,7 +243,7 @@ SOF-ELK parses and loads files placed in **subdirectories of `/logstash/`** acco
 | `kape/` | KAPE JSON output (check supported files and naming) |
 | `plaso/` | Plaso CSV |
 | `microsoft365/`, `azure/`, `aws/`, `gcp/`, `gws/` | Cloud logs |
-| `hayabusa/`, `volatility/`, `kubernetes/` | [Supplement] added since the book: output of the Windows event log analysis tool Hayabusa, Volatility 3 JSON, Kubernetes logs |
+| `hayabusa/`, `volatility/`, `kubernetes/` | [Supplement] added recently: output of the Windows event log analysis tool Hayabusa, Volatility 3 JSON, Kubernetes logs |
 
 !!! warning "[Changed] Filebeat 9's \"new file\" logic: the 1,024-byte rule"
     According to the official wiki, from Filebeat 9 the default file-identity method changed to **fingerprint**, with two effects on SOF-ELK file ingestion:
@@ -255,10 +255,10 @@ SOF-ELK parses and loads files placed in **subdirectories of `/logstash/`** acco
 
 ### 4.2 Live input { #live }
 
-The book describes SOF-ELK as a live collector too, listing ports for syslog (TCP/UDP 5514), HTTPD logs (5515), RELP and Filebeat (TCP 5516) and NetFlow v5 (UDP 9995). You open firewall ports and often switch the VM's network from NAT to bridged mode.
+SOF-ELK can act as a live collector too, and older material lists ports for syslog (TCP/UDP 5514), HTTPD logs (5515), RELP and Filebeat (TCP 5516) and NetFlow v5 (UDP 9995). You open firewall ports and often switch the VM's network from NAT to bridged mode.
 
 !!! info "[Changed] Network inputs listed on the current wiki"
-    The official wiki's input page (checked 2026-11-05) lists only **NetFlow v5, v9 and IPFIX (UDP 9995)** as a network input, noting that the firewall port must be opened first. Whether the book's syslog, HTTPD and RELP ports still exist in the current release isn't confirmed by that page; check the introduction dashboard and documentation of the release you're using.
+    The official wiki's input page (checked 2026-11-05) lists only **NetFlow v5, v9 and IPFIX (UDP 9995)** as a network input, noting that the firewall port must be opened first. Whether those syslog, HTTPD and RELP ports still exist in the current release isn't confirmed by that page; check the introduction dashboard and documentation of the release you're using.
 
 ### 4.3 Built-in dashboards { #sof-elk-dashboards }
 
@@ -282,7 +282,7 @@ Because SOF-ELK's data loading and parsing are predictable, it ships with defaul
 ## 6. Summary { #summary }
 
 - Elastic Stack = Elasticsearch (storage and search) + Logstash (input, filter, output) + Kibana (front end), plus Beats. It scales enormously but does almost nothing out of the box. **[Changed]** Licensing has changed, and in 9.4.3 HTTPS, authentication and the Kibana login were on by default.
-- grok turns human-readable logs into fields; the book's SSH pattern worked as is. **[Caution]** `COMBINEDAPACHELOG` truncated a User-Agent containing an escaped quote without a failure tag, and put Ubuntu's `%O` under a "body bytes" name. **[Changed]** Field names are ECS.
+- grok turns human-readable logs into fields; the SSH pattern above worked as is. **[Caution]** `COMBINEDAPACHELOG` truncated a User-Agent containing an escaped quote without a failure tag, and put Ubuntu's `%O` under a "body bytes" name. **[Changed]** Field names are ECS.
 - Year-less syslog got the current year in Logstash too and landed in the future; taking the year from the path, as SOF-ELK does, fixed it.
 - I filtered with KQL and aggregated with ES|QL's `KQL()` and `STATS`. **[Correction]** The default analyzer splits on `/`, `-` and whitespace, but not on `.` between letters, so `host:lab` returned zero. Kibana's default time range is the last 15 minutes.
 - SOF-ELK is an investigation-oriented Elastic Stack with parsers and dashboards. **[Changed]** Release v20260706 (Ubuntu 26.04, Elastic 9.4.3, x86 and ARM), more input types, Filebeat 9's 1,024-byte rule, and the wiki now lists NetFlow (UDP 9995) as the network input.

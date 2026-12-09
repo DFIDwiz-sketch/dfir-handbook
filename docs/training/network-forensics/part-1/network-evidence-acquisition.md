@@ -106,14 +106,14 @@ So when you're handed a pcap, always ask and record "where, attached to what, wi
 
 ### 3.2 F: NetFlow and IPFIX { #netflow }
 
-**Names.** NetFlow is the name of Cisco's technology (versions 5, 7 and 9 were widely used), and **IPFIX** (IP Flow Information Export) is the open IETF standard built on NetFlow 9. Of the IPFIX documents the source material cites, the protocol (RFC 5101) has been replaced by **RFC 7011** and the information model (RFC 5102) by **RFC 7012** **[Changed]**. In this course too, "NetFlow" refers broadly to NetFlow, IPFIX and similar flow technologies.
+**Names.** NetFlow is the name of Cisco's technology (versions 5, 7 and 9 were widely used), and **IPFIX** (IP Flow Information Export) is the open IETF standard built on NetFlow 9. Of the IPFIX documents that used to be widely cited, the protocol (RFC 5101) has been replaced by **RFC 7011** and the information model (RFC 5102) by **RFC 7012** **[Changed]**. In this course too, "NetFlow" refers broadly to NetFlow, IPFIX and similar flow technologies.
 
 **Structure.** A device that sees packets (router, firewall, capture server) acts as an **exporter**: it builds flow records and sends them to a **collector**. Analysts query the records stored at the collector.
 
 **What is a flow?** One line that treats "the same two addresses, the same two ports, the same protocol" as a group and counts, for that group, **packets, bytes, first and last times, TCP flags** and so on. No content; it counts only **the outside of the envelope**. That makes it far smaller than pcap and lets you keep it far longer.
 
 !!! info "[Supplement] sFlow and sampled flow aren't the same"
-    The source material treats other names such as sFlow and J-Flow as "equivalent for our purposes". Broadly true, but know one thing: **sFlow**, or NetFlow with sampling enabled, looks at only **one packet in N** and estimates the rest. A handful of short connections may then not appear in the records at all. When you're hunting for small, infrequent traffic such as beacons, first check **whether the flow data was sampled, and at what rate**.
+    Other names such as sFlow and J-Flow can be treated as equivalent for investigative purposes. Broadly true, but know one thing: **sFlow**, or NetFlow with sampling enabled, looks at only **one packet in N** and estimates the rest. A handful of short connections may then not appear in the records at all. When you're hunting for small, infrequent traffic such as beacons, first check **whether the flow data was sampled, and at what rate**.
 
 ### 3.3 Flow records built by hand { #flow-lab }
 
@@ -180,9 +180,9 @@ Notice the filter syntax is almost the same as lesson 1.7's BPF (`-N` prints byt
 
 ### 3.4 [Correction] The bytes a flow counts, and why a flow is not a connection { #flow-corrections }
 
-**Bytes include headers.** The source material says a flow record holds "the total volume of data transmitted in the **payloads** of all packets". When I checked, that wasn't the case. In the 20 MB upload above, the client's content was exactly 20,000,000 bytes, but the flow said **20,571,600** bytes. Summing the IP total length (`ip.len`) of the same packets with tshark gave **20,571,600**, an exact match **(actual output)**. That's 14,290 packets × (20-byte IP header + 20-byte TCP header) = 571,600 extra bytes. IANA's IPFIX Information Element registry also defines `octetDeltaCount` as including the IP header(s) and IP payload. This is what lesson 1.1 meant by "proxy logs count the HTTP response size; flows count bytes including IP and TCP headers". So a difference between a proxy log's size and a flow's bytes doesn't mean one of them is wrong.
+**Bytes include headers.** You'll often read that a flow record holds "the total volume of data transmitted in the **payloads** of all packets". When I checked, that wasn't the case. In the 20 MB upload above, the client's content was exactly 20,000,000 bytes, but the flow said **20,571,600** bytes. Summing the IP total length (`ip.len`) of the same packets with tshark gave **20,571,600**, an exact match **(actual output)**. That's 14,290 packets × (20-byte IP header + 20-byte TCP header) = 571,600 extra bytes. IANA's IPFIX Information Element registry also defines `octetDeltaCount` as including the IP header(s) and IP payload. This is what lesson 1.1 meant by "proxy logs count the HTTP response size; flows count bytes including IP and TCP headers". So a difference between a proxy log's size and a flow's bytes doesn't mean one of them is wrong.
 
-**A flow is not one-to-one with a connection.** The source material says that for TCP, the initial sequence number is used to tell distinct flows apart. The tool in this lab didn't behave that way. I built a pcap that opens and closes a connection **twice, 10 seconds apart**, on the same addresses and ports. Each connection ran completely from SYN to FIN.
+**A flow is not one-to-one with a connection.** Some explanations say that for TCP, the initial sequence number is used to tell distinct flows apart. The tool in this lab didn't behave that way. I built a pcap that opens and closes a connection **twice, 10 seconds apart**, on the same addresses and ports. Each connection ran completely from SYN to FIN.
 
 **(Actual output)**
 
@@ -211,7 +211,7 @@ Logs are excellent evidence for **corroborating** activity seen on the network. 
 
 ## 4. Handling logs as evidence: hashes, read-only, working copies { #log-handling }
 
-When you receive logs, **record a hash immediately and keep them in a read-only repository** accessible only to authorised staff. **Working files** trimmed to a period or address for analysis are made from a copy, not the original, with a record of what changed and the original file's name. So far this matches the source material. But I tested what "read-only" actually prevents.
+When you receive logs, **record a hash immediately and keep them in a read-only repository** accessible only to authorised staff. **Working files** trimmed to a period or address for analysis are made from a copy, not the original, with a record of what changed and the original file's name. So far this matches the widely known procedure. But I tested what "read-only" actually prevents.
 
 ```bash
 sha256sum proxy-access.log | tee ../evidence.sha256   # store the hash outside the evidence folder
@@ -240,7 +240,7 @@ The principles to take from this:
 - **Label working copies with their origin.** In this lab I put the filter in the file name, as in `grep 10.10.6.14 evidence/proxy-access.log > work/proxy-access.10.10.6.14.log`. In practice, keep the command line itself in the case record too.
 
 !!! info "[Supplement] Log volume and retention"
-    Text logs compress very well. Keep critical servers' logs for as long as the retention policy allows. Given how long intrusions take to discover (lesson 1.1), a few weeks of logs may not reach back to the initial entry. Decide which logs to keep and for how long in the **preparation phase**, not after an incident. **[Changed]** Unlike the six-phase incident response model the source material relies on, NIST SP 800-61 Rev. 3 (April 2025) reorganises incident response around the CSF 2.0 functions (Govern, Identify, Protect, Detect, Respond, Recover). The names changed, but the requirement to prepare in advance remains.
+    Text logs compress very well. Keep critical servers' logs for as long as the retention policy allows. Given how long intrusions take to discover (lesson 1.1), a few weeks of logs may not reach back to the initial entry. Decide which logs to keep and for how long in the **preparation phase**, not after an incident. **[Changed]** Unlike the long-standing six-phase incident response model, NIST SP 800-61 Rev. 3 (April 2025) reorganises incident response around the CSF 2.0 functions (Govern, Identify, Protect, Detect, Respond, Recover). The names changed, but the requirement to prepare in advance remains.
 
 ## 5. Getting packets, route 1: switch mirroring { #span }
 
@@ -254,9 +254,9 @@ For efficiency, a switch sends each port **only the packets that port needs**. P
 
 ### 5.2 The downside: the destination port overflows { #span-oversubscription }
 
-**(Worked example)** Say you mirror three switch ports to one destination port. If the three ports carry 525 Mbps, 1 Gbps and 218 Mbps, the total is **1,743 Mbps**. The destination port is a single 1 Gbps port. Where does the excess of roughly 743 Mbps go? The switch's internal buffer holds on briefly, then it's **dropped**. The source material warns that some devices even disable mirroring entirely.
+**(Worked example)** Say you mirror three switch ports to one destination port. If the three ports carry 525 Mbps, 1 Gbps and 218 Mbps, the total is **1,743 Mbps**. The destination port is a single 1 Gbps port. Where does the excess of roughly 743 Mbps go? The switch's internal buffer holds on briefly, then it's **dropped**. Watch out: some devices even disable mirroring entirely.
 
-There's a further hidden trap. If those numbers count **one direction** only, each port is full duplex (sending and receiving simultaneously), so the amount to mirror can be up to **double**. The destination port, meanwhile, uses only **one direction**, sending towards the capture box. That's why the source slide describes the destination port as if it were "half duplex". Even mirroring **both directions of a single** 1 Gbps port means sending 2 Gbps into 1 Gbps whenever that link is saturated.
+There's a further hidden trap. If those numbers count **one direction** only, each port is full duplex (sending and receiving simultaneously), so the amount to mirror can be up to **double**. The destination port, meanwhile, uses only **one direction**, sending towards the capture box. That's why some material describes the destination port as if it were "half duplex". Even mirroring **both directions of a single** 1 Gbps port means sending 2 Gbps into 1 Gbps whenever that link is saturated.
 
 And as seen in lesson 1.6, section 7.1, packets dropped by the switch **don't appear** in the capture box's `dropped by kernel`. The capture box can't count packets it never received. So when capturing via mirroring, also check **the switch's statistics**. Behaviour varies by device, so read your device's documentation in advance and **be especially careful mirroring more than one port's worth of traffic**.
 
@@ -273,7 +273,7 @@ A **tap** is a **dedicated device** whose only job is to duplicate traffic. Inse
 - **Aggregating:** merges both directions onto **one monitor port**. Connecting the capture box is simpler, but for the same reason as section 5.2, the monitor port can overflow when the link is busy in both directions.
 - **Regenerating:** sends the same copies to **several monitor ports**, so a permanent security-monitoring system and an ad hoc capture box for incidents can be attached at the same time.
 
-There are inexpensive taps for small incident response kits. The Throwing Star LAN Tap cited in the source material is passive and, according to the maker's design repository, **for 10/100 Ethernet only**. Inserted into a gigabit link, the connection may not come up at that speed, so choose your use carefully. Portable 1 Gbps taps are available from several manufacturers.
+There are inexpensive taps for small incident response kits. The often-cited Throwing Star LAN Tap is passive and, according to the maker's design repository, **for 10/100 Ethernet only**. Inserted into a gigabit link, the connection may not come up at that speed, so choose your use carefully. Portable 1 Gbps taps are available from several manufacturers.
 
 ### 6.2 Pros and cons { #tap-pros-cons }
 
@@ -306,7 +306,7 @@ As servers move to the cloud, providers have added virtual tap features. All of 
 - **Cloud flow logs:** VPC Flow Logs in AWS and Google Cloud, and flow logs in Azure.
 
 !!! warning "[Changed] Azure NSG flow logs are retiring"
-    The **NSG (network security group) flow logs** the source material cites for Azure **retire on 30 September 2027**. According to the Microsoft documentation source (revised 2026-07-30), **new NSG flow logs can no longer be created**, and after the retirement date existing NSG flow log resources are deleted. Records already in storage are not deleted and follow their configured retention policies. The replacement is **virtual network (VNet) flow logs**. When investigating an Azure environment, first establish "which flow logs were enabled, and since when"; if detection or retention procedures depend on NSG flow logs, migrate them in advance. Note also that the documentation describes NSG flow log version 2 byte fields as "including the packet header and payload", the same basis as section 3.4.
+    The **NSG (network security group) flow logs**, long the standard Azure example, **retire on 30 September 2027**. According to the Microsoft documentation source (revised 2026-07-30), **new NSG flow logs can no longer be created**, and after the retirement date existing NSG flow log resources are deleted. Records already in storage are not deleted and follow their configured retention policies. The replacement is **virtual network (VNet) flow logs**. When investigating an Azure environment, first establish "which flow logs were enabled, and since when"; if detection or retention procedures depend on NSG flow logs, migrate them in advance. Note also that the documentation describes NSG flow log version 2 byte fields as "including the packet header and payload", the same basis as section 3.4.
 
 Flow collection can be focused where the most sensitive data lives, but is commonly deployed at the **perimeter**. Queries are very fast and there's no content, which lowers the sensitivity of the collection itself, so it's good for scoping and for **checking newly learned indicators of compromise against past records**. It quickly surfaces large suspected-exfiltration flows as in section 3.3, frequent small connections (suspected C2), and communication with known attacker addresses. So investigation teams should know in peacetime **whether flow records exist and how long they're kept**.
 
@@ -344,7 +344,7 @@ flowchart TD
 **How to read it:** the question at the top ("when is capture capability prepared?") splits three ways, and the first two branches merge into the "Realistic" box below. The third branch leads nowhere.
 
 - **Ideal: build it into the design.** The security team takes part in network design and identifies vantage points that will be useful during incidents. An easy example is where to put the web proxy, and designing so users **can't bypass** it. The advantage is that capture is **always running, or can be started without downtime**. It's not rare for incident response to be delayed because a few minutes of link downtime weren't approved. The disadvantage is cost: it's **insurance** for "maybe one day", which is hard to justify to budget holders; incidents may happen where there **is** no capture device; and there's a risk of lock-in to a product's proprietary storage format.
-- **Acceptable: standby hardware and a good plan.** **Pre-build** capture platforms to deploy when needed. They can be placed right at the point of the incident, staff can **train** on the actual gear, and they're usually cheaper. But deploying may require link downtime and coordination. The source material notes having seen victims of serious breaches delay sensor placement by **as much as five days**. A **documented procedure** covering who, why and how must go with it.
+- **Acceptable: standby hardware and a good plan.** **Pre-build** capture platforms to deploy when needed. They can be placed right at the point of the incident, staff can **train** on the actual gear, and they're usually cheaper. But deploying may require link downtime and coordination. Even during a serious breach, it isn't unusual for sensor placement to be delayed by **several days**. A **documented procedure** covering who, why and how must go with it.
 - **Never: "we'll figure it out if it happens".** That's building the plane while flying it.
 - **Realistic: blend them.** Keep permanent capture at the perimeter and in enclaves handling the most sensitive data, and fill the rest with a few deployable kits. That way you can put eyes wherever needed quickly, for incident response or hunting.
 
@@ -352,7 +352,7 @@ flowchart TD
 
 ### 10.1 Commercial appliances { #commercial }
 
-Network security is a big market, so there are many commercial appliances, including full packet storage. They're often marketed as "network flight data recorders", which is a fair analogy. At their core is the ability to acquire and store packets, with analytic functions added per product. The source material cites the Endace, LiveAction, NIKSUN and NetWitness product lines as examples. Product names and company ownership change often, so when choosing, check **current product information** and always confirm "can it export to an open format such as pcap?"
+Network security is a big market, so there are many commercial appliances, including full packet storage. They're often marketed as "network flight data recorders", which is a fair analogy. At their core is the ability to acquire and store packets, with analytic functions added per product. The Endace, LiveAction, NIKSUN and NetWitness product lines are typical examples. Product names and company ownership change often, so when choosing, check **current product information** and always confirm "can it export to an open format such as pcap?"
 
 ### 10.2 Homegrown capture platforms { #homegrown }
 
@@ -360,18 +360,18 @@ When you need something more tactical, customised or cheaper, you can build it: 
 
 **① Which link(s) to monitor.** The capture card must match the tap or mirror port's physical interface and speed. These days, swappable SFP modules often let one card handle several physical media (copper, fibre).
 
-**② Capture method.** The source material says "without extensive tuning, libpcap's `AF_INET` kernel interface may not suit 10 Gbps+ links, and `AF_PACKET` or PF_RING are better".
+**② Capture method.** A common explanation is that "without extensive tuning, libpcap's `AF_INET` kernel interface may not suit 10 Gbps+ links, and `AF_PACKET` or PF_RING are better".
 
 !!! warning "[Correction] On Linux, libpcap already uses `AF_PACKET`"
-    libpcap for Linux (`pcap-linux.c`) captures with `PF_PACKET` (= `AF_PACKET`) sockets, using a ring buffer shared with the kernel (`TPACKET_V2`/`TPACKET_V3`). I confirmed this in both the libpcap 1.10.4 and 1.11.0 sources; the 1.11.0 source even states it won't build for kernels without `TPACKET_V2` support. So "libpcap versus `AF_PACKET`" isn't a valid contrast. On fast links, the real problem is **an architecture where one process receives and handles every packet**. That's where options come in such as tools using `AF_PACKET`'s fanout feature to spread packets across several processes (e.g. Suricata), ntop's PF_RING, kernel-bypass approaches, and dedicated capture cards. Which fits, as the source material says, can only be learned by **testing under real load**.
+    libpcap for Linux (`pcap-linux.c`) captures with `PF_PACKET` (= `AF_PACKET`) sockets, using a ring buffer shared with the kernel (`TPACKET_V2`/`TPACKET_V3`). I confirmed this in both the libpcap 1.10.4 and 1.11.0 sources; the 1.11.0 source even states it won't build for kernels without `TPACKET_V2` support. So "libpcap versus `AF_PACKET`" isn't a valid contrast. On fast links, the real problem is **an architecture where one process receives and handles every packet**. That's where options come in such as tools using `AF_PACKET`'s fanout feature to spread packets across several processes (e.g. Suricata), ntop's PF_RING, kernel-bypass approaches, and dedicated capture cards. Which fits can only be learned by **testing under real load**.
 
 **③ CPU, memory, and storage.** Size CPU and memory to the expected load. Storage, the biggest concern, is calculated from link speed, typical and peak utilisation, and retention period.
 
 **(Worked example)** If one direction of a 1 Gbps link is saturated all day: 1,000,000,000 ÷ 8 = 125,000,000 bytes per second; times 86,400 seconds is **10.8 TB per day**. Receiving **both directions** from a tap doubles that, up to 21.6 TB. At 30% average utilisation, both directions come to about 6.5 TB a day, and 30 days of retention needs **about 194 TB**. On top of that comes pcap's 16-byte per-packet record header (lesson 1.6): about 1% for 1,500-byte packets, and more the more small packets there are.
 
-**Storage write speed and the bus** are also bottlenecks. As the source material notes, USB 2.0 tops out at 480 Mbps and can't take a 1 Gbps link, and USB 3.0 (now called USB 3.2 Gen 1) is theoretically 5 Gbps. And **"max" is not "actual"**. Test your storage's real sustained write speed before capturing a saturated link.
+**Storage write speed and the bus** are also bottlenecks. For example, USB 2.0 tops out at 480 Mbps and can't take a 1 Gbps link, and USB 3.0 (now called USB 3.2 Gen 1) is theoretically 5 Gbps. And **"max" is not "actual"**. Test your storage's real sustained write speed before capturing a saturated link.
 
-**④ Management.** Security or regulation may allow only direct, hands-on access; geographic separation may require remote management such as SSH or HTTPS. As the slide stresses, keep management connectivity **separate from the capture link** (out-of-band management). Either way, **harden** the operating system to local policy.
+**④ Management.** Security or regulation may allow only direct, hands-on access; geographic separation may require remote management such as SSH or HTTPS. Keep management connectivity **separate from the capture link** (out-of-band management). Either way, **harden** the operating system to local policy.
 
 **⑤ A trusted clock.** Less visible, but critical. If the capture box's clock is wrong, every piece of evidence it produces has the wrong time. A dedicated GPS clock may not be warranted, but a proper NTP configuration prevents many headaches during analysis.
 

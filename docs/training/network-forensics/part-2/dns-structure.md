@@ -79,10 +79,10 @@ How to read them:
 - HTTPS `1 . alpn="h2,h3"`: priority 1, target `.` (this same name), and a hint that HTTP/2 and HTTP/3 are supported.
 
 !!! info "[Supplement] HTTPS and SVCB records (standardised in 2023)"
-    They're not on the book's list, but capture a user segment today and you'll see **type 65 (HTTPS)** queries pouring out alongside A and AAAA. RFC 9460 (November 2023) defines SVCB and its HTTPS-specific form. Before connecting, a browser can learn from DNS that "this site speaks HTTP/3" (what lesson 2.3's `Alt-Svc` used to do), an alternate port, or Encrypted Client Hello (ECH) settings. For investigations, know that ① a large share of HTTPS queries in a user segment's type ratio is **normal**, and ② HTTPS queries with NODATA answers, or without a matching A query, are common. The `alpn="h2,h3"` here is a practice value I added.
+    They rarely appear on traditional record lists, but capture a user segment today and you'll see **type 65 (HTTPS)** queries pouring out alongside A and AAAA. RFC 9460 (November 2023) defines SVCB and its HTTPS-specific form. Before connecting, a browser can learn from DNS that "this site speaks HTTP/3" (what lesson 2.3's `Alt-Svc` used to do), an alternate port, or Encrypted Client Hello (ECH) settings. For investigations, know that ① a large share of HTTPS queries in a user segment's type ratio is **normal**, and ② HTTPS queries with NODATA answers, or without a matching A query, are common. The `alpn="h2,h3"` here is a practice value I added.
 
 !!! warning "[Correction] TXT isn't limited to \"255 characters per record\""
-    The book describes TXT as "limited to 255 characters per record". More precisely, a TXT value is made of **one or more character-strings**, and **each string** is at most 255 bytes, because its length is stored in a single byte. One record can hold several strings, so the full value can be far longer than 255 bytes (the limit for the whole value is 65,535 bytes). Long SPF records and DKIM keys are split across strings this way.
+    TXT is often described as "limited to 255 characters per record". More precisely, a TXT value is made of **one or more character-strings**, and **each string** is at most 255 bytes, because its length is stored in a single byte. One record can hold several strings, so the full value can be far longer than 255 bytes (the limit for the whole value is 65,535 bytes). Long SPF records and DKIM keys are split across strings this way.
 
     **(Actual output)** I fetched a two-string TXT record with dnspython and counted.
 
@@ -211,7 +211,7 @@ Interpretation:
 In packets, case A went: UDP query → UDP reply (TC=1, 0 answers) → TCP three-way handshake → query over TCP → reply over TCP (1 answer) → connection close (packets 1–12 of `tc.pcap`).
 
 !!! warning "[Changed] Since 2020: UDP up to about 1232 bytes, and TCP is mandatory"
-    The book's statement ("EDNS allows larger UDP packets") still holds, but operational defaults have moved.
+    The long-standing statement ("EDNS allows larger UDP packets") still holds, but operational defaults have moved.
 
     - On **DNS Flag Day 2020** (effective 2020-10-01), major DNS software vendors and operators lowered the default EDNS buffer size to **1232 bytes**. The aim was to avoid IP fragmentation of large UDP replies, which get lost or abused in spoofing attacks. 1232 is the IPv6 minimum MTU of 1280 minus 48 bytes of IPv6 and UDP headers. BIND, Unbound and others changed their defaults; case C above shows the result.
     - **TCP is required, not optional.** RFC 7766 (2016) requires DNS implementations to support TCP, and RFC 9210 (2022) tells operators not to block TCP 53 either.
@@ -226,7 +226,7 @@ To fit many names into 512 bytes, the DNS designers invented a clever **compress
 
 **Compression pointer:** if the **top two bits of a length byte are `11`**, it isn't a length but a **pointer**. In those two bytes, the remaining 14 bits after the top two give a zero-based offset from the start of the DNS message. The rest of the name is whatever is already written at that offset, read until its terminating `00`. Top bits `00` mean an ordinary length byte, which is why a label can be at most 63 (`0x3F`) bytes.
 
-Following the book's idea, I encoded five names with dnspython, uncompressed and compressed. A 12-byte placeholder header comes first so the offsets match a real message.
+I encoded five names with dnspython, uncompressed and compressed. A 12-byte placeholder header comes first so the offsets match a real message.
 
 **(Actual output)**
 
@@ -259,7 +259,7 @@ What's at offset 16 (0x10)? The first name starts at 0x0C, and right after `03 7
 
 `mx.example.net` was **not** compressed. The label `example` appeared earlier, but compression can only point at a matching tail **from the right-hand end**. No earlier name ended in `example.net`, so it has to be written out in full.
 
-Result: name bytes dropped from 99 to 60, about 39% (the book's example went 82 → 57, about 30%; different names give different numbers).
+Result: name bytes dropped from 99 to 60, about 39% (how much it shrinks depends on how much the names overlap).
 
 !!! tip "When investigators need to understand compression"
     - **When looking at raw bytes**: a plain string search (`grep`, Wireshark's "find string") for `mail.example.com` can fail inside a response, because the packet contains only `mail` and a pointer. Search with **decoded fields** such as Wireshark's `dns.qry.name` and `dns.resp.name`.
@@ -333,16 +333,16 @@ Three things to take away.
 3. **Outside, even the name may be only partly visible.** See the next box.
 
 !!! warning "[Changed] QNAME minimisation: root and TLD servers don't get the full name"
-    The book's diagram shows the traditional behaviour, where the resolver sends the **full name** (`www.example.com`) to root and TLD servers too. Today's resolvers usually use **QNAME minimisation** (RFC 9156, 2021; first proposed as RFC 7816 in 2016): each server is asked **only as much as it needs to answer**. Above, the root was asked only `com`, the `com` server only `example.com`, and only the final authoritative server saw the full name. Unbound's manual documents this feature as on (`yes`) by default (in this lab I set `qname-minimisation: yes` explicitly in the config and confirmed the behaviour), and the other major resolvers support it too. Minimised queries may also go out as type **A** rather than the original type (AAAA, MX and so on).
+    The diagram you usually see shows the traditional behaviour, where the resolver sends the **full name** (`www.example.com`) to root and TLD servers too. Today's resolvers usually use **QNAME minimisation** (RFC 9156, 2021; first proposed as RFC 7816 in 2016): each server is asked **only as much as it needs to answer**. Above, the root was asked only `com`, the `com` server only `example.com`, and only the final authoritative server saw the full name. Unbound's manual documents this feature as on (`yes`) by default (in this lab I set `qname-minimisation: yes` explicitly in the config and confirmed the behaviour), and the other major resolvers support it too. Minimised queries may also go out as type **A** rather than the original type (AAAA, MX and so on).
 
     **What this means for investigations:** in perimeter captures, depending on resolver configuration, one event can appear as **name fragments split across stages**, and query types may differ from what the client really asked. Don't conclude "the full name isn't in the outside DNS log, so nobody looked it up". In perimeter data, look for the query that reached the final authoritative server. Better still, get the **inside (in front of the resolver) records**.
 
 !!! info "[Supplement] There can be a clue about the client outside: EDNS Client Subnet"
-    The book says there is no way to determine the original client's address from the perimeter. By default that's right. But a resolver with **EDNS Client Subnet (ECS, RFC 7871)** enabled sends the **leading part of the client's address (e.g. a /24)** to authoritative servers such as CDNs, so they can pick the nearest server. When you see it, you can narrow things to "someone in this range". It's still not an individual address, and it's often off by default, as with this lab's resolver. And if users bypass the in-house resolver with DNS over HTTPS (DoH), nothing lands in the inside DNS records either. Lesson 2.7 covers this.
+    It's often said that there is no way to determine the original client's address from the perimeter. By default that's right. But a resolver with **EDNS Client Subnet (ECS, RFC 7871)** enabled sends the **leading part of the client's address (e.g. a /24)** to authoritative servers such as CDNs, so they can pick the nearest server. When you see it, you can narrow things to "someone in this range". It's still not an individual address, and it's often off by default, as with this lab's resolver. And if users bypass the in-house resolver with DNS over HTTPS (DoH), nothing lands in the inside DNS records either. Lesson 2.7 covers this.
 
 ### 7.3 The "13 root servers" { #root-servers }
 
-A resolver starts with a **list of root servers** (root hints). The book calls them "the 13 root DNS servers". More precisely:
+A resolver starts with a **list of root servers** (root hints). They're often called "the 13 root DNS servers". More precisely:
 
 !!! info "[Supplement] 13 is the number of names (addresses); there are roughly 2,000 actual servers"
     The root servers are defined as **13 names and addresses**, `a.root-servers.net` through `m.root-servers.net`, run by 12 organisations. Each address is served by **anycast** (the same address announced from many places worldwide), so there are about 2,000 actual server instances; a post to the RIPE DNS Working Group list on 30 October 2025 reported that 2,000 had been passed. root-servers.org wasn't reachable from this environment, so the figure was checked through search results (2026-11-05). For investigations, what helps is that **the 13 root addresses don't change**. A workstation querying them directly instead of going through the resolver is unusual.
@@ -472,7 +472,7 @@ shop.cdn.example.net.	20	IN	A	198.51.100.31
 **Question 9. (Application)** You're asked to reshape your organisation's DNS architecture to help investigations. What principles from this lesson would you propose?
 
 ??? success "Answer and explanation"
-    For example: ① **Run a small number of internal resolvers** and make every client use them (distributed via DHCP). ② At the perimeter firewall, allow **only those resolvers** to reach outside DNS (53, and 853 too), and block clients from going to outside DNS directly. Then "who asked" is concentrated in one place. ③ Log **both queries and responses** at the resolver, or put a sensor in front of it on the client side (section 7.2: outside, clients and cached lookups are invisible). ④ Capture with `port 53` (section 5). ⑤ Build per-vantage-point baselines of types and response codes (section 3). ⑥ Document resolver settings (QNAME minimisation, ECS, forwarding). The book likewise advises against outsourcing such a critical function and recommends internal resolvers. The remaining gap, DoH (DNS leaving on 443), is covered in lesson 2.7.
+    For example: ① **Run a small number of internal resolvers** and make every client use them (distributed via DHCP). ② At the perimeter firewall, allow **only those resolvers** to reach outside DNS (53, and 853 too), and block clients from going to outside DNS directly. Then "who asked" is concentrated in one place. ③ Log **both queries and responses** at the resolver, or put a sensor in front of it on the client side (section 7.2: outside, clients and cached lookups are invisible). ④ Capture with `port 53` (section 5). ⑤ Build per-vantage-point baselines of types and response codes (section 3). ⑥ Document resolver settings (QNAME minimisation, ECS, forwarding). It's best not to outsource such a critical function, and to run internal resolvers. The remaining gap, DoH (DNS leaving on 443), is covered in lesson 2.7.
 
 ## References { #references }
 

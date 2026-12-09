@@ -14,7 +14,7 @@ tags:
     - Common formats: NCSA Common, Common+VHost, Combined, Apache `mod_log_forensic`, IIS's formats
     - Reading the fields one by one, and the pitfalls confirmed by running Apache 2.4.58: the time is when the request was **received**, so lines appear out of order; the size field means different things per distribution; the virtual-host field isn't the requested name; failed logins still record the username
     - [Correction] "W3C Extended" and "Combined" are different formats, and non-printable characters are written as `\xhh`, not `+`
-    - Analysing with the shell: the source material's four commands run on real logs
+    - Analysing with the shell: four commonly used commands run on real logs
     - Traces of attacks: reconnaissance, SQL injection attempts, remote administration tools
 
 !!! note "Lab environment and notation"
@@ -38,7 +38,7 @@ There are many web server programs, but log formats converge on a few. Most serv
 | IIS | **W3C extended format (default)**, IIS format, NCSA Common, centralised binary logging (CBL), ODBC (database) |
 | nginx | `combined` (a predefined format), custom definitions via `log_format` |
 
-nginx isn't in the source material, but it's very widely used today, so it's included. nginx's predefined `combined` format uses the same field order as Apache's Combined.
+nginx is very widely used today, so it's included too. nginx's predefined `combined` format uses the same field order as Apache's Combined.
 
 ## 3. NCSA Common: the basic seven fields { #common }
 
@@ -76,7 +76,7 @@ In the lab I sent a request that takes three seconds (`/cgi-bin/slow.cgi`) first
 127.0.0.1 - - [05/Nov/2026:07:03:22 +0000] "GET /cgi-bin/slow.cgi HTTP/1.1" 200 17
 ```
 
-The `slow.cgi` line is **last**, yet its time, **07:03:22**, is earlier than the lines before it. `%t` is when the request was received, but the log line is written **after** the request finishes, exactly as the source material warns. Remember that lesson 1.3's Squid did the opposite and recorded **the completion time** (start = completion − elapsed). Even among "web logs", the meaning of the time differs.
+The `slow.cgi` line is **last**, yet its time, **07:03:22**, is earlier than the lines before it. `%t` is when the request was received, but the log line is written **after** the request finishes; keep this in mind. Remember that lesson 1.3's Squid did the opposite and recorded **the completion time** (start = completion − elapsed). Even among "web logs", the meaning of the time differs.
 
 **What it means for investigations:** building a timeline in line order is wrong. You must **re-sort** by the time field, and the longer a request took (large downloads, slow uploads, long-held connections), the further its line position strays from its time. Including `%D` (elapsed microseconds) in the format lets you calculate both start and end.
 
@@ -94,14 +94,14 @@ I also recorded the same requests in a format writing both `%b` and `%O`.
 
 - `%b` (middle column) is the size of the response **body**: 29 for a 29-byte page.
 - `%O` (right column) is the bytes **actually sent, including headers**, counted by `mod_logio`: 256 for the same page.
-- **206 (partial content):** requesting only bytes from 150,000 onwards of a 200,000-byte file with `curl -r 150000-`, `%b` was **50,000**. As the source material says, with resumed downloads this value is not "the file size" but **the size of the part sent by that request**. Be careful when matching it against file sizes on disk.
+- **206 (partial content):** requesting only bytes from 150,000 onwards of a 200,000-byte file with `curl -r 150000-`, `%b` was **50,000**. With resumed downloads this value is not "the file size" but **the size of the part sent by that request**. Be careful when matching it against file sizes on disk.
 
 !!! warning "[Supplement] Ubuntu's `combined` uses `%O`, not `%b`"
     The Combined format in upstream Apache documentation uses `%b` as its size field, but the `combined` predefined by this environment's Ubuntu package is `"%h %l %u %t \"%r\" %>s %O ..."`, using **`%O`** (confirmed directly in `/etc/apache2/apache2.conf`). So even logs called "combined" record the size as **body only** (29) or **including headers** (256) depending on the distribution. When you receive logs, check the server's **`LogFormat` definitions in its configuration file** before interpreting numbers. Lesson 1.2's "the configuration file is evidence" applies here too.
 
 ### 3.3 [Correction] Non-printable characters are written as `\xhh` { #escaping }
 
-The source material says non-printable characters are in most cases replaced with `+`. Testing Apache 2.4 directly showed otherwise. I sent a User-Agent containing a tab, quotes and Korean text, and a request line containing a control character (`\x01`).
+You'll often read that non-printable characters are in most cases replaced with `+`. Testing Apache 2.4 directly showed otherwise. I sent a User-Agent containing a tab, quotes and Korean text, and a request line containing a control character (`\x01`).
 
 **(Actual output)**
 
@@ -141,10 +141,10 @@ In investigations the two values are used like this.
 - **Looking at our server:** `Referer` tells you **where a click came from** (a link posted on a suspicious forum, say), and the User-Agent tells you **the tool that crawled the site** (reconnaissance copying content to build a convincing phishing page, for example).
 - **Looking at our staff (proxy side):** `Referer` links movements within one browser tab, and the User-Agent gives the list of software actually in use in the organisation (lesson 2.4).
 
-The source material also warns that the headers in logs are the values **after modification inside the server** by features like `mod_headers`. If the server configuration rewrites headers, the log may not hold the client's original values. And dropping these two values from logs loses valuable material for investigations.
+Be careful, too: the headers in logs are the values **after modification inside the server** by features like `mod_headers`. If the server configuration rewrites headers, the log may not hold the client's original values. And dropping these two values from logs loses valuable material for investigations.
 
 !!! warning "[Correction] \"W3C Extended\" and \"Combined\" are not the same format"
-    The source material calls this format "W3C Extended/Combined" and attributes it to W3C. But they're different. **Combined** is an **NCSA-family** format (Apache's and nginx's default): NCSA Common plus Referer and User-Agent. The **W3C Extended Log File Format** is, as seen in lesson 1.5, a **different** format that declares column names in a `#Fields:` line (IIS's default, some commercial proxies). Reading one with a parser for the other misaligns the fields, so first check whether the file starts with a `#Fields:` line.
+    Some material calls this format "W3C Extended/Combined" and attributes it to W3C. But they're different. **Combined** is an **NCSA-family** format (Apache's and nginx's default): NCSA Common plus Referer and User-Agent. The **W3C Extended Log File Format** is, as seen in lesson 1.5, a **different** format that declares column names in a `#Fields:` line (IIS's default, some commercial proxies). Reading one with a parser for the other misaligns the fields, so first check whether the file starts with a `#Fields:` line.
 
 ### 4.3 [Caution] Failed logins still record the username { #failed-auth }
 
@@ -175,20 +175,20 @@ Despite its name, `mod_log_forensic` wasn't built for digital forensics, but it 
 - Special characters within header values are percent-encoded (the `%3a` in `Referer:https%3a//...`).
 
 !!! warning "[Caution] The forensic log records passwords too"
-    The line for the `/admin/` request kept `Authorization:Basic amRvZTpTcHJpbmcyMDI2IQ==` verbatim **(actual output)**. As lesson 2.1 showed, Base64 decodes instantly, so this log effectively contains a **plaintext password** (`jdoe:Spring2026!`). Session cookies likewise. It's valuable for investigations, but the log itself is a treasure trove for an attacker. When enabling it, narrow the scope to the virtual hosts or paths needed (which, as the source material suggests, also reduces the performance and disk burden), and set strict access permissions and retention.
+    The line for the `/admin/` request kept `Authorization:Basic amRvZTpTcHJpbmcyMDI2IQ==` verbatim **(actual output)**. As lesson 2.1 showed, Base64 decodes instantly, so this log effectively contains a **plaintext password** (`jdoe:Spring2026!`). Session cookies likewise. It's valuable for investigations, but the log itself is a treasure trove for an attacker. When enabling it, narrow the scope to the virtual hosts or paths needed (which also reduces the performance and disk burden), and set strict access permissions and retention.
 
 ## 6. IIS logs { #iis }
 
 IIS couldn't be run here; this is from documentation.
 
 - **The W3C extended format is the default.** A `#Fields:` line selects the fields to record (`date time s-ip cs-method cs-uri-stem cs-uri-query s-port cs-username c-ip cs(User-Agent) sc-status sc-bytes cs-bytes time-taken`, etc.), and according to Microsoft's IIS 6-era documentation, times are written in **UTC**. Read the `#Fields:` line and handle columns by name, the same way as lesson 1.5's ELFF.
-- **The IIS format** is a fixed, comma-separated format. The order the source material lists is: requester address, authenticated user, date (two-digit year), time, service name and instance (`W3SVC2` etc.), server name, server IP, processing time (milliseconds), bytes received, bytes sent, status code, Windows error code, method, requested resource, query. A comma follows even the last field. The IIS 6 documentation says this format uses **local time**, so align time zones whenever you mix it with W3C-format logs.
+- **The IIS format** is a fixed, comma-separated format. The field order is: requester address, authenticated user, date (two-digit year), time, service name and instance (`W3SVC2` etc.), server name, server IP, processing time (milliseconds), bytes received, bytes sent, status code, Windows error code, method, requested resource, query. A comma follows even the last field. The IIS 6 documentation says this format uses **local time**, so align time zones whenever you mix it with W3C-format logs.
 - Unlike Apache's default formats, IIS can record **bytes received (`cs-bytes`) and processing time** by default: exactly the "uploaded volume" that was missing from the logs in lesson 1.4.
 - For heavily loaded servers there's also **centralised binary logging (CBL)** and **ODBC** (writing to a database such as SQL Server). Neither is readable directly and needs a query tool; Microsoft's old free **Log Parser** (reading many log formats with SQL-like queries) and its GUI **Log Parser Studio** were commonly used. The documentation also warns that ODBC logging disables the kernel-mode cache and carries a heavy performance cost.
 
 ## 7. Analysing with the shell { #shell-analysis }
 
-Logs being text, shell tools handle them directly, even at large scale. I ran the source material's four example commands, adapted to the lab log (Ubuntu's `combined`). Field numbers are whitespace-separated positions, so in Combined format `$1` is the address, `$4` the time, `$7` the request target and `$9` the status code.
+Logs being text, shell tools handle them directly, even at large scale. I ran four commonly used commands against the lab log (Ubuntu's `combined`). Field numbers are whitespace-separated positions, so in Combined format `$1` is the address, `$4` the time, `$7` the request target and `$9` the status code.
 
 **① Addresses that requested a particular resource, by frequency**
 
@@ -214,7 +214,7 @@ awk '{split($4,t,":"); print substr(t[1],2)" "t[2]":00"}' lab_combined.log | sor
 
 **(Actual output)** `17 05/Nov/2026 07:00`
 
-`$4` is `[05/Nov/2026:07:03:23`; splitting on `:` gives `t[1]` = `[05/Nov/2026` and `t[2]` = `07`, and `substr(t[1],2)` drops the leading `[`. The source material does the same with a `sed` regex, but splitting fields is easier to read. Don't forget this uses **the time zone written in the log** (`+0000`).
+`$4` is `[05/Nov/2026:07:03:23`; splitting on `:` gives `t[1]` = `[05/Nov/2026` and `t[2]` = `07`, and `substr(t[1],2)` drops the leading `[`. You could do the same with a `sed` regex, but splitting fields is easier to read. Don't forget this uses **the time zone written in the log** (`+0000`).
 
 **④ Addresses and requests that triggered server errors**
 
@@ -237,7 +237,7 @@ Such commands are endless. Knowing just `awk` and `sed`, you can pull what you n
 
 ## 8. Traces of attacks in logs { #attack-traces }
 
-The source material summarises when log evidence is especially useful. With the lab log:
+Here's when log evidence is especially useful, illustrated with the lab log:
 
 **Reconnaissance.** Finding vulnerable web apps via search engines, or blindly probing paths of known vulnerable software.
 
@@ -251,7 +251,7 @@ The source material summarises when log evidence is especially useful. With the 
 "GET /.git/config HTTP/1.1" 404 ...
 ```
 
-As in the source material's example, probing **paths for many versions** of a particular product (`phpMyAdmin-2.8.0`, `-2.8.1`, …) in turn within seconds is the typical shape: lesson 2.2, section 3.3's "storm of 404s".
+Probing **paths for many versions** of a particular product (`phpMyAdmin-2.8.0`, `-2.8.1`, …) in turn within seconds is the typical shape: lesson 2.2, section 3.3's "storm of 404s".
 
 **SQL injection attempts and success.** Counting status codes together with User-Agents shows the shape.
 
@@ -276,7 +276,7 @@ Splitting on quotes with `-F'"'`, `$3` is the ` 200 256 ` after the request line
 
 **What a known-bad address accessed.** Once threat intelligence gives you an address, section 7's command ② pulls out that address's reconnaissance, attack and post-compromise activity in one go. In accidental-exposure incidents, the log also tells you immediately **who** downloaded the sensitive file, and **when**.
 
-**Remote administration tools (RATs) and web shells.** An attacker plants a web shell on the server and sends commands via requests; if they didn't wipe the logs (or couldn't, because the logs were **collected on another server**, lesson 2.12), their commands remain request line by request line. The source material even cites an investigation that **reassembled** a malicious executable dropped on the server via SQL injection and a series of `echo` commands, from the logs alone. That's how completely data carried in query strings is preserved.
+**Remote administration tools (RATs) and web shells.** An attacker plants a web shell on the server and sends commands via requests; if they didn't wipe the logs (or couldn't, because the logs were **collected on another server**, lesson 2.12), their commands remain request line by request line. Sometimes you can even **reassemble** a malicious executable dropped on the server via SQL injection and a series of `echo` commands, from the logs alone. That's how completely data carried in query strings is preserved.
 
 ## 9. How to use this in real investigations { #in-practice }
 
@@ -337,7 +337,7 @@ Splitting on quotes with `-F'"'`, `$3` is the ` 200 256 ` after the request line
 **Question 6. (Corrected content)** To find requests with Korean text in the User-Agent, you ran `grep '한국'` on the log and got nothing. Why might that be, and how should you search?
 
 ??? success "Answer and explanation"
-    Apache 2.4 writes non-ASCII bytes in header values escaped as `\xhh` (section 3.3: "한글" was written as `\xed\x95\x9c\xea\xb8\x80`). So the Korean text as such isn't in the log. Search for the UTF-8 bytes of "한국" (`\xed\x95\x9c\xea\xb5\xad`) in their escaped textual form. In the shell, mind the backslashes and search for a fixed string, as in `grep -F '\xed\x95\x9c\xea\xb5\xad'`. More broadly, `grep -F '\x'` pulls out every line containing escapes for decoding. Searching on the assumption that such characters become `+`, as the source material says, misses them.
+    Apache 2.4 writes non-ASCII bytes in header values escaped as `\xhh` (section 3.3: "한글" was written as `\xed\x95\x9c\xea\xb8\x80`). So the Korean text as such isn't in the log. Search for the UTF-8 bytes of "한국" (`\xed\x95\x9c\xea\xb5\xad`) in their escaped textual form. In the shell, mind the backslashes and search for a fixed string, as in `grep -F '\xed\x95\x9c\xea\xb5\xad'`. More broadly, `grep -F '\x'` pulls out every line containing escapes for decoding. Searching on the assumption that such characters become `+` misses them.
 
 **Question 7. (Application)** If you could change the log format to support web server compromise investigations, what would you add to Combined? Give a reason for each.
 
@@ -347,12 +347,12 @@ Splitting on quotes with `-F'"'`, `$3` is the ` 200 256 ` after the request line
 **Question 8. (Interpretation)** Counting 500 errors as in section 7's ④, one address had 40 requests containing quotes that got 500, and right after, one request from the same address to the same path got 200 with a size of 1,843,022 bytes. That search normally returns around 2 KB. What hypothesis do you form, and how do you check it?
 
 ??? success "Answer and explanation"
-    **Hypothesis:** SQL injection failed repeatedly (500s) and finally **succeeded**, and that response carried a large amount of database content (nearly 900 times the usual size): the source material's "200 after 500s" shape (lesson 2.2, section 3.3). **Check:** ① the query string of that 200 request (does it contain constructs like `UNION SELECT`?), ② database error messages in the error log and the database's own logs at the same time, ③ ways to recover that response's content (packets, front-end equipment records, application logs), ④ the same address's subsequent requests (admin screens, uploads, paths that look like web shells), ⑤ other addresses using the same technique. For damage assessment (lesson 1.11, section 1), work out with the database team which tables left.
+    **Hypothesis:** SQL injection failed repeatedly (500s) and finally **succeeded**, and that response carried a large amount of database content (nearly 900 times the usual size): the typical "200 after 500s" shape (lesson 2.2, section 3.3). **Check:** ① the query string of that 200 request (does it contain constructs like `UNION SELECT`?), ② database error messages in the error log and the database's own logs at the same time, ③ ways to recover that response's content (packets, front-end equipment records, application logs), ④ the same address's subsequent requests (admin screens, uploads, paths that look like web shells), ⑤ other addresses using the same technique. For damage assessment (lesson 1.11, section 1), work out with the database team which tables left.
 
 **Question 9. (Common misconception)** "`mod_log_forensic` is a forensics feature, so it's best left on on every server at all times." Explain the problem with this claim.
 
 ??? success "Answer and explanation"
-    Despite its name, the module was built for debugging, and it records **every request header**, so ① the disk and performance burden is large, and ② above all, as section 5 showed, it records **Basic authentication passwords, session cookies and tokens**. If this log leaks, it's a mass credential leak in itself. That's why the source material recommends enabling it narrowly for the virtual hosts or paths needed. If it must be on, pair it with an operating procedure: strict access permissions, short retention, and analysis on copies with sensitive headers masked.
+    Despite its name, the module was built for debugging, and it records **every request header**, so ① the disk and performance burden is large, and ② above all, as section 5 showed, it records **Basic authentication passwords, session cookies and tokens**. If this log leaks, it's a mass credential leak in itself. That's why it's best to enable it narrowly for the virtual hosts or paths needed. If it must be on, pair it with an operating procedure: strict access permissions, short retention, and analysis on copies with sensitive headers masked.
 
 ## References { #references }
 

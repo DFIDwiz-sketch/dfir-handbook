@@ -46,7 +46,7 @@ Elastic Stack은 널리 쓰이는 "빅데이터" 플랫폼이고, 점점 SIEM �
 
 !!! warning "[변경됨] 라이선스와 보안 기본값(2026-11-05 기준)"
     - **라이선스**: 2.12강 5절처럼 Elastic은 2021년에 Elastic License·SSPL로 바꿨다가 2024년에 AGPL을 선택지로 더했습니다. "무료로 쓸 수 있다"는 맞지만, 일부 기능은 여전히 유료 구독이 필요합니다.
-    - **보안이 기본으로 켜져 있다**: 교재는 Kibana에 인증과 접근 통제 같은 기본 보안 기능이 없으니 운영 환경에서는 역방향 프록시 뒤에 두라고 합니다. 직접 띄운 9.4.3에서는 Elasticsearch가 **HTTPS만** 받았고(평문 HTTP 연결은 실패), 자격 증명 없이 물으면 **401**을 돌려줬으며, Kibana는 화면에 들어가기 전에 **로그인 페이지**로 보냈습니다(직접 실행 결과). Elastic 8.0(2022년)부터 단일 노드 설치에서도 보안이 기본으로 켜집니다. 그래도 인터넷에 직접 열어 두지 말고 접근을 제한해야 한다는 원칙은 그대로예요.
+    - **보안이 기본으로 켜져 있다**: 예전에는 Kibana에 인증과 접근 통제 같은 기본 보안 기능이 없어서 운영 환경에서는 역방향 프록시 뒤에 두라고 권했습니다. 직접 띄운 9.4.3에서는 Elasticsearch가 **HTTPS만** 받았고(평문 HTTP 연결은 실패), 자격 증명 없이 물으면 **401**을 돌려줬으며, Kibana는 화면에 들어가기 전에 **로그인 페이지**로 보냈습니다(직접 실행 결과). Elastic 8.0(2022년)부터 단일 노드 설치에서도 보안이 기본으로 켜집니다. 그래도 인터넷에 직접 열어 두지 말고 접근을 제한해야 한다는 원칙은 그대로예요.
 
 ## 2. Logstash: 입력, 필터, 출력 { #logstash }
 
@@ -64,7 +64,7 @@ Logstash의 설정은 세 부분입니다.
 
 필터 단계에서 가장 중요한 것은 **grok** 패턴 문법입니다. 비공식 표어처럼 "울고불고하지 않아도 되는 정규 표현식"이에요. `%{패턴이름:필드이름}` 꼴로 미리 정의된 패턴(`WORD`, `IPORHOST`, `POSINT`, `USERNAME` 등)을 엮어, 사람이 읽으라고 만든 로그(syslog, 웹 서버 로그)에서 필요한 값을 꺼냅니다. Kibana에도 grok을 시험해 보는 디버거(Dev Tools)가 들어 있습니다.
 
-교재의 SSH 로그 예를 연습용 데이터(문서용 주소)로 돌려 봤습니다. 먼저 syslog의 앞부분을 떼고, 그 메시지에 교재의 SSH 패턴을 맞췄어요.
+SSH 로그를 예로 연습용 데이터(문서용 주소)로 돌려 봤습니다. 먼저 syslog의 앞부분을 떼고, 그 메시지에 SSH 패턴을 맞췄어요.
 
 ```text
 grok { match => { "message" => "^%{SYSLOGTIMESTAMP:syslog_ts} %{SYSLOGHOST:syslog_host} %{PROG:syslog_prog}(?:\[%{POSINT:syslog_pid}\])?: %{GREEDYDATA:syslog_msg}$" } }
@@ -102,7 +102,7 @@ user_agent.original = 'tab\\there \\'
 **조사에서의 의미:** 해석된 필드는 **원본 줄(`event.original`, `message`)과 맞대어** 확인하세요. 특히 이상한 글자(따옴표, 탭, 바이트 이스케이프)가 든 줄, 그리고 공격 흔적일 가능성이 큰 줄은 원본으로 봅니다. 해석 규칙(어떤 패턴, 어떤 형식 정의)도 증거와 함께 기록합니다.
 
 !!! info "[변경됨] 필드 이름이 ECS로 바뀌었다"
-    위 결과처럼 Logstash 9.4.3의 `COMBINEDAPACHELOG`은 `source.address`, `http.request.method`, `url.original`, `http.response.status_code`, `user_agent.original` 같은 **ECS(Elastic Common Schema)** 이름을 썼습니다(직접 실행 결과). 예전 버전은 `clientip`, `verb`, `request`, `response`, `agent` 같은 이름을 썼어요. Logstash 8부터 ECS 호환이 기본이 됐기 때문입니다. 오래된 강의 자료나 질의, 대시보드를 그대로 쓰면 필드를 못 찾을 수 있으니, 데이터의 실제 필드 이름부터 확인하세요.
+    위 결과처럼 Logstash 9.4.3의 `COMBINEDAPACHELOG`은 `source.address`, `http.request.method`, `url.original`, `http.response.status_code`, `user_agent.original` 같은 **ECS(Elastic Common Schema)** 이름을 썼습니다(직접 실행 결과). 예전 버전은 `clientip`, `verb`, `request`, `response`, `agent` 같은 이름을 썼어요. Logstash 8부터 ECS 호환이 기본이 됐기 때문입니다. 오래된 예제나 질의, 대시보드를 그대로 쓰면 필드를 못 찾을 수 있으니, 데이터의 실제 필드 이름부터 확인하세요.
 
 ### 2.3 [주의] 연도 없는 syslog와 Logstash { #syslog-year }
 
@@ -136,7 +136,7 @@ else           { date { match => ["syslog_ts", "MMM dd HH:mm:ss", "MMM  d HH:mm:
 
 Kibana로 Elasticsearch에 저장된 데이터를 검색하고, 거르고, 탐색합니다. 검색과 거르기에는 **KQL(Kibana Query Language)**&#8203;을 씁니다. 사람이 직관적으로 쓸 수 있으면서도 정밀한 검색도 가능하게 만든 언어예요.
 
-교재의 예와 같은 모양의 질의를 이 실습 데이터에 맞춰 돌렸습니다. Kibana 화면에서도 썼고(그림 2-1), 같은 KQL을 Elasticsearch의 ES|QL 안에서 `KQL()` 함수로도 실행할 수 있었어요.
+조사에서 자주 쓰는 모양의 질의를 이 실습 데이터에 맞춰 돌렸습니다. Kibana 화면에서도 썼고(그림 2-1), 같은 KQL을 Elasticsearch의 ES|QL 안에서 `KQL()` 함수로도 실행할 수 있었어요.
 
 ```text
 FROM lab-httpd
@@ -162,11 +162,11 @@ KQL 읽는 법:
 - 이 검색은 **필드 이름과 형식이 알맞게 들어 있을 때만** 의미가 있습니다. 2.2절처럼 해석이 틀리거나 필드 이름이 다르면, 질의가 맞아도 결과가 틀려요.
 
 !!! info "[보충] ES|QL"
-    교재 이후 Elastic에는 파이프(`|`)로 단계를 잇는 질의 언어 **ES|QL**이 생겼습니다(위 예). `STATS … BY`로 바로 집계할 수 있어 조사에 편해요. 예: `FROM lab-syslog | WHERE KQL("ssh_result:Accepted") | STATS n = COUNT(*) BY ssh_user, ssh_src_ip`의 결과는 `deploy 198.51.100.23 2`, `root 203.0.113.9 2`였습니다(직접 실행 결과. 같은 네 줄이 두 연도로 두 번 들어갔으므로 2씩).
+    최근 Elastic에는 파이프(`|`)로 단계를 잇는 질의 언어 **ES|QL**이 생겼습니다(위 예). `STATS … BY`로 바로 집계할 수 있어 조사에 편해요. 예: `FROM lab-syslog | WHERE KQL("ssh_result:Accepted") | STATS n = COUNT(*) BY ssh_user, ssh_src_ip`의 결과는 `deploy 198.51.100.23 2`, `root 203.0.113.9 2`였습니다(직접 실행 결과. 같은 네 줄이 두 연도로 두 번 들어갔으므로 2씩).
 
 ### 3.1 [정정] 토큰 나누기: "점(.)에서 나눈다"의 실제 { #tokenization }
 
-교재는 글자 필드가 기본으로 **토큰으로 나뉘고**(Elasticsearch는 이를 "analyzed"라고 함), `.`, `/`, `-`, 공백 등에서 나뉘므로 `somefield:사이트이름` 검색이 `사이트이름.com`이나 `/cases/사이트이름/lab-2.3/` 같은 값과 맞는다고 설명합니다. 그리고 나뉘지 않은 원래 문자열을 담는 `.keyword` 필드가 따로 있을 수 있다고 해요.
+글자 필드는 기본으로 **토큰으로 나뉘고**(Elasticsearch는 이를 "analyzed"라고 함), `.`, `/`, `-`, 공백 등에서 나뉘므로 `somefield:사이트이름` 검색이 `사이트이름.com`이나 `/cases/사이트이름/lab-2.3/` 같은 값과 맞는다는 설명을 흔히 봅니다. 그리고 나뉘지 않은 원래 문자열을 담는 `.keyword` 필드가 따로 있을 수 있다고 해요.
 
 기본 분석기(standard)가 실제로 어떻게 나누는지 Elasticsearch의 `_analyze` API로 확인했습니다.
 
@@ -227,11 +227,11 @@ Elastic Stack의 약점(설치만 해서는 아무것도 하지 않음, 해석�
     - 최신 배포판: **2026-07-06판**. Ubuntu 26.04 기반, **Elastic Stack 9.4.3**, 설정 파일은 저장소의 `public/v20260706` 가지(branch). **x86용과 ARM용(Apple M 시리즈 등)**&#8203;이 따로 있습니다. 내려받은 파일은 위키에 적힌 SHA-256과 맞춰 확인하세요.
     - 구성: Elasticsearch, Logstash, Kibana, 그리고 Filebeat(파일 입력을 맡음).
     - 업데이트: 설정 파일은 GitHub에서 갱신하는 스크립트로 올리고, 운영체제나 Elastic Stack의 큰 변경이 있을 때만 가상 머신을 새로 받습니다.
-    - GeoIP: MaxMind의 라이선스가 바뀌어 최신 GeoIP 데이터베이스는 함께 배포하지 않습니다. 무료 MaxMind 계정과 라이선스 키를 만든 뒤 `geoip_bootstrap.sh`로 넣고, 원하면 정기 갱신도 켭니다(교재와 같음).
+    - GeoIP: MaxMind의 라이선스가 바뀌어 최신 GeoIP 데이터베이스는 함께 배포하지 않습니다. 무료 MaxMind 계정과 라이선스 키를 만든 뒤 `geoip_bootstrap.sh`로 넣고, 원하면 정기 갱신도 켭니다.
 
 ### 4.1 증거 넣기: 디렉터리에 놓으면 된다 { #ingest }
 
-SOF-ELK는 **`/logstash/` 아래의 하위 디렉터리**에 파일을 넣으면 그 종류에 맞게 해석해 넣습니다. 교재 시점보다 종류가 늘었어요(공식 위키 기준).
+SOF-ELK는 **`/logstash/` 아래의 하위 디렉터리**에 파일을 넣으면 그 종류에 맞게 해석해 넣습니다. 예전보다 종류가 늘었어요(공식 위키 기준).
 
 | 디렉터리 | 넣는 것 |
 | --- | --- |
@@ -243,7 +243,7 @@ SOF-ELK는 **`/logstash/` 아래의 하위 디렉터리**에 파일을 넣으면
 | `kape/` | KAPE의 JSON 출력(지원 파일과 이름 규칙 확인) |
 | `plaso/` | Plaso의 CSV |
 | `microsoft365/`, `azure/`, `aws/`, `gcp/`, `gws/` | 클라우드 로그 |
-| `hayabusa/`, `volatility/`, `kubernetes/` | [보충] 교재 이후 더해진 것들: Windows 이벤트 로그 분석 도구 Hayabusa의 출력, Volatility 3의 JSON, Kubernetes 로그 |
+| `hayabusa/`, `volatility/`, `kubernetes/` | [보충] 최근 더해진 것들: Windows 이벤트 로그 분석 도구 Hayabusa의 출력, Volatility 3의 JSON, Kubernetes 로그 |
 
 !!! warning "[변경됨] Filebeat 9의 \"새 파일\" 판단: 1,024바이트 규칙"
     공식 위키에 따르면 Filebeat 9부터 파일을 알아보는 기본 방식이 **지문(fingerprint)** 방식으로 바뀌어, SOF-ELK의 파일 입력에 두 가지 영향이 있습니다.
@@ -255,10 +255,10 @@ SOF-ELK는 **`/logstash/` 아래의 하위 디렉터리**에 파일을 넣으면
 
 ### 4.2 실시간 입력 { #live }
 
-교재는 SOF-ELK를 실시간 수집기로도 쓸 수 있다고 하며 syslog(TCP·UDP 5514), HTTPD 로그(5515), RELP·Filebeat(TCP 5516), NetFlow v5(UDP 9995) 같은 포트를 소개합니다. 방화벽 포트를 열고 가상 머신의 네트워크를 NAT에서 브리지로 바꿔야 하는 경우가 많아요.
+SOF-ELK는 실시간 수집기로도 쓸 수 있고, 예전 자료들은 syslog(TCP·UDP 5514), HTTPD 로그(5515), RELP·Filebeat(TCP 5516), NetFlow v5(UDP 9995) 같은 포트를 소개합니다. 방화벽 포트를 열고 가상 머신의 네트워크를 NAT에서 브리지로 바꿔야 하는 경우가 많아요.
 
 !!! info "[변경됨] 현재 위키에 적힌 네트워크 입력"
-    2026-11-05에 확인한 공식 위키의 입력 문서에는 네트워크 입력으로 **NetFlow v5·v9·IPFIX(UDP 9995)**&#8203;만 적혀 있고, 먼저 방화벽 포트를 열어야 한다고 합니다. 교재의 syslog·HTTPD·RELP 포트가 현재 배포판에서 어떻게 되는지는 이 문서로 확인되지 않았으니, 쓰려는 배포판의 소개 대시보드와 문서로 확인하세요.
+    2026-11-05에 확인한 공식 위키의 입력 문서에는 네트워크 입력으로 **NetFlow v5·v9·IPFIX(UDP 9995)**&#8203;만 적혀 있고, 먼저 방화벽 포트를 열어야 한다고 합니다. 그 syslog·HTTPD·RELP 포트가 현재 배포판에서 어떻게 되는지는 이 문서로 확인되지 않았으니, 쓰려는 배포판의 소개 대시보드와 문서로 확인하세요.
 
 ### 4.3 기본 대시보드 { #sof-elk-dashboards }
 
@@ -282,7 +282,7 @@ SOF-ELK는 넣는 데이터와 해석 설정이 정해져 있으니, 기본 대�
 ## 6. 정리 { #summary }
 
 - Elastic Stack = Elasticsearch(저장·검색) + Logstash(입력·필터·출력) + Kibana(화면), 그리고 Beats. 아주 크게 늘릴 수 있지만 설치만으로는 거의 아무것도 하지 않습니다. **[변경됨]** 라이선스가 바뀌었고, 9.4.3에서는 HTTPS와 인증, Kibana 로그인이 기본으로 켜져 있었습니다.
-- grok은 사람이 읽는 로그를 필드로 나눕니다. 교재의 SSH 패턴이 그대로 동작했습니다. **[주의]** `COMBINEDAPACHELOG`은 이스케이프된 따옴표가 든 User-Agent를 실패 표시 없이 잘랐고, Ubuntu의 `%O`를 "본문 바이트"라는 이름에 넣었습니다. **[변경됨]** 필드 이름은 ECS입니다.
+- grok은 사람이 읽는 로그를 필드로 나눕니다. 앞의 SSH 패턴이 그대로 동작했습니다. **[주의]** `COMBINEDAPACHELOG`은 이스케이프된 따옴표가 든 User-Agent를 실패 표시 없이 잘랐고, Ubuntu의 `%O`를 "본문 바이트"라는 이름에 넣었습니다. **[변경됨]** 필드 이름은 ECS입니다.
 - 연도 없는 syslog는 Logstash에서도 현재 연도가 붙어 미래로 들어갔고, SOF-ELK처럼 경로의 연도를 쓰면 바로잡혔습니다.
 - KQL로 거르고, ES|QL의 `KQL()`과 `STATS`로 집계도 했습니다. **[정정]** 기본 분석기는 `/`, `-`, 공백에서 나누지만 `.`은 글자 사이에서 나누지 않아 `host:lab`이 0건이었습니다. Kibana의 기본 시간 범위는 지난 15분입니다.
 - SOF-ELK는 해석 설정과 대시보드를 갖춘 조사용 Elastic Stack입니다. **[변경됨]** 2026-07-06판(Ubuntu 26.04, Elastic 9.4.3, x86·ARM), 입력 종류 확대, Filebeat 9의 1,024바이트 규칙, 위키에 적힌 네트워크 입력은 NetFlow(UDP 9995).

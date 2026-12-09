@@ -103,7 +103,7 @@ Common cache statuses, checked against the status name list in Squid 7's source:
 
 Statuses sometimes carry a suffix such as `_ABORTED` (cut off midway) or `_TIMEDOUT`. For example, `TCP_MISS_ABORTED/200` means "was fetching from the server and got cut off", so the size may not be the whole file.
 
-**[Changed]** The source material's example log shows `TCP_REFRESH_HIT/304`. That name isn't in Squid 7's status name list; the same case is logged as `TCP_REFRESH_UNMODIFIED` (checked 2026-11-05 in Squid 7 source `src/LogTags.cc`). When reading logs from older servers, recognise both the old and current names. Also, depending on the Squid version, `CONNECT` lines appear as `TCP_MISS/200` or `TCP_TUNNEL/200`, so when looking for `CONNECT` it's safer to filter on **the method field (field 6)** than on the status name.
+**[Changed]** Older example logs often show `TCP_REFRESH_HIT/304`. That name isn't in Squid 7's status name list; the same case is logged as `TCP_REFRESH_UNMODIFIED` (checked 2026-11-05 in Squid 7 source `src/LogTags.cc`). When reading logs from older servers, recognise both the old and current names. Also, depending on the Squid version, `CONNECT` lines appear as `TCP_MISS/200` or `TCP_TUNNEL/200`, so when looking for `CONNECT` it's safer to filter on **the method field (field 6)** than on the status name.
 
 Common HTTP status codes only; see the [HTTP status codes reference](../../../basics/http-status-codes.md) for the full list.
 
@@ -188,9 +188,9 @@ A line in this format looks like this (illustrative output):
 
 Now you can read "the user downloaded this ZIP with Firefox via the `track` page", information the default format couldn't give.
 
-**[Caution] `%tl` is the server's local time.** The source material's example shows `+0000`, so it looks like "human-readable UTC", but that's only because that server's time zone was UTC. If the server is in Sydney time, the same moment is written `[12/Oct/2025:12:06:43 +1100]`. Always read the trailing `+1100` (11 hours ahead of UTC) and convert to UTC to align with other evidence. If you want UTC from the start, `%tg` is safer.
+**[Caution] `%tl` is the server's local time.** The example you usually see shows `+0000`, so it looks like "human-readable UTC", but that's only because that server's time zone was UTC. If the server is in Sydney time, the same moment is written `[12/Oct/2025:12:06:43 +1100]`. Always read the trailing `+1100` (11 hours ahead of UTC) and convert to UTC to align with other evidence. If you want UTC from the start, `%tg` is safer.
 
-**[Changed] The source material's custom format won't even start in Squid 7.** The source material defines `combined` itself with `%[ui` (the user name obtained via the ident protocol) in the second field. Squid 7 **removed ident support entirely**, and configurations containing the `%ui` format code are rejected, so Squid fails to start. Instead, the built-in `common` and `combined` formats always put a `-` in that position (checked 2026-11-05 in the Squid 7 release notes). For investigators this means two things. First, that field always being `-` in Squid 7 logs is normal. Second, if that field has a value in an older server's logs, it's a name obtained through ident, an **untrustworthy** mechanism. Ident simply accepts a value reported from the client side, so don't use that name as evidence of a user's identity.
+**[Changed] The old custom format won't even start in Squid 7.** A once-common configuration defines `combined` itself with `%[ui` (the user name obtained via the ident protocol) in the second field. Squid 7 **removed ident support entirely**, and configurations containing the `%ui` format code are rejected, so Squid fails to start. Instead, the built-in `common` and `combined` formats always put a `-` in that position (checked 2026-11-05 in the Squid 7 release notes). For investigators this means two things. First, that field always being `-` in Squid 7 logs is normal. Second, if that field has a value in an older server's logs, it's a name obtained through ident, an **untrustworthy** mechanism. Ident simply accepts a value reported from the client side, so don't use that name as evidence of a user's identity.
 
 ### 5.1 Splitting logs into several files { #multiple-logs }
 
@@ -280,7 +280,7 @@ To put single quotes inside single quotes, it uses `'\''` (close the quote, one 
 
 ### 7.1 Automated analysis tools { #tools }
 
-Squid is so widely used that there are countless tools to summarise its logs and show them as graphs. The source material cites `calamaris` and `squidview`, and the Squid project maintains a list of log analysis tools. But most were built for **proxy administrators**. They're good for questions like "which sites use the most bandwidth?" or "what's the cache hit rate?", which may not be the investigator's questions. Many also only read the default format and can't parse custom-format logs; you'll run into exactly this in lesson 1.4's walkthrough. With open-source tools you can modify the code to read new formats, so weigh what each tool offers and pick or adapt what suits the situation.
+Squid is so widely used that there are countless tools to summarise its logs and show them as graphs. `calamaris` and `squidview` are long-standing examples, and the Squid project maintains a list of log analysis tools. But most were built for **proxy administrators**. They're good for questions like "which sites use the most bandwidth?" or "what's the cache hit rate?", which may not be the investigator's questions. Many also only read the default format and can't parse custom-format logs; you'll run into exactly this in lesson 1.4's walkthrough. With open-source tools you can modify the code to read new formats, so weigh what each tool offers and pick or adapt what suits the situation.
 
 ### 7.2 Plain-text logs mean a shell is all you need { #raw-analysis }
 
@@ -405,7 +405,7 @@ awk '{print $3}' access.log | sort | uniq -c | sort -rn | head -5
 
     The result is "the five clients that sent the most requests". Without the first `sort`, `uniq -c` only merges **consecutive** identical IPs, so an IP scattered through the log gets counted as several separate lines. The PC that actually made the most requests then drops in the ranking, giving a wrong result.
 
-**Question 6. (Today's environment)** You want to upgrade an old Squid server to Squid 7, but its config has a line like the source material's `logformat combined %>a %[ui %[un [%tl] ...`. What happens, and from an investigation standpoint how should the second field of that server's old logs be treated?
+**Question 6. (Today's environment)** You want to upgrade an old Squid server to Squid 7, but its config has an old-style line like `logformat combined %>a %[ui %[un [%tl] ...`. What happens, and from an investigation standpoint how should the second field of that server's old logs be treated?
 
 ??? success "Answer and explanation"
     Squid 7 removed ident support and rejects configurations containing the `%ui` format code, so **Squid won't start**. To upgrade, remove that line and use the built-in `combined`, or a format without `%ui`. After the upgrade that field is always `-`. If the second field in old logs has a value, it's a name obtained via ident. Ident is an old, insecure mechanism that simply accepts what the client side reports, so don't use that value as evidence that "this person did it". Confirm user identity from trustworthy sources such as proxy authentication (`%ul`) or domain logon records.

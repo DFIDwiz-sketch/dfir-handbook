@@ -32,7 +32,7 @@ As an analogy, it's a café **loyalty card**. Look at a customer's card today an
 
 ## 2. The classic analytics cookies: `__utma`, `__utmb`, `__utmz` { #utm-cookies }
 
-The source material covers in detail three old cookies of what was long the most widely used web analytics service. They're no longer used (section 3), but you can still meet them in **old evidence** (pcaps from years ago, old cookie files on disk), and they're a good example for learning "how to read the numbers inside a cookie", so here is their structure. The `utm` in the names comes from Urchin Tracking Module, on which the service was based.
+Let's start with three old cookies of what was long the most widely used web analytics service. They're no longer used (section 3), but you can still meet them in **old evidence** (pcaps from years ago, old cookie files on disk), and they're a good example for learning "how to read the numbers inside a cookie", so here is their structure. The `utm` in the names comes from Urchin Tracking Module, on which the service was based.
 
 All are dot-separated (`.`), and the first value is a **hash of the site (domain)**: it's the same across cookies of the same site.
 
@@ -92,7 +92,7 @@ date -u -d @1793500000
 `_ga_<ID>` is known to hold values such as the session start time, session number and last activity time, and several sources reported around 2025 that its format changed from `GS1.1.…` to `$`-separated `GS2.1.…`. This change was confirmed from **third-party analyses, not the vendor's official documentation**, so when interpreting real evidence, look at the values as they were at the time, and open the same site in a test browser to see how the cookie changes before relying on it.
 
 !!! warning "[Caution] Using undocumented values as evidence"
-    Analytics vendors have no obligation to publish cookie formats, and change them without notice. So in the report, record ① on what basis you read a number as a time (official documentation, public analysis, or your own test), and ② whether it agrees with other evidence (as in the source material's example, compare with the browser history or the creation time in the cookie database). If there's only one interpretation, write "appears to be".
+    Analytics vendors have no obligation to publish cookie formats, and change them without notice. So in the report, record ① on what basis you read a number as a time (official documentation, public analysis, or your own test), and ② whether it agrees with other evidence (for example, compare with the browser history or the creation time in the cookie database). If there's only one interpretation, write "appears to be".
 
 ## 4. A "user" is a cookie store { #cookie-scope }
 
@@ -107,11 +107,11 @@ So read a cookie's first-visit time not as "when this person first visited" but 
 
 ## 5. Marketing cookies: `__hstc`, `hubspotutk`, `hsfirstvisit` { #marketing-cookies }
 
-Analytics services aren't the only ones using such cookies. Seeing cookies from several different trackers in one case is common, and each vendor's format has to be looked up and interpreted. The source material's example is a marketing automation service's cookies.
+Analytics services aren't the only ones using such cookies. Seeing cookies from several different trackers in one case is common, and each vendor's format has to be looked up and interpreted. Let's take a marketing automation service's cookies as an example.
 
 - **`__hstc`:** the main visitor-tracking cookie. `domain hash . visitor identifier . first visit . previous visit . current visit . visit count`, almost the same structure as `__utma`, but with times in **milliseconds** (13 digits).
 - **`hubspotutk`:** the visitor identifier. The same as `__hstc`'s second value, used to link the same person across **several sites** using that service.
-- **`hsfirstvisit`:** a cookie present in the source material's era that held **the address through which the visitor first entered the domain** and a millisecond time.
+- **`hsfirstvisit`:** an older cookie that held **the address through which the visitor first entered the domain** and a millisecond time.
 
 Convert millisecond times by dropping the last three digits or dividing by 1000.
 
@@ -122,7 +122,7 @@ date -u -d @1793512345    # first 10 digits of 1793512345678
 **(Actual output)** `2026-11-01 05:52:25 UTC` (the trailing `678` is 0.678 seconds).
 
 !!! info "[Changed] Lifetimes have changed, and official values need checking"
-    The source material gives `__hstc` two years and `hubspotutk` and `hsfirstvisit` ten years. Many sites' published cookie lists now give `__hstc` and `hubspotutk` **13 months**, but some say six months, so they disagree (search results, 2026-11-05). The vendor has changed lifetimes and its cookie list to meet privacy regulations. In real cases, check the vendor's current official documentation and the expiry of cookies actually received in a test browser.
+    Older material gives `__hstc` two years and `hubspotutk` and `hsfirstvisit` ten years. Many sites' published cookie lists now give `__hstc` and `hubspotutk` **13 months**, but some say six months, so they disagree (search results, 2026-11-05). The vendor has changed lifetimes and its cookie list to meet privacy regulations. In real cases, check the vendor's current official documentation and the expiry of cookies actually received in a test browser.
 
 ## 6. [Changed] Browsers cap cookie lifetimes { #browser-limits }
 
@@ -196,11 +196,11 @@ SM
 `PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n` is the **fixed opening string** (connection preface) with which a client starts HTTP/2. If you see it, it's a cleartext HTTP/2 connection, and the headers after it are HPACK-compressed and unreadable. To have Wireshark dissect it, designate the port as HTTP/2 (`-d tcp.port==8446,http2`); doing so immediately showed `GET /index.html` and `200` **(actual output)**.
 
 !!! info "[Supplement] HTTP/2 in browser developer tools"
-    The source material also shows viewing HTTP/2 requests in a browser's developer tools (network tab). The browser is the TLS endpoint, so it shows headers such as `:authority` and `:path` regardless of encryption, and marks `h2` (HTTP/2) or `h3` (HTTP/3) in the protocol column. In investigations, use it to learn **by opening the same site in a test browser** what requests go out and in what shape. It's rarely possible to do this on the subject's own browser.
+    You can also view HTTP/2 requests in a browser's developer tools (network tab). The browser is the TLS endpoint, so it shows headers such as `:authority` and `:path` regardless of encryption, and marks `h2` (HTTP/2) or `h3` (HTTP/3) in the protocol column. In investigations, use it to learn **by opening the same site in a test browser** what requests go out and in what shape. It's rarely possible to do this on the subject's own browser.
 
 ### 8.3 [Changed] Server push is gone from browsers { #server-push }
 
-The source material warns about HTTP/2 **server push**, where a server pushes objects nobody requested into the browser cache. A file in the cache can't be told apart as user-requested or server-pushed, so endpoint cache analysis could be wrong. This feature was **disabled by default in Chrome 106 (2022)** for lack of real benefit, and Firefox announced in 2024 that it would disable it, then removed it. So in today's browser caches this concern has largely gone, but keep it in mind for **evidence from before 2022**. Its suggested replacement, the 103 Early Hints response, only sends a **hint** to preload a resource; the browser makes the actual request.
+HTTP/2 **server push**, where a server pushes objects nobody requested into the browser cache, could be a trap for investigators. A file in the cache can't be told apart as user-requested or server-pushed, so endpoint cache analysis could be wrong. This feature was **disabled by default in Chrome 106 (2022)** for lack of real benefit, and Firefox announced in 2024 that it would disable it, then removed it. So in today's browser caches this concern has largely gone, but keep it in mind for **evidence from before 2022**. Its suggested replacement, the 103 Early Hints response, only sends a **hint** to preload a resource; the browser makes the actual request.
 
 ## 9. HTTP/3: HTTP over QUIC { #http3 }
 
@@ -227,7 +227,7 @@ In the end, for both HTTP/2 and HTTP/3, investigators need records from **one en
 - Advertising and analytics cookies contain past information such as **first visit, previous visit, visit count and traffic source**, showing beyond the period of your evidence. From an invented `__utma` value we read the first visit (2026-01-01), the previous visit and the visit count (14).
 - **[Changed]** `__utm*` is an old generation, and the next one stopped processing on 2023-07-01. Today it's `_ga` and `_ga_<ID>` (official default lifetime two years); their structure isn't in official documentation, and the format has changed before.
 - A cookie's "user" is **a cookie store**, varying with browser, private mode and deletion.
-- Marketing cookies use millisecond times. **[Changed]** Lifetimes differ from the source material, and published lists disagree, so check.
+- Marketing cookies use millisecond times. **[Changed]** Lifetimes differ from older material, and published lists disagree, so check.
 - **[Changed]** Browsers cap cookie lifetimes (Chrome 400 days, Safari 7 days). The upper bound on first-visit times depends on the browser.
 - HTTP/2 is binary framing, HPACK, pseudo-headers and multiplexing. Without keys, zero lines; with session keys, HTTP/2 streams 1 and 3 appeared inside one TCP connection. Cleartext starts with `PRI * HTTP/2.0`.
 - **[Changed]** Server push has been removed from Chrome 106 and Firefox.
@@ -253,7 +253,7 @@ In the end, for both HTTP/2 and HTTP/3, investigators need records from **one en
 **Question 4. (Interpretation)** The same `hubspotutk` value appears in requests to three different companies' web sites. What can you tell, and what can't you?
 
 ??? success "Answer and explanation"
-    **What you can tell:** **the same browser store** visited three sites that use that marketing service. The value is an identifier the service gave the visitor, so it links the same person (strictly, the same store) across different sites. **What you can't:** who the **person** using the store was (it may be a shared PC), and how the value was generated (the source material also says its composition is undocumented). How the value is shared across sites can also depend on the vendor and the browser's cookie policy (first-party, third-party restrictions), so confirm the behaviour at the time before writing it up.
+    **What you can tell:** **the same browser store** visited three sites that use that marketing service. The value is an identifier the service gave the visitor, so it links the same person (strictly, the same store) across different sites. **What you can't:** who the **person** using the store was (it may be a shared PC), and how the value was generated (its composition isn't publicly documented). How the value is shared across sites can also depend on the vendor and the browser's cookie policy (first-party, third-party restrictions), so confirm the behaviour at the time before writing it up.
 
 **Question 5. (Changed conditions)** A procedure written in 2016 says "treat files in the endpoint's browser cache as requested by the user, but note the possibility of HTTP/2 server push". For a Chrome cache in a 2026 case, how should this caveat change?
 

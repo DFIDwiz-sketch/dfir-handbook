@@ -38,7 +38,7 @@ HTTP/1.1 301 Moved Permanently
 
 ### 2.1 One byte of reason phrase becomes a fingerprint { #phrase-fingerprint }
 
-The source material describes a researcher who found the servers of a popular attack and penetration-testing framework by **a single space after the reason phrase**. Those servers sent `HTTP/1.1 200 OK ` with an extra space after `OK`, and scanning the Internet for this quirk turned up thousands of them (it has since been fixed). Clients ignore the reason phrase, so nothing breaks, but **an implementation that deviates slightly from the standard** becomes a fingerprint of that program.
+There's a well-known case of a researcher who found the servers of a popular attack and penetration-testing framework by **a single space after the reason phrase**. Those servers sent `HTTP/1.1 200 OK ` with an extra space after `OK`, and scanning the Internet for this quirk turned up thousands of them (it has since been fixed). Clients ignore the reason phrase, so nothing breaks, but **an implementation that deviates slightly from the standard** becomes a fingerprint of that program.
 
 I tested this principle. The practice server returns `OK ` (with the space) only for `/beacon` requests.
 
@@ -105,8 +105,8 @@ Even for an unfamiliar code, the first digit gives the broad meaning. The standa
 | 511 | Network Authentication Required | the login screen of places like public Wi-Fi (captive portals) |
 
 !!! warning "[Correction] The name of 400 and the meaning of 302"
-    - The source material calls 400 "Bad Syntax", but the standard name is **Bad Request** (RFC 9110 section 15.5.1).
-    - The source material describes 302 as "in practice a temporary relocation, though not strictly in compliance with the standard". The background: 302 originally meant "repeat the request with the same method", but browsers turned a `POST` answered with 302 into a `GET`. Today's standard (RFC 9110 section 15.4.3) accepts that reality and allows the method to change to `GET` after a 302, and provides **307** (temporary) and **308** (permanent) for when the method **must** be kept. So in logs, `POST` → 302 → `GET` is a normal shape, while `POST` → 307 → `POST` means the same body was sent **once more**. It makes a difference when you count upload volume.
+    - Some material calls 400 "Bad Syntax", but the standard name is **Bad Request** (RFC 9110 section 15.5.1).
+    - 302 is often described as "in practice a temporary relocation, though not strictly in compliance with the standard". The background: 302 originally meant "repeat the request with the same method", but browsers turned a `POST` answered with 302 into a `GET`. Today's standard (RFC 9110 section 15.4.3) accepts that reality and allows the method to change to `GET` after a 302, and provides **307** (temporary) and **308** (permanent) for when the method **must** be kept. So in logs, `POST` → 302 → `GET` is a normal shape, while `POST` → 307 → `POST` means the same body was sent **once more**. It makes a difference when you count upload volume.
 
 !!! info "[Supplement] 304 means \"no content was exchanged\""
     A 304 response has no body. It tells the client to use the copy it already has (the browser cache, lesson 1.5). So writing "they received that file at that time" from a 304 record is wrong. The file was received **some time earlier**; at that moment only the question "is it still valid?" was exchanged. To find when it was first received, search back for a 200 response to the same address.
@@ -128,9 +128,9 @@ Status codes say more as a **flow** than one at a time. I requested common admin
 /server-status    404   Mozilla/5.0 zgrab/0.x
 ```
 
-Eight requests all got 404 within 0.06 seconds; no person with a browser could do that. This is the source material's **"long bout of 400-series codes from a single address"**, the classic shape of reconnaissance. The names requested also show **what was being looked for** (a database admin tool, WordPress login, config files holding passwords, source repositories, backups). Lesson 2.5 shows the same shape in real web server log formats.
+Eight requests all got 404 within 0.06 seconds; no person with a browser could do that. This is the classic **"long bout of 400-series codes from a single address"**, the classic shape of reconnaissance. The names requested also show **what was being looked for** (a database admin tool, WordPress login, config files holding passwords, source repositories, backups). Lesson 2.5 shows the same shape in real web server log formats.
 
-Another flow the source material describes is **500-series codes against a search form, then a 200, followed by many POSTs**. Input with broken SQL syntax causes an error between the web app and the database, so it usually comes back as a 500. If an attacker kept adjusting input and getting 500s and finally got a 200, that may be **the moment the injection succeeded**, and the POSTs after it may be post-compromise operations. The server's **error log** often holds database error messages in such cases, so secure it too.
+Another typical flow is **500-series codes against a search form, then a 200, followed by many POSTs**. Input with broken SQL syntax causes an error between the web app and the database, so it usually comes back as a 500. If an attacker kept adjusting input and getting 500s and finally got a 200, that may be **the moment the injection succeeded**, and the POSTs after it may be post-compromise operations. The server's **error log** often holds database error messages in such cases, so secure it too.
 
 !!! warning "[Caution] A pile of 404s doesn't mean \"it failed, so we're fine\""
     If a reconnaissance run ended all in 404s, that only means nothing was found from that list. Check whether **even one** request from the same address got a 200, and whether that address came back days later in another way. Also, as lesson 1.10, section 6.3 showed, an exported file named `backup.zip` may contain a 404 page. In this lab too, the file exported under the name `backup.zip` was a 12-byte `<h1>404</h1>` **(actual output)**.
@@ -139,7 +139,7 @@ Another flow the source material describes is **500-series codes against a searc
 
 ### 4.1 `Connection`: [Correction] HTTP/1.1 keeps connections alive by default { #connection }
 
-The source material says HTTP/1.1 gained the ability to carry several request/response pairs over one TCP connection, and that when the client signals support with `Connection: Keep-Alive`, the server answers with the same header. More precisely, **persistent connections are the default in HTTP/1.1** (RFC 9112 section 9.3). The connection stays open without any announcement, and the side wanting to close sends `Connection: close`. Stating `Keep-Alive` explicitly is the HTTP/1.0-era extension.
+HTTP/1.1 gained the ability to carry several request/response pairs over one TCP connection; when the client signals support with `Connection: Keep-Alive`, the server answers with the same header. More precisely, **persistent connections are the default in HTTP/1.1** (RFC 9112 section 9.3). The connection stays open without any announcement, and the side wanting to close sends `Connection: close`. Stating `Keep-Alive` explicitly is the HTTP/1.0-era extension.
 
 **What it means for investigations:** one TCP connection (one stream, as in lesson 1.9) can contain **several** requests. In this lab, the three requests `curl -L` made following redirects (`/go`, `/promo`, `/landing`) all travelled in **stream 0** **(actual output)**. So don't count "one stream = one request", and remember that one connection in flow records (lesson 1.11) can hold several requests. Zeek, covered in lesson 2.8, distinguishes them with `trans_depth`.
 
@@ -170,7 +170,7 @@ http.date:        Thu, 05 Nov 2026 06:38:01 GMT
 date -u -d @1793861118
 ```
 
-The capture time and the server's `Date` differed by **437 seconds (7 minutes 17 seconds)**, exactly as expected since I set the practice server's clock that far back. In a real case, a difference like this means checking ① the capture box's NTP status (lesson 1.11) and ② that server's clock, then **correcting all of that server's log times by the same amount** before matching them with other evidence. Conversely, in a pcap captured on a user's PC, if many servers' `Date` values are all off in the same direction, **the PC's clock** is likely wrong. The source material also mentions malware that used the `Date` value of an ordinary web request as the seed for its domain generation algorithm (lesson 2.7): a clock is useful to malware too.
+The capture time and the server's `Date` differed by **437 seconds (7 minutes 17 seconds)**, exactly as expected since I set the practice server's clock that far back. In a real case, a difference like this means checking ① the capture box's NTP status (lesson 1.11) and ② that server's clock, then **correcting all of that server's log times by the same amount** before matching them with other evidence. Conversely, in a pcap captured on a user's PC, if many servers' `Date` values are all off in the same direction, **the PC's clock** is likely wrong. Some malware has even used the `Date` value of an ordinary web request as the seed for its domain generation algorithm (lesson 2.7): a clock is useful to malware too.
 
 ### 4.5 Cache directives: `Cache-Control`, `Expires`, `ETag`, `Vary` { #cache-headers }
 
@@ -200,7 +200,7 @@ The user clicked **once**, yet three requests went out. Such chains are very com
 
 ## 5. Typical investigative uses of HTTP { #investigative-uses }
 
-The source material lists four. Tying them to earlier lessons:
+The typical ones are these four. Tying them to earlier lessons:
 
 - **Exfiltration to paste and file-sharing sites.** Attackers open a browser on a remotely accessed PC and upload data to a paste site, or build the site's published API into malware to upload automatically. Lessons 1.4 (the shape seen in logs) and 1.13 (the content carved from packets) were this case. A 302 and short `Location` after a `POST` are the typical traces.
 - **Profiles built from User-Agents.** A well-managed organisation knows its permitted User-Agent values, so unfamiliar ones signal **unauthorised software**. Some malware puts its own version in the User-Agent, so collecting User-Agents at the perimeter quickly sketches **the extent of an infection and its version distribution**. Remember, as lesson 2.1 showed, that they can be faked.
@@ -275,7 +275,7 @@ And the starting point of lesson 2.1 was that all of this remains **on the wire 
 **Question 9. (Changed conditions)** You put the "reason-phrase fingerprint" detection rule from section 2.1 on the organisation's packet sensors, and it hasn't fired once in a year. Can you conclude the attacker is gone? Give possible reasons.
 
 ??? success "Answer and explanation"
-    No. ① The attack tool may have **fixed** the quirk (the source material's example was fixed). ② If the traffic is **HTTPS**, sensors can't see the status line. ③ With **HTTP/2 or HTTP/3**, there's no reason phrase at all (the [Changed] box in section 2.1). ④ The sensors may not sit where that traffic passes (lesson 1.11). Fingerprint-based detection is "a strong clue when it fires, silent when it doesn't", so don't conclude absence from its silence. Record each detection rule's creation date, basis and applicable conditions (plain HTTP/1.x) alongside it.
+    No. ① The attack tool may have **fixed** the quirk (the trailing-space case was later fixed). ② If the traffic is **HTTPS**, sensors can't see the status line. ③ With **HTTP/2 or HTTP/3**, there's no reason phrase at all (the [Changed] box in section 2.1). ④ The sensors may not sit where that traffic passes (lesson 1.11). Fingerprint-based detection is "a strong clue when it fires, silent when it doesn't", so don't conclude absence from its silence. Record each detection rule's creation date, basis and applicable conditions (plain HTTP/1.x) alongside it.
 
 ## References { #references }
 

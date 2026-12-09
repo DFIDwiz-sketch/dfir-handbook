@@ -103,9 +103,9 @@ The first 24 bytes (`0x00`–`0x17`) are the file header. Read them four bytes a
 
 Also, if the magic number is **0xa1b23c4d** (`4d 3c b2 a1` in the file), the format is the same but the fractional part of packet times is **nanoseconds** rather than microseconds. Even within pcap, interpret the times according to the magic number.
 
-**[Changed] The time zone and accuracy fields.** The source material describes these two fields as "time zone always 0 because it's always UTC, accuracy also 0". Today's libpcap file format documentation defines both as **"not used"**: writers should fill them with 0, readers **must ignore** them, and it notes that some older writers stored non-zero values (checked 2026-11-05 in the `pcap-savefile` documentation on the libpcap 1.10 branch). The practical conclusion is the same: pcap packet times are **counted from 1 January 1970 UTC**, so they have no time zone, and whatever value is in these fields must not be used to adjust times.
+**[Changed] The time zone and accuracy fields.** These two fields are often described as "time zone always 0 because it's always UTC, accuracy also 0". Today's libpcap file format documentation defines both as **"not used"**: writers should fill them with 0, readers **must ignore** them, and it notes that some older writers stored non-zero values (checked 2026-11-05 in the `pcap-savefile` documentation on the libpcap 1.10 branch). The practical conclusion is the same: pcap packet times are **counted from 1 January 1970 UTC**, so they have no time zone, and whatever value is in these fields must not be used to adjust times.
 
-**Snapshot length.** The most bytes stored per packet. 262,144 is tcpdump 4.99's default (confirmed in the tcpdump documentation). The source material's example is a good one: if every packet in an IPv4 pcap file is 40 bytes or less, were they truncated by a network error, or did someone capture with only 40 bytes? **This field gives the answer.** Defaults varied widely across tool versions and operating systems (old tcpdump defaulted to 68 or 96 bytes at times), so test and confirm tools before using them.
+**Snapshot length.** The most bytes stored per packet. 262,144 is tcpdump 4.99's default (confirmed in the tcpdump documentation). Here's a good example: if every packet in an IPv4 pcap file is 40 bytes or less, were they truncated by a network error, or did someone capture with only 40 bytes? **This field gives the answer.** Defaults varied widely across tool versions and operating systems (old tcpdump defaulted to 68 or 96 bytes at times), so test and confirm tools before using them.
 
 **Link-layer type.** The kind of medium it was captured from. 1 is Ethernet; there are many other values, such as wireless (802.11), Linux's "any" pseudo-interface (LINUX_SLL) and raw IP. The full list is in the `pcap-linktype` documentation. If this value is wrong, programs misinterpret a packet's first bytes. This lab used loopback yet showed 1 (Ethernet), because Linux presents loopback in Ethernet form.
 
@@ -214,7 +214,7 @@ Information pcap didn't have is visible: **which interface** (`lo`), **which fil
 
 ### 6.1 [Changed] Standardisation and compatibility { #pcapng-status }
 
-The source material says pcapng "was proposed in the IETF in 2004 but is still a draft, and critical tools don't fully support it, so convert to legacy pcap wherever possible". Status as checked on 2026-11-05:
+Older material says pcapng "was proposed in the IETF in 2004 but is still a draft, and critical tools don't fully support it, so convert to legacy pcap wherever possible". Status as checked on 2026-11-05:
 
 - **Standardisation:** pcapng is still an IETF **Internet-Draft**. The latest revision is `draft-ietf-opsawg-pcapng-05` from March 2026. A separate draft describing the old pcap format (`draft-ietf-opsawg-pcap-08`, May 2026) targets "Historic" status and states that pcapng replaces that format.
 - **Support:** Wireshark, tshark and dumpcap use pcapng as their **default save format**. libpcap can read pcapng files too, but its documentation says "not all pcapng files can be read". For example, a file mixing several interfaces with different link types may not be read correctly by libpcap-based tools. In this lab, tcpdump 4.99.4 read the simple file without problems (actual output):
@@ -239,7 +239,7 @@ File timestamp precision:  microseconds (6)
 
 `-F pcap` means "output format pcap". The conversion worked, but the converted file **lacks** the interface name, capture filter and capture program, OS and hardware information seen in section 6, and timestamp precision **dropped from nanoseconds to microseconds**. pcap has nowhere to hold that information.
 
-So it's better to apply the source material's "convert to pcap wherever possible" with an adjustment:
+So it's better to apply the old advice to "convert to pcap wherever possible" with an adjustment:
 
 1. **Preserve the original pcapng as evidence** and record its hash.
 2. Convert only **a working copy for the tool that needs it**, and record when and with what command you converted it.

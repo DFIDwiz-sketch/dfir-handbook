@@ -18,20 +18,20 @@ tags:
     - Punycode and look-alike characters
 
 !!! note "Lab environment and notation"
-    **(Actual output)** came from the **practice DNS hierarchy** built in lesson 2.6 (Unbound 1.19.2 on loopback addresses), plus an attacker-role zone, `example.org`. All attacker behaviour (parking a name on `127.0.0.1` then switching it, fast flux that keeps swapping addresses, generating names from the date) was **imitated for practice**; no real malware was used. Time was compressed: things that would take hours or days happened within tens of seconds. Passive DNS records were produced with Zeek 9.0.1 (official Docker image) and TShark 4.2.2. The passivedns tool the book introduces could not be built from source in this environment, so it was **not run**; its output format is described only. Encrypted DNS was checked by enabling Unbound's DoT (853) and DoH (443) on `127.0.0.20`, with curl 8.5.0 and dig 9.18.39. Addresses are documentation addresses and domains are example domains.
+    **(Actual output)** came from the **practice DNS hierarchy** built in lesson 2.6 (Unbound 1.19.2 on loopback addresses), plus an attacker-role zone, `example.org`. All attacker behaviour (parking a name on `127.0.0.1` then switching it, fast flux that keeps swapping addresses, generating names from the date) was **imitated for practice**; no real malware was used. Time was compressed: things that would take hours or days happened within tens of seconds. Passive DNS records were produced with Zeek 9.0.1 (official Docker image) and TShark 4.2.2. The well-known passivedns tool could not be built from source in this environment, so it was **not run**; its output format is described only. Encrypted DNS was checked by enabling Unbound's DoT (853) and DoH (443) on `127.0.0.20`, with curl 8.5.0 and dig 9.18.39. Addresses are documentation addresses and domains are example domains.
 
 ## 1. A DNS architecture that helps investigations { #architecture }
 
 As lesson 2.6 showed, DNS analysis gives you a pulse on nearly every protocol in use and exposes many kinds of malicious activity, which makes it a great foundation for threat hunting and real-time alerting.
 
-The architecture has to support that. The book's advice is not to outsource this critical function wholesale (for instance to the public resolver `8.8.8.8`).
+The architecture has to support that. It's best not to outsource this critical function wholesale (for instance to the public resolver `8.8.8.8`).
 
 1. **Run a small number of internal resolvers.** How many depends on the client population and geography.
 2. **Let only those resolvers reach outside DNS through the perimeter firewall.** They ask outside on everyone's behalf.
 3. **Make all clients use the internal resolvers**, configured through DHCP.
 4. **Block clients from reaching outside DNS directly** at the firewall.
 
-And **keeping DNS records** is a major help to investigations. There are roughly three ways, which the book ranks like this:
+And **keeping DNS records** is a major help to investigations. There are roughly three ways, and by usefulness they rank like this:
 
 | Method | Rating | Why |
 | --- | --- | --- |
@@ -163,7 +163,7 @@ Mitigation is more complex but still manageable in a proper DNS environment. A D
 
 ### 3.3 Finding it with Wireshark filters, and false positives { #flux-filters }
 
-Fast flux is fairly obvious to humans, but hard for machines to catch in advance with rules. The book offers two display filters. They're meant **to aid detection, not to block**, because they inevitably produce many false positives.
+Fast flux is fairly obvious to humans, but hard for machines to catch in advance with rules. Two display filters are commonly used. They're meant **to aid detection, not to block**, because they inevitably produce many false positives.
 
 - `dns.resp.ttl < 300`: responses with a TTL under five minutes. Fast flux needs minimal caching, so TTLs are short. But they're common in legitimate records too.
 - `dns.count.answers > 12`: responses with more than 12 answers. Fast flux uses many relays and may return many answers, but high-availability and geographic load balancing make large legitimate answers more common, and fast flux works fine with just a few answers.
@@ -185,7 +185,7 @@ $ tshark -r pdns.pcap -Y 'ip.src==127.0.0.10 && dns.count.answers > 12' -T field
 
 `ip.src==127.0.0.10` restricts this to responses the resolver sent. Counting responses from outside authoritative servers too would count the same answer twice.
 
-Interpretation: the TTL filter caught the two attacker names along with **two normal names** (`cdn`, `www`), and the answer-count filter caught `c2` along with a **legitimate large answer** (`pool`). Neither filter decides anything alone. Only `c2` met both, and above all, the decisive point is that **all of `c2`'s addresses changed every time it was asked**. You can only see that from **records over time** (passive DNS), not from one filter. The book reaches the same conclusion: the most effective approach is to use the environment's **normal DNS activity as a baseline** and investigate departures from it.
+Interpretation: the TTL filter caught the two attacker names along with **two normal names** (`cdn`, `www`), and the answer-count filter caught `c2` along with a **legitimate large answer** (`pool`). Neither filter decides anything alone. Only `c2` met both, and above all, the decisive point is that **all of `c2`'s addresses changed every time it was asked**. You can only see that from **records over time** (passive DNS), not from one filter. The most effective approach is to use the environment's **normal DNS activity as a baseline** and investigate departures from it.
 
 !!! tip "Using records to find names whose addresses keep changing"
     When answers are gathered on one line, as in Zeek's `dns.log`, counting **distinct answer addresses per name** is a stronger signal than TTL. In this lab's Zeek 9.0.1 `dns.log` (tab-separated), column 10 was `query` and column 22 was `answers`.
@@ -259,7 +259,7 @@ I computed the most common heuristics myself: **character entropy** (how evenly 
 Average over 20 DGA names: entropy 3.21, vowel ratio 0.20
 ```
 
-Interpretation: the averages differ, but **individual names overlap**. The legitimate `weatherforecast` (3.19) has higher entropy than the DGA name `aghaceejpr` (2.92), and `aghaceejpr` has the same vowel ratio as normal names. Short names have a lower maximum possible entropy (log₂10 ≈ 3.32 for 10 letters), so they're even harder to separate. That's why the book says catching DGAs in advance by machine is "all but impossible without a wide net prone to false positives". If a DGA only generates names under one domain (like the old `co.cc` case), you can block that domain, but if it produces sufficiently random, nondescript names, you have to accept that you **can't prevent** the malware from phoning home. Use heuristics **to aid detection**, together with NXDOMAIN surges, never-seen-before names and the connections that follow.
+Interpretation: the averages differ, but **individual names overlap**. The legitimate `weatherforecast` (3.19) has higher entropy than the DGA name `aghaceejpr` (2.92), and `aghaceejpr` has the same vowel ratio as normal names. Short names have a lower maximum possible entropy (log₂10 ≈ 3.32 for 10 letters), so they're even harder to separate. That's why, realistically, catching DGAs in advance by machine is all but impossible without a wide net prone to false positives. If a DGA only generates names under one domain (like the old `co.cc` case), you can block that domain, but if it produces sufficiently random, nondescript names, you have to accept that you **can't prevent** the malware from phoning home. Use heuristics **to aid detection**, together with NXDOMAIN surges, never-seen-before names and the connections that follow.
 
 ### 4.3 [Changed] The classic false positive: browsers' interception-detection queries { #chrome-probes }
 
@@ -276,7 +276,7 @@ For practice I had another PC (`127.0.0.104`) ask for three similar-looking name
 
     The policy is `IntranetRedirectBehavior` (Chrome 88 and later). **What this means for investigations:** in ordinary user traffic since around 2022 you'll see these random queries less often, but they still appear with ① old browsers, ② environments that enable the check by enterprise policy, and ③ other software that uses a similar technique. Knowing the shape — "three random single-word names at once, around browser start-up" — helps tell them apart from DGAs.
 
-Chrome isn't the only software doing this. The book's example is the Viscosity OpenVPN client, whose check queries always end in the (invalid) top-level domain `.viscosity` and contain the **tunnel interface name** in use (such as `utun10`). It's a false positive, but also a clue about that PC's configuration.
+Chrome isn't the only software doing this. The Viscosity OpenVPN client is a good example: its check queries always end in the (invalid) top-level domain `.viscosity` and contain the **tunnel interface name** in use (such as `utun10`). It's a false positive, but also a clue about that PC's configuration.
 
 ## 5. Other uses of passive DNS { #more-uses }
 
@@ -358,7 +358,7 @@ Countering the spread of encrypted DNS is possible but comes with notable comple
 - **DoT**: it uses its own port (853) rather than 53, so **firewalls** can control it effectively. Nothing stops an adversary from running DoT on another common port, but the opportunities for control are much greater.
 - **DoH**: in the end it's just HTTPS with a particular payload, so lesson 2.4's **HTTPS profiling** approaches apply directly (which name, how often, how small the requests are).
 
-!!! info "[Supplement] What has changed since the book (as of 2026-11-05)"
+!!! info "[Supplement] Recent changes (as of 2026-11-05)"
     - **New transports**: DNS over QUIC (DoQ, RFC 9250, 2022; UDP 853) is now a standard, and DoH can also run over HTTP/3, so, as seen in lesson 2.3, DNS can travel inside QUIC on **UDP 443**.
     - **OS-level support**: Windows 11, macOS, iOS, Android and others support encrypted DNS at the OS level. In that case it still shows up in records that watch the OS DNS client, such as Sysmon event 22, but not in network records on port 53.
     - **Ways for the network to say "use our resolver"**: Firefox won't turn on automatic DoH if the network's DNS gives a negative answer (NXDOMAIN and so on) for the **canary domain** `use-application-dns.net` (Mozilla support article). That signal doesn't override a user's own choice or enterprise policy, so on managed PCs, **enterprise policy** is the reliable control. DDR (RFC 9462, 2023) lets a client ask its current resolver "what's your encrypted address?" and move to that same resolver's DoT or DoH. Then **the internal resolver's records remain**, and only the wire is encrypted. For investigators, section 1's advice — collect the resolver's records, not just packets — matters even more.

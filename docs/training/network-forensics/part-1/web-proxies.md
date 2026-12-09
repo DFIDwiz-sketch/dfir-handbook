@@ -151,7 +151,7 @@ A small example. Here are some lines from the proxy log on one day (illustrative
 
 The facts these four lines show directly: three PCs (`.7.11`, `.6.14`, `.7.15`) connected to the same domain, only `.7.11` also fetched a ZIP file, and `.7.15`'s request ended with `403` (forbidden), probably because a block policy went in between. The hypothesis you can form is "the same phishing email went to several people". To conclude, check the mail server records (who received an email with that link) and each PC's execution records. And it's worth checking whether the ZIP `.7.11` downloaded is still in the cache.
 
-**[Supplement] Conditions worth checking first in proxy logs.** There are public cheat sheets listing suspicious conditions in proxy logs. The source material recommends a web proxy event analysis cheat sheet by security researcher Florian Roth; I couldn't confirm where that document is currently published. Here are representative conditions, listed in my own words. None of them is evidence of malice on its own; they're criteria for picking "candidates to look at first".
+**[Supplement] Conditions worth checking first in proxy logs.** There are public cheat sheets listing suspicious conditions in proxy logs. The web proxy event analysis cheat sheet by security researcher Florian Roth is well known; I couldn't confirm where that document is currently published. Here are representative conditions, listed in my own words. None of them is evidence of malice on its own; they're criteria for picking "candidates to look at first".
 
 - URLs that request an **IP address directly** instead of a domain
 - **Executables, scripts or archives** downloaded from never-before-seen domains
@@ -198,7 +198,7 @@ The most important result for the investigator: with interception on, the proxy 
 
 ### 5.3 [Supplement] What has changed in today's TLS landscape { #tls-today }
 
-Since the source material was written, TLS has seen several changes that affect investigators. Part 5 goes into detail; here are just the proxy-related ones.
+In recent years TLS has seen several changes that affect investigators. Part 5 goes into detail; here are just the proxy-related ones.
 
 - **In TLS 1.3 the server certificate travels encrypted.** You used to see the server certificate just by looking at packets, but with TLS 1.3 a device watching in the middle (a packet sensor) can't see it. Only a device that is one end of the connection, like a proxy, can. That makes proxy records more valuable.
 - **ECH (Encrypted Client Hello) hides even the server name (SNI).** A device watching in the middle can't even see which site was visited. With an explicit proxy, however, the browser writes the destination directly in `CONNECT host:443`, so the proxy log still records the hostname.
@@ -218,7 +218,7 @@ There are many proxies, both open source (FOSS) and commercial. These names come
 | Forcepoint Web Security (formerly Websense) | Commercial | Used in large environments |
 | Zscaler | Commercial, **cloud** service | The proxy moved to the cloud. Logs live in the vendor's cloud |
 
-**[Changed]** The source material called Broadcom's product "Symantec WebFilter (formerly Blue Coat)". As of 2026-11-05, Broadcom's support documentation covers this proxy family as "Edge SWG (ProxySG)" ([Broadcom knowledge article 240610: Edge SWG (ProxySG) access log fields](https://knowledge.broadcom.com/external/article/240610/edge-swg-proxysg-access-log-fields.html)). WebFilter is closer to the name of the URL categorisation database the proxy uses. Product names change often through acquisitions, so in reports it's better to confirm from the config and log headers "what device and version it actually was, whatever it's called".
+**[Changed]** For a while this Broadcom product was called "Symantec WebFilter (formerly Blue Coat)". As of 2026-11-05, Broadcom's support documentation covers this proxy family as "Edge SWG (ProxySG)" ([Broadcom knowledge article 240610: Edge SWG (ProxySG) access log fields](https://knowledge.broadcom.com/external/article/240610/edge-swg-proxysg-access-log-fields.html)). WebFilter is closer to the name of the URL categorisation database the proxy uses. Product names change often through acquisitions, so in reports it's better to confirm from the config and log headers "what device and version it actually was, whatever it's called".
 
 **[Supplement] How cloud proxies differ for investigation.** Cloud proxies like Zscaler have the advantage of collecting home workers' traffic too. But the logs and config live in **the vendor's cloud**, so you can't get evidence by copying a server's disk. You have to get it via the admin console, an API or log forwarding (SIEM integration), and retention is set by contract. When writing an incident response plan, check in advance "who can get the logs, how fast, and in what format".
 
@@ -308,11 +308,11 @@ For the investigator, ② is the key. Records for `.bank.example` and `.health.e
 
 **Logs and cache.** `access_log daemon:/var/log/squid/access.log squid` means write the access log to `/var/log/squid/access.log` in Squid's native format (`squid`). The `daemon:` prefix has a separate helper process write the file. If the format name isn't `squid` but a self-defined name, there will be a `logformat` line somewhere in the same config; find it to confirm the field order (lesson 1.3). `strip_query_terms off` means log the query string after `?` in URLs too. Squid's default is `on`, which **strips query strings** before logging. That default protects privacy, so switching it `off` needs agreement from the people with authority. `cache_dir ufs /var/spool/squid 51200 16 256` means keep a `ufs`-type disk cache in `/var/spool/squid` of up to 51,200 MB (50 GB), split into 16 first-level folders each with 256 second-level folders. That's why cache files appear two numbered folder levels down, like `/var/spool/squid/00/05/000005F4` (lesson 1.5).
 
-### 8.2 [Changed] The source material's config vs today's syntax { #syntax-changes }
+### 8.2 [Changed] Old config examples vs today's syntax { #syntax-changes }
 
-The source material's example config uses Squid syntax from a few years ago, so it differs from the current version in places (as of 2026-11-05 the latest stable release is Squid 7.6, and Squid 6 is out of support). Checked against the Squid 7 branch's original config documentation (`src/cf.data.pre`) and config parsing code.
+The example configs you commonly see use Squid syntax from a few years ago, so it differs from the current version in places (as of 2026-11-05 the latest stable release is Squid 7.6, and Squid 6 is out of support). Checked against the Squid 7 branch's original config documentation (`src/cf.data.pre`) and config parsing code.
 
-| Line in the source material | Current status | What the investigator should know |
+| Old config line | Current status | What the investigator should know |
 | --- | --- | --- |
 | `http_port ... cert=... key=...` | Documented names are `tls-cert=` and `tls-key=`. The parser still accepts `cert=` and `key=` | Older servers may still use the old names, so recognise both |
 | `ssl_bump server-first all` | `server-first` and `client-first` remain only as "backward compatibility actions". Today you combine `peek`, `stare`, `splice` and `bump` per step | The old mode can't decide based on TLS greeting information, making fine-grained exception lists hard |

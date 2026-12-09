@@ -56,7 +56,7 @@ Traditionally HTTP uses TCP port 80 and HTTPS TCP port 443. But as lessons 1.9 a
 | HTTP/2 | 2015 | binary framing, multiplexing, header compression | **RFC 9113**, 2022 (replaces RFC 7540) |
 | HTTP/3 | **2022** | runs over QUIC (UDP), TLS mandatory | **RFC 9114**, 2022 |
 
-The source material cites RFC 2616 as the reference for HTTP/1.1; it was replaced by RFC 7230–7235 in 2014 and again by **RFC 9110–9112** in 2022. The source material also dates HTTP/3 to "2016" and describes it as "still in development", but HTTP/3 became a standard as **RFC 9114** in June 2022, and QUIC beneath it is RFC 9000 (2021). As lesson 1.2 showed, HTTP/3 (QUIC) uses UDP 443 and can therefore bypass proxies, which matters for investigations. HTTP/2 and HTTP/3 get their own treatment in lesson 2.3. This lesson and the next are based on **HTTP/1.1**. Methods, status codes and the **meaning** of headers stay the same across versions, so what you learn here carries over.
+RFC 2616 is still often cited as the reference for HTTP/1.1, but it was replaced by RFC 7230–7235 in 2014 and again by **RFC 9110–9112** in 2022. Some older material also describes HTTP/3 as "still in development", but HTTP/3 became a standard as **RFC 9114** in June 2022, and QUIC beneath it is RFC 9000 (2021). As lesson 1.2 showed, HTTP/3 (QUIC) uses UDP 443 and can therefore bypass proxies, which matters for investigations. HTTP/2 and HTTP/3 get their own treatment in lesson 2.3. This lesson and the next are based on **HTTP/1.1**. Methods, status codes and the **meaning** of headers stay the same across versions, so what you learn here carries over.
 
 ## 3. The four parts of a request { #request-anatomy }
 
@@ -114,17 +114,17 @@ flowchart TD
 Protocols that extend HTTP, such as WebDAV, use their own methods: `PROPFIND`, `PROPPATCH`, `MKCOL`, `COPY`, `MOVE`, `LOCK`, `UNLOCK`. WebDAV, used like file sharing, can become an exfiltration channel, so when unfamiliar methods appear, first work out what protocol it is.
 
 !!! warning "[Correction] The methods a server must support are GET and HEAD"
-    The source material says "the only methods a server is required to support are GET and POST". The current standard, RFC 9110 section 9.1, states that "all general-purpose servers MUST support the methods **GET and HEAD**; all other methods are OPTIONAL" (RFC 7231 before it said the same). Many static web servers don't accept POST at all. This difference rarely matters in investigations, but a server responding oddly to `HEAD` can itself be a clue.
+    It's often said that "the only methods a server is required to support are GET and POST". The current standard, RFC 9110 section 9.1, states that "all general-purpose servers MUST support the methods **GET and HEAD**; all other methods are OPTIONAL" (RFC 7231 before it said the same). Many static web servers don't accept POST at all. This difference rarely matters in investigations, but a server responding oddly to `HEAD` can itself be a clue.
 
 ### 4.2 [Correction] "Safe" and "idempotent" are different { #safe-idempotent }
 
-The source material describes GET as "idempotent", meaning the same request at a later time yields the same result without changing content on the server. The standard splits this into two concepts.
+GET is often described as "idempotent", meaning the same request at a later time yields the same result without changing content on the server. The standard splits this into two concepts.
 
 - **Safe:** the request **does not intend to change** server state. `GET`, `HEAD`, `OPTIONS`, `TRACE`.
 - **Idempotent:** sending the same request **several times has the same effect as sending it once**. All safe methods plus `PUT` and `DELETE`, since `PUT`ting the same file twice or `DELETE`ing the same resource twice leaves the same result.
 - `POST` is neither. `POST`ing the same order twice can create two orders.
 
-**What this means for investigations:** these are **promises** only. As the source material notes, web apps that change state via GET, like `GET /delete.php?id=17`, are common, and attackers deliberately send commands by GET (most of the attack traces in web server logs in lesson 2.5 are GETs). So don't conclude "it was a GET, so nothing changed". The method is a **starting point** for guessing intent; confirm the actual effect from the response and server-side records.
+**What this means for investigations:** these are **promises** only. In practice, though, web apps that change state via GET, like `GET /delete.php?id=17`, are common, and attackers deliberately send commands by GET (most of the attack traces in web server logs in lesson 2.5 are GETs). So don't conclude "it was a GET, so nothing changed". The method is a **starting point** for guessing intent; confirm the actual effect from the response and server-side records.
 
 ## 5. The request target (URI) and query strings { #uri }
 
@@ -169,13 +169,13 @@ Accept: */*
 The request Chromium sent to the same server (section 3) had fourteen headers. The **number, order and combination of headers** are more tedious to fake than the User-Agent string, so they're a supporting clue for judging whether a request came from a person's browser or an automated tool (lesson 2.4). Also, the headless Chromium in this lab put the word `HeadlessChrome` right into its User-Agent **(actual output)**: a trace that gives an automation tool away if it doesn't change it.
 
 !!! info "[Changed] The User-Agent has shrunk, and Client Hints have appeared"
-    In the source material's era, the User-Agent carried detailed OS versions and full browser versions. Since 2022 (Chrome 101), Chromium-based browsers have phased in **User-Agent reduction**, freezing the minor version numbers at `0.0.0` and sending a fixed OS version. More detail moved to **Client Hints** (`Sec-CH-UA-*` headers), sent only when the server asks; by default just three go out: `sec-ch-ua`, `sec-ch-ua-mobile` and `sec-ch-ua-platform`, as in the request above. So reading "the User-Agent says Windows 10, so it's Windows 10" can now be wrong (Windows 11 can send the same value). Note that this lab's headless Chromium sent its full version (`153.0.8010.12`). It may behave differently from ordinary desktop browsers, so in real cases test **that version of that browser** yourself before interpreting.
+    In the past, the User-Agent carried detailed OS versions and full browser versions. Since 2022 (Chrome 101), Chromium-based browsers have phased in **User-Agent reduction**, freezing the minor version numbers at `0.0.0` and sending a fixed OS version. More detail moved to **Client Hints** (`Sec-CH-UA-*` headers), sent only when the server asks; by default just three go out: `sec-ch-ua`, `sec-ch-ua-mobile` and `sec-ch-ua-platform`, as in the request above. So reading "the User-Agent says Windows 10, so it's Windows 10" can now be wrong (Windows 11 can send the same value). Note that this lab's headless Chromium sent its full version (`153.0.8010.12`). It may behave differently from ordinary desktop browsers, so in real cases test **that version of that browser** yourself before interpreting.
 
 ### 6.3 `Accept`, `Accept-Language`, `Accept-Encoding` { #accept }
 
 These announce **what responses the client wants**: `Accept` for content types (MIME types), `Accept-Language` for languages, `Accept-Encoding` for compression. A trailing `q=0.9` is a preference weight (0–1).
 
-In investigations, these too are **profile** material. For example, `Accept-Language: ko-KR,ko;q=0.9,en-US;q=0.8` suggests a user environment that prefers Korean. This lab's headless Chromium sent no `Accept-Language` at all, and its `Accept-Encoding` included `zstd`, which didn't exist in the source material's era **(actual output)**. If requests with a different combination suddenly appear from the same PC, that can signal a different program has started using HTTP.
+In investigations, these too are **profile** material. For example, `Accept-Language: ko-KR,ko;q=0.9,en-US;q=0.8` suggests a user environment that prefers Korean. This lab's headless Chromium sent no `Accept-Language` at all, and its `Accept-Encoding` included `zstd`, which didn't exist back then **(actual output)**. If requests with a different combination suddenly appear from the same PC, that can signal a different program has started using HTTP.
 
 ### 6.4 `Cookie`: memory attached to a stateless protocol { #cookie }
 
@@ -218,7 +218,7 @@ The problem is that **the client can put it in from the start**. In this lab, se
 X-Forwarded-For: 10.10.4.3
 ```
 
-`10.10.4.3` is the internal proxy address from lesson 1.1. If a web app trusts this header, as in "allow the admin screen for requests from the internal proxy", an attacker can get past that control with one header line, exactly as the source material warns.
+`10.10.4.3` is the internal proxy address from lesson 1.1. If a web app trusts this header, as in "allow the admin screen for requests from the internal proxy", an attacker can get past that control with one header line, which is exactly what investigators should watch for.
 
 **Investigative principle:** when you see `X-Forwarded-For` in logs, ask **who added it**. A value added by your own proxy or load balancer (the rightmost value, nearest your equipment) is trustworthy, but values already present to its left may have been written by the client. And whether that equipment **strips and rewrites** client-supplied values or **appends** to them depends on configuration, so check.
 
@@ -229,7 +229,7 @@ X-Forwarded-For: 10.10.4.3
 
 `Referer` (a spelling mistake in the original standard that stuck; the English word is referrer) is the address of **the previous page that led to this request**: the page holding the clicked link, or the page that loaded an image or script. Chaining requests by `Referer` lets you reconstruct **the path a user took between pages**. Of course, it's optional too and may be missing or faked.
 
-The source material explains that "it shouldn't be sent when going from HTTPS to HTTP, but in practice a truncated value may go". Today's browsers additionally follow a **Referrer-Policy**, whose default when nothing is specified is `strict-origin-when-cross-origin` (in Chrome from 2020 and Firefox from around 2021, lesson 1.3). I tested three cases directly.
+Also note that it shouldn't be sent when going from HTTPS to HTTP, but in practice a truncated value may still go. Today's browsers additionally follow a **Referrer-Policy**, whose default when nothing is specified is `strict-origin-when-cross-origin` (in Chrome from 2020 and Firefox from around 2021, lesson 1.3). I tested three cases directly.
 
 **(Actual output)**
 
@@ -242,7 +242,7 @@ The source material explains that "it shouldn't be sent when going from HTTPS to
 An "origin" is the combination of **scheme, host name and port**. `127.0.0.1` and `localhost` are the same computer but different names, so they were treated as different origins. In short, under today's default policy:
 
 - **Within the same site**, the previous page's full address (including the query) is sent.
-- **When going to another site**, only the origin is sent. If the visitor came from a search engine, as in the source material's example, you'll see only `Referer: https://search-engine/`, and **not what the search terms were**.
+- **When going to another site**, only the origin is sent. For example, if the visitor came from a search engine, you'll see only `Referer: https://search-engine/`, and **not what the search terms were**.
 - **When going down from HTTPS to HTTP**, nothing is sent at all, matching the requirement in RFC 9110 section 10.1.3.
 
 So don't conclude "they typed the address directly" just because `Referer` is missing. It may have been a link on an HTTPS page, or the page may have set its policy to `no-referrer`.
@@ -250,7 +250,7 @@ So don't conclude "they typed the address directly" just because `Referer` is mi
 !!! info "[Supplement] `Sec-Fetch-*`: browsers telling you the circumstances of a request"
     Today's browsers use `Sec-Fetch-Site`, `Sec-Fetch-Mode`, `Sec-Fetch-User` and `Sec-Fetch-Dest` to say in what situation a request arose (W3C Fetch Metadata). In this lab, `Sec-Fetch-Site` was `none` when an address was opened directly, `same-origin` for a same-origin link and `cross-site` for a cross-origin link, and navigations made by **clicking** a link carried `Sec-Fetch-User: ?1` **(actual output)**. They also distinguish a page body (`Sec-Fetch-Dest: document`) from images and scripts. With `Referer` reduced, these headers are a good supporting clue for "was this navigation clicked by a person, or a resource the page loaded by itself?" But they're added by browsers, so non-browser tools may omit or fake them.
 
-!!! info "[Supplement] The `DNT: 1` in the source material's example"
+!!! info "[Supplement] The `DNT: 1` in older examples"
     The `DNT` ("do not track") header effectively died out because sites didn't honour it, and MDN marks it deprecated. If you see it in old logs, don't read much into it.
 
 ## 7. How to use this in real investigations { #in-practice }

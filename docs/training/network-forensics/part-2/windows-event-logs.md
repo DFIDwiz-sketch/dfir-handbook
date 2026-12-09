@@ -56,7 +56,7 @@ With Vista and Server 2008, Microsoft completely overhauled event logging (**Win
 - **Remote forwarding** is built in (section 3).
 
 !!! info "[Supplement] Legacy event ID + 4096 = new event ID (for the Security log)"
-    As in the book's example, account creation was **624** in the legacy format and is **4720** after Vista: 624 + 4096 = 4720. Many Security audit IDs follow this relationship: successful logon 528 → **4624**, failed logon 529 → **4625** (529 + 4096). But several legacy IDs were merged into one new ID (legacy 540, network logon, also became 4624, distinguished by the logon type field), and some IDs are new, so treat it as a guide when reading old reports, not a one-to-one mapping table.
+    For example, account creation was **624** in the legacy format and is **4720** after Vista: 624 + 4096 = 4720. Many Security audit IDs follow this relationship: successful logon 528 → **4624**, failed logon 529 → **4625** (529 + 4096). But several legacy IDs were merged into one new ID (legacy 540, network logon, also became 4624, distinguished by the logon type field), and some IDs are new, so treat it as a guide when reading old reports, not a one-to-one mapping table.
 
 ### 2.1 Opening one: the public sample Security.evtx { #sample }
 
@@ -175,7 +175,7 @@ As an analogy, WEF is **head office's regular reporting scheme**. Head office (t
 
 ### 3.2 [Caution] Delivery isn't immediate { #wef-latency }
 
-The book explains that by default a source sends events in batches **of five, or after 15 minutes**; "fast" shortens this to 30 seconds and it can be stretched to six hours, and there's **no way to send instantly**.
+It's commonly explained that by default a source sends events in batches **of five, or after 15 minutes**; "fast" shortens this to 30 seconds and it can be stretched to six hours, and there's **no way to send instantly**.
 
 !!! info "[Supplement] Subscription delivery optimisation settings (checked via search results, 2026-11-05)"
     | Setting | Delivery mode | Batch timeout |
@@ -233,7 +233,7 @@ Sooner or later you need to send **Windows events to a non-Windows system**. Spl
 | Eventlog-to-Syslog | Event log to syslog |
 | Winlogbeat | One of Elastic's "beat" shippers, used with the Elastic Stack (lesson 2.13) |
 
-!!! info "[Supplement] Options that became common after the book (as of 2026-11-05)"
+!!! info "[Supplement] Options that have recently become common (as of 2026-11-05)"
     Alongside Winlogbeat, Elastic also collects Windows events with **Elastic Agent** (Windows and System integrations). Users have reported that the two write to different indices/data streams, which can break detection rules, so check before switching. NXLog, the Splunk Universal Forwarder and each SIEM vendor's agent are also common. Whichever tool you use, **what it converts and in what shape** affects investigation results, as the next experiment shows.
 
 ### 5.1 A bridge I built, and two pitfalls { #bridge-lab }

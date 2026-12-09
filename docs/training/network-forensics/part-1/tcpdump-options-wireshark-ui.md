@@ -99,7 +99,7 @@ A ring buffer with `-C` and `-W` **keeps the disk from overflowing, but old data
 
 ### 2.4 Four common commands { #examples }
 
-The source material's examples, adapted to this series' hypothetical organisation and read piece by piece.
+Here are examples tailored to this series' hypothetical organisation, read piece by piece.
 
 **① A quick look on screen**
 
@@ -123,7 +123,7 @@ Reads `input.pcap` and writes only packets involving `10.10.6.14` to `output.pca
 sudo TZ=UTC tcpdump -n -i ens33 -w 'dns-%F_%H%M%S.pcap' -G 86400 -W 14 'port 53'
 ```
 
-A new file every 86,400 seconds (24 hours × 60 minutes × 60 seconds), exiting after 14 files. The source material writes the filter as `'(tcp or udp) and port 53'`, but as lesson 1.7 showed, `port` already catches both TCP and UDP, so it's effectively the same as `'port 53'` (the original form is better if you need to exclude other transports such as SCTP precisely). `TZ=UTC` in front makes the file names UTC too (section 2.1 ②). But as in section 2.1 ③, files only change when packets arrive, so don't assume each file breaks exactly at midnight.
+A new file every 86,400 seconds (24 hours × 60 minutes × 60 seconds), exiting after 14 files. Examples like this often write the filter as `'(tcp or udp) and port 53'`, but as lesson 1.7 showed, `port` already catches both TCP and UDP, so it's effectively the same as `'port 53'` (the original form is better if you need to exclude other transports such as SCTP precisely). `TZ=UTC` in front makes the file names UTC too (section 2.1 ②). But as in section 2.1 ③, files only change when packets arrive, so don't assume each file breaks exactly at midnight.
 
 **④ A suspicious host, 100 MB at a time, indefinitely**
 
@@ -233,7 +233,7 @@ The third row is the key. In this version's (4.2.2) default preferences, the ext
 
 ### 4.2 Why external resolution is dangerous { #why-external-is-bad }
 
-The source material gives three reasons.
+There are three reasons.
 
 1. **OPSEC.** Attackers who run their own DNS servers often watch queries for their IPs and domains. A query from an unfamiliar source can tell them "someone has found my infrastructure". It sounds paranoid, but it has happened in the wild, and attackers react fast. And if the query goes out through the organisation's DNS server, **the investigator's queries get mixed into** the DNS logs from lesson 1.3, causing confusion later.
 2. **Time differs.** DNS records change often. The answer you get now may differ from the answer when the evidence was collected weeks ago. If the attacker changed the domain's address, you'll see the wrong name on screen.
@@ -243,7 +243,7 @@ So the rule is to **almost never turn this setting on**. Instead, the **use capt
 
 MAC and transport name resolution are a matter of personal preference and create no outbound traffic, so there's no OPSEC worry. But transport names are a convenience feature attached **from the port number alone**, so `http(80)` doesn't mean the connection really is HTTP. Don't miss cases where an attacker uses a different protocol on port 80.
 
-**[Changed] Where the vendor and service tables live.** The source material says these tables are in the files `/usr/share/wireshark/manuf` and `services`. **Since Wireshark 4.2.0**, these files (`manuf`, `services`, `enterprises`) were compiled into the program for faster start-up and are no longer shipped as separate files. You can dump the built-in content with commands like `tshark -G manuf`, and a `manuf` file in the personal configuration folder is read as well (checked 2026-11-05 in the Wireshark 4.2.0 release notes). Indeed, this environment's 4.2.2 had no `/usr/share/wireshark/manuf`, and `00:50:56 VMware` could be found in `tshark -G manuf` (actual output). The latest documentation also adds an `s` option that names addresses from the server name (SNI) in TLS handshakes; this too uses only information in the file.
+**[Changed] Where the vendor and service tables live.** Older material says these tables are in the files `/usr/share/wireshark/manuf` and `services`. **Since Wireshark 4.2.0**, these files (`manuf`, `services`, `enterprises`) were compiled into the program for faster start-up and are no longer shipped as separate files. You can dump the built-in content with commands like `tshark -G manuf`, and a `manuf` file in the personal configuration folder is read as well (checked 2026-11-05 in the Wireshark 4.2.0 release notes). Indeed, this environment's 4.2.2 had no `/usr/share/wireshark/manuf`, and `00:50:56 VMware` could be found in `tshark -G manuf` (actual output). The latest documentation also adds an `s` option that names addresses from the server name (SNI) in TLS handshakes; this too uses only information in the file.
 
 ## 5. Adding columns and displaying time { #columns-and-time }
 
@@ -340,7 +340,7 @@ sudo tcpdump -n -i ens33 -G 3600 -w capture.pcap 'host 10.10.6.14'
 ??? success "Answer and explanation"
     "Date and Time of Day" converts to **the analysis PC's local time zone** (tshark's `-t ad`). In this lesson's test, changing the time zone made the same packet appear on a different date. The value in the pcap is the same UTC time, but Sydney and London have different time zones, so the displayed times differ. Switching both to **UTC date and time** ("UTC Date and Time of Day", tshark's `-t ud`) gives the same value. Putting this setting in a shared team investigation profile prevents this confusion.
 
-**Question 7. (Changes)** You wanted to edit `/usr/share/wireshark/manuf`, as the source material describes, to name your organisation's device MAC prefixes, but a PC with Wireshark 4.6 installed has no such file. What should you do?
+**Question 7. (Changes)** You wanted to edit `/usr/share/wireshark/manuf`, as older guides describe, to name your organisation's device MAC prefixes, but a PC with Wireshark 4.6 installed has no such file. What should you do?
 
 ??? success "Answer and explanation"
     Since Wireshark 4.2.0, the `manuf`, `services` and `enterprises` tables are built into the program and not installed as separate files. You can view the built-in content with `tshark -G manuf`. Per the release notes, a `manuf` file is also read from the **personal configuration folder** (per profile), so put a `manuf` file with entries for your devices there. This kind of naming uses only files on the analysis PC, so there's no OPSEC issue. But remember that a MAC prefix's vendor name is only a clue for guessing the device, and MAC addresses can be changed.

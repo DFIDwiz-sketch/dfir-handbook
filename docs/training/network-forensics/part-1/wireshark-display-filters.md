@@ -13,7 +13,7 @@ tags:
     - Comparisons, sets, substrings, regular expressions and functions, and **operator precedence that's the opposite of BPF's**
     - Finding field names, and "Apply as Filter" vs "Prepare as Filter"
     - The syntax checker's green, red and yellow, and what it doesn't tell you
-    - **Multi-value fields and `!=`**: the difference between the source material's explanation and today's behaviour (since 3.6)
+    - **Multi-value fields and `!=`**: the difference between the older explanation and today's behaviour (since 3.6)
     - Following TCP streams, "Decode As", and capturing directly in Wireshark
 
 !!! note "Lab environment and notation"
@@ -89,7 +89,7 @@ The first line reads as `404 or (301 and source is that PC)`, so the server's 40
 
 ### 3.2 [Changed] Sets use commas { #sets }
 
-To check whether a value is one of several, use a set instead of a long chain of `or`s. The source material separates elements with **spaces**, as in `http.response.code in { 200 301 302 404 }`, but since Wireshark 3.6 set elements must be separated by **commas**, and space separation became syntax "to be removed in a future version". Testing in 4.2.2, it really was an error (actual output):
+To check whether a value is one of several, use a set instead of a long chain of `or`s. Older examples separate elements with **spaces**, as in `http.response.code in { 200 301 302 404 }`, but since Wireshark 3.6 set elements must be separated by **commas**, and space separation became syntax "to be removed in a future version". Testing in 4.2.2, it really was an error (actual output):
 
 | Filter | Result |
 | --- | --- |
@@ -105,16 +105,16 @@ The practice HTTP request's cookie is `Cookie: theme=dark; UserName=jdoe` (capit
 | Filter | Matched | Interpretation |
 | --- | --- | --- |
 | `http.cookie contains "username"` | 0 | `contains` is **case-sensitive** |
-| `http.cookie matches "(?i)username"` | 1 | The source material's method. `(?i)` means "ignore case" |
+| `http.cookie matches "(?i)username"` | 1 | The long-standing method. `(?i)` means "ignore case" |
 | `http.cookie matches "username"` | 1 | Today's `matches` **ignores case by default** |
 | `http.cookie matches "(?-i)username"` | 0 | `(?-i)` makes it case-sensitive |
 | `lower(http.cookie) contains "username"` | 1 | Lowercase the field, then compare |
 
-The source material says to add `(?i)` to make `matches` ignore case, but the current Wireshark documentation describes `matches` as a PCRE2 regular expression that is **case-insensitive by default**, and 4.2.2 behaved that way. `(?i)` is harmless but unnecessary; it's when you want case **sensitivity** that you add `(?-i)`. `contains`, on the other hand, is still case-sensitive, so when you don't know the case, wrap the field in `lower()` or use `matches`. Besides `lower()`, the current documentation lists more functions such as `upper()`, `len()` and `count()`.
+You'll often be told to add `(?i)` to make `matches` ignore case, but the current Wireshark documentation describes `matches` as a PCRE2 regular expression that is **case-insensitive by default**, and 4.2.2 behaved that way. `(?i)` is harmless but unnecessary; it's when you want case **sensitivity** that you add `(?-i)`. `contains`, on the other hand, is still case-sensitive, so when you don't know the case, wrap the field in `lower()` or use `matches`. Besides `lower()`, the current documentation lists more functions such as `upper()`, `len()` and `count()`.
 
 ### 3.4 It only matches if the dissector knows it { #dissector-dependence }
 
-Let's test one of the source material's examples: "HTTP on ports other than 80 and 8080 containing `stolen`". Packet 8 in the practice file POSTs `stolen=orchid-007` to port 4444 (actual output):
+Let's test a commonly cited example: "HTTP on ports other than 80 and 8080 containing `stolen`". Packet 8 in the practice file POSTs `stolen=orchid-007` to port 4444 (actual output):
 
 | Filter | Matched |
 | --- | --- |
@@ -167,7 +167,7 @@ Putting typical red cases into tshark gives the same reasons as error messages (
 | `host 203.0.113.80` | `"203.0.113.80" was unexpected in this context.` | BPF syntax used |
 | `http.response.code in {200 301 302 404}` | `"301" was unexpected in this context.` | No commas in the set (section 3.2) |
 
-The source material's typical yellow example is `!=`. In older versions, using `!=` raised a yellow warning that "results may not be what you expect". Why, and how it has changed now, is the subject of the next section. With no GUI in this environment, I couldn't confirm directly whether today's version still shows yellow for `!=`.
+The typical yellow example was `!=`. In older versions, using `!=` raised a yellow warning that "results may not be what you expect". Why, and how it has changed now, is the subject of the next section. With no GUI in this environment, I couldn't confirm directly whether today's version still shows yellow for `!=`.
 
 And the most important limit: **the syntax checker checks syntax only, not logic.** Green doesn't mean it selects the packets you want. In section 3.1's precedence example, the filter without parentheses had perfectly valid syntax too. So test filters **against known packets** to confirm the results are right.
 
@@ -175,9 +175,9 @@ And the most important limit: **the syntax checker checks syntax only, not logic
 
 Some fields appear **several times** in one packet. A DNS response's address (`dns.a`) appears several times if there are several answers; `ip.addr` appears twice (source and destination), and so does `tcp.port`. Asking "not equal" of such fields is trickier than it sounds. Does it mean "all values are not equal" or "at least one value is not equal"?
 
-### 6.1 The source material's explanation (old behaviour) { #old-behavior }
+### 6.1 The older explanation (old behaviour) { #old-behavior }
 
-The source material explains it like this: filtering with `dns.a != X` matched a packet whose response clearly contained X, because that response also had another `dns.a` that **wasn't** X. So the old `!=` was true "**if any value is not equal**". To find "responses that don't contain X", it said to write `dns.a && !(dns.a == X)`: among packets with `dns.a`, exclude those where **any** value equals X.
+Older material explains it like this: filtering with `dns.a != X` matched a packet whose response clearly contained X, because that response also had another `dns.a` that **wasn't** X. So the old `!=` was true "**if any value is not equal**". To find "responses that don't contain X", it said to write `dns.a && !(dns.a == X)`: among packets with `dns.a`, exclude those where **any** value equals X.
 
 ### 6.2 Today's behaviour { #new-behavior }
 
@@ -200,7 +200,7 @@ The practice file has three DNS responses. Packet 1 has **two** answers (`203.0.
 | --- | --- | --- |
 | `dns.a == 203.0.113.70` | 1, 3 | Responses with that address at least once |
 | `dns.a != 203.0.113.70` | **2** | Responses with that address **not at all** |
-| `dns.a && !(dns.a == 203.0.113.70)` | 2 | The source material's workaround; now the same as the line above |
+| `dns.a && !(dns.a == 203.0.113.70)` | 2 | The workaround once recommended; now the same as the line above |
 | `dns.a !== 203.0.113.70` | 1, 2 | Responses with at least one other address (the old `!=`) |
 | `any dns.a != 203.0.113.70` | 1, 2 | Same as above |
 | `dns.a === 203.0.113.70` | 3 | Responses where every answer is that address |
@@ -208,7 +208,7 @@ The practice file has three DNS responses. Packet 1 has **two** answers (`203.0.
 | `dns.a ~= 203.0.113.70` | Error | `~=` is no longer accepted in 4.2.2 |
 | `ip.addr != 10.10.6.14` | 0 | Every packet has that PC as source or destination |
 
-With the `!=` of the source material's era, packet 1 would have matched too. Now only packet 2 does. The last row is interesting as well: under the old behaviour, `ip.addr != 10.10.6.14` would have matched almost every packet (one of source or destination is always another address), but now it has the intuitive meaning "packets not involving that PC", and matched 0.
+With the `!=` of older versions, packet 1 would have matched too. Now only packet 2 does. The last row is interesting as well: under the old behaviour, `ip.addr != 10.10.6.14` would have matched almost every packet (one of source or destination is always another address), but now it has the intuitive meaning "packets not involving that PC", and matched 0.
 
 **Why does this matter for investigations?** Because the same filter string **selects different packets depending on the Wireshark version**. Rerun a report's or script's `!=` filter written for a version before 3.6 on today's version, and it gives **a different result silently**, with no error. So reports must record the **tool version** alongside the filters used, and when reusing someone else's filters, check which version's meaning they were written for. And when asking "not" of a multi-value field, **choose explicitly** the meaning you want: `!=` (none equal) or `!==` (at least one different). Running filters on large data sets without understanding these nuances produces grossly inaccurate results.
 
@@ -325,7 +325,7 @@ A or B and C
 **Question 4. (Case)** To find requests with `curl` in the User-Agent you used `http.user_agent contains "curl"`, but requests sending `CURL/8.5.0` or `Curl/7.88` were missed. Explain why and fix it two ways.
 
 ??? success "Answer and explanation"
-    `contains` is **case-sensitive**, so it treats `curl`, `CURL` and `Curl` as different text. Fix it by ① lowercasing the field before comparing, as in `lower(http.user_agent) contains "curl"`, or ② using `matches`, which ignores case by default, as in `http.user_agent matches "curl"`. Writing `matches "(?i)curl"` as in the source material works too, but today's version ignores case even without `(?i)`. And remember the User-Agent is a value the program sets freely (lesson 1.3), so no `curl` doesn't mean it isn't a command-line tool.
+    `contains` is **case-sensitive**, so it treats `curl`, `CURL` and `Curl` as different text. Fix it by ① lowercasing the field before comparing, as in `lower(http.user_agent) contains "curl"`, or ② using `matches`, which ignores case by default, as in `http.user_agent matches "curl"`. Writing `matches "(?i)curl"` the old way works too, but today's version ignores case even without `(?i)`. And remember the User-Agent is a value the program sets freely (lesson 1.3), so no `curl` doesn't mean it isn't a command-line tool.
 
 **Question 5. (Dissector dependence)** A colleague searched a whole pcap with `http contains "password"`, got 0 hits, and concluded "no password was ever sent in plaintext". When could this conclusion be wrong? Suggest a broader filter too.
 

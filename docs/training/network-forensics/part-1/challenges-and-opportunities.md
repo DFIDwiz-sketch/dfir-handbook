@@ -107,7 +107,7 @@ Still, encryption ultimately rests on **trust**, and trust is complicated. In en
 
 ### 3.2 [Changed] "Capture now, decrypt later with the key" rarely works any more { #decrypt-later }
 
-The source material explains, from a law enforcement perspective, that "if you might acquire the private key later (e.g. by a search warrant), capturing the encrypted traffic now is useful, and with the key, tools like Wireshark can decrypt it". I tested how true this is for today's TLS.
+From a law enforcement perspective, a common view is that "if you might acquire the private key later (e.g. by a search warrant), capturing the encrypted traffic now is useful, and with the key, tools like Wireshark can decrypt it". I tested how true this is for today's TLS.
 
 With the same server certificate and private key, I made three kinds of connection and sent a `GET /secret-report.txt` request in each. Then I gave tshark ① no key, ② **the server's private key**, and ③ **a key log** of session secrets written by the client, and checked whether the request path became visible.
 
@@ -141,7 +141,7 @@ So what does work?
 - So a "capture now, decrypt later" plan is only possible after checking **which key exchange the connections use**. You can see it in the pcap from the Server Hello's `tls.handshake.ciphersuite`: in the experiment above, `0x009c` (RSA), `0xc02f` (ECDHE) and `0x1302` (TLS 1.3).
 
 !!! info "[Supplement] SSH and other protocols"
-    The source material notes that decrypted SSHv2 content isn't accessible at this time. SSHv2's key exchange is also Diffie-Hellman based, so after-the-fact decryption is effectively hard for the same reason. There is research and tooling for extracting keys from endpoints, but that belongs to endpoint forensics.
+    It's fair to say that decrypted SSHv2 content is still out of reach today. SSHv2's key exchange is also Diffie-Hellman based, so after-the-fact decryption is effectively hard for the same reason. There is research and tooling for extracting keys from endpoints, but that belongs to endpoint forensics.
 
 ### 3.3 Opportunity: flow analysis works the same on encrypted traffic { #flow-analysis }
 
@@ -197,7 +197,7 @@ A VPN is a special case of tunnelling, used in nearly every network. Remote user
 
 ## 6. WAN optimisation: flows that don't match the diagram { #wan-optimization }
 
-Devices that improve network speed and efficiency also change the flow. The most common is the web proxy: identical content is fetched from the remote server **once** and served to many inside users over the fast LAN (the cache in lessons 1.2 and 1.5). Extending that idea beyond HTTP gives **WAN optimisation appliances**. The source material cites commercial products such as Riverbed SteelHead and F5 BIG-IP, which act transparently like proxies for email, web applications, file sharing, video and more.
+Devices that improve network speed and efficiency also change the flow. The most common is the web proxy: identical content is fetched from the remote server **once** and served to many inside users over the fast LAN (the cache in lessons 1.2 and 1.5). Extending that idea beyond HTTP gives **WAN optimisation appliances**. Commercial products such as Riverbed SteelHead and F5 BIG-IP are typical; they act transparently like proxies for email, web applications, file sharing, video and more.
 
 **The challenge:** the client thinks it connected to the remote server, but the optimiser in the middle may answer **from its own cache**. The remote server (and every segment outside the optimiser) may not even know the request happened, or who made it. From outside, every connection appears to come from the optimiser. In short, **the actual flows differ from what the diagram leads you to expect**. "Not in the outside pcap" doesn't mean no request was made inside.
 
@@ -209,8 +209,8 @@ Wireless is now a major part of networks. Not long ago many enterprises refused 
 
 **The challenges:**
 
-- **The network is everywhere.** A wireless network's reach depends not only on the infrastructure but also on **the client's equipment**. Transmit power is regulated, but people with bad intent aren't guaranteed to comply, and large or highly directional **receive** antennas often aren't regulated. So even physically "controlled" wireless networks reach well beyond their designed area. As the source slide's picture shows, the perceived coverage (inside the office) and the actual coverage differ.
-- **Legal requirements change a lot.** Laws on capturing wireless signals vary by jurisdiction and are often stricter than for wired networks. Always get **legal advice** first. The source material cites, as a warning, the case of a mapping service's street-imagery vehicles collecting wireless data, which caused major trouble.
+- **The network is everywhere.** A wireless network's reach depends not only on the infrastructure but also on **the client's equipment**. Transmit power is regulated, but people with bad intent aren't guaranteed to comply, and large or highly directional **receive** antennas often aren't regulated. So even physically "controlled" wireless networks reach well beyond their designed area. The perceived coverage (inside the office) and the actual coverage differ.
+- **Legal requirements change a lot.** Laws on capturing wireless signals vary by jurisdiction and are often stricter than for wired networks. Always get **legal advice** first. The case of a mapping service's street-imagery vehicles collecting wireless data, which caused major trouble, is a good warning.
 
 **The opportunities:**
 
@@ -242,7 +242,7 @@ The once underused office LAN is now a high-speed switched fabric divided into V
 
 **The challenge:** new data brings new analytic challenges, and **the volume is enormous**. Links of tens of Gbps carrying several GB per second are common, so separating out the relevant data takes a lot of work. That's why this course spends so much time on flow analysis and data reduction: use flows to **characterise** large volumes of traffic quickly and find the **time windows** worth a deep look, then use data reduction (tcpdump and BPF from lesson 1.10, section 8) to pull out just that window's traffic and dig in.
 
-**The opportunity:** as the source material jokes, more work means job security.
+**The opportunity:** it sounds like a joke, but more work means job security.
 
 ## 10. Trend 2: malware depends on the network { #malware-needs-network }
 

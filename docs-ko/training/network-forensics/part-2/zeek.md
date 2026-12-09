@@ -102,7 +102,7 @@ Zeek는 하나의 통합 로그가 아니라, **관찰한 트래픽에 따라 �
 | | `notice.log` | 걱정스러운 관찰(인증서 검증 오류, 무차별 대입 등) |
 
 !!! info "[보충] \"매시 정각에 로그를 압축 보관한다\"는 운영 환경의 이야기"
-    교재는 Zeek가 기본으로 **매시 정각에** 로그를 보관·압축한다고 합니다. 이건 ZeekControl이나 클러스터로 운영하는 실시간 센서의 기본 동작이에요. 이 실습처럼 `zeek -r`로 pcap을 처리할 때는 회전하지 않고 파일 하나씩만 만듭니다(Zeek 9.0.1에서 `Log::default_rotation_interval`을 출력하니 `0 secs`였습니다). 운영 센서의 로그를 받아 조사한다면 `conn.20:00:00-21:00:00.log.gz`처럼 **시간별로 나뉜 여러 파일**을 함께 봐야 전체 그림이 나옵니다.
+    Zeek는 흔히 기본으로 **매시 정각에** 로그를 보관·압축한다고 설명됩니다. 이건 ZeekControl이나 클러스터로 운영하는 실시간 센서의 기본 동작이에요. 이 실습처럼 `zeek -r`로 pcap을 처리할 때는 회전하지 않고 파일 하나씩만 만듭니다(Zeek 9.0.1에서 `Log::default_rotation_interval`을 출력하니 `0 secs`였습니다). 운영 센서의 로그를 받아 조사한다면 `conn.20:00:00-21:00:00.log.gz`처럼 **시간별로 나뉜 여러 파일**을 함께 봐야 전체 그림이 나옵니다.
 
 ### 3.1 TSV와 JSON { #tsv-json }
 
@@ -200,7 +200,7 @@ $ jq 'select(.uri=="/report.zip")' http.log
 같은 연결(`uid`가 같은) 세 요청의 `user_agent`가 **요청마다** 남는다는 점도 확인했습니다. 첫 요청은 `LabBrowser/1.0`, 나머지 둘은 `curl/8.5.0`이었어요(연습용으로 일부러 첫 요청만 바꿈). 연결 단위가 아니라 요청 단위 기록이라는 뜻입니다.
 
 !!! warning "[정정] `password` 칸은 기본으로 비어 있다"
-    교재는 `password`를 "Basic 인증이 있으면 그 비밀번호"라고 소개하지만, Zeek는 **기본으로 비밀번호를 남기지 않습니다**(`HTTP::default_capture_password`의 기본값이 `F`, Zeek 9.0.1에서 확인). 같은 pcap에서:
+    `password`는 흔히 "Basic 인증이 있으면 그 비밀번호"라고 소개되지만, Zeek는 **기본으로 비밀번호를 남기지 않습니다**(`HTTP::default_capture_password`의 기본값이 `F`, Zeek 9.0.1에서 확인). 같은 pcap에서:
 
     **(직접 실행 결과)**
 
@@ -360,7 +360,7 @@ Zeek의 진짜 힘은 **스크립트 프레임워크**입니다. 특정 이벤�
 `User-Agent`와 `Server` 헤더로 클라이언트와 서버의 소프트웨어와 버전을 정리했습니다. 낯선 도구(`python-requests`)가 사내에 나타난 시점을 찾는 데 좋아요. Zeek 스크립트로 공격 행동을 찾아내는 공개 프로젝트(예: ATT&CK 기법에 맞춰 Zeek 로그를 되짚는 BZAR)도 있습니다.
 
 !!! warning "[변경됨] TLS 지문: JA3에서 JA4로"
-    교재는 TLS 클라이언트 지문 **JA3**와 서버 지문 **JA3S**, SSH 클라이언트 지문 **HASSH**를 추가 모듈로 소개합니다. 두 가지가 바뀌었어요.
+    TLS 클라이언트 지문 **JA3**와 서버 지문 **JA3S**, SSH 클라이언트 지문 **HASSH**는 오랫동안 추가 모듈로 쓰였습니다. 두 가지가 바뀌었어요.
 
     - **기본으로 들어 있지 않다.** Zeek 9.0.1의 `ssl.log`에는 `ja3`, `ja4` 칸이 없었습니다(직접 실행 결과: 둘 다 `null`). 패키지 관리자(`zkg`)로 따로 설치해야 합니다.
     - **JA3의 쓸모가 줄었다.** 2023년 초 Chrome이 ClientHello의 **확장(extension) 순서를 무작위로 섞기** 시작하면서, 같은 브라우저라도 연결마다 JA3 값이 달라지게 됐습니다. 그래서 확장 목록을 정렬해서 계산하는 등의 방식을 쓰는 **JA4**(FoxIO, 2023년)와 그 계열(JA4S, JA4H 등)이 널리 쓰이기 시작했어요. 다만 JA4 계열은 구성 요소마다 라이선스 조건이 달라, 상업적으로 쓸 때는 확인이 필요합니다.
@@ -410,7 +410,7 @@ Zeek conn.log community_id   1:agacjPK3vGloIKDtKkjCFusqawU=
 TShark communityid 필드      1:agacjPK3vGloIKDtKkjCFusqawU=
 ```
 
-세 도구가 **같은 값**을 냈고, 방향을 뒤집어도 같았으며, 씨앗을 바꾸면 완전히 달라졌습니다. 그러니 Zeek에서 찾은 흥미로운 연결의 `community_id`를 그대로 Wireshark나 다른 도구의 검색창에 넣으면 같은 흐름이 나와요. 교재에 나오는 Arkime(예전 이름 Moloch)도 수집할 때 이 값을 메타데이터(`communityid`)로 붙입니다.
+세 도구가 **같은 값**을 냈고, 방향을 뒤집어도 같았으며, 씨앗을 바꾸면 완전히 달라졌습니다. 그러니 Zeek에서 찾은 흥미로운 연결의 `community_id`를 그대로 Wireshark나 다른 도구의 검색창에 넣으면 같은 흐름이 나와요. 4부에서 다룰 Arkime(예전 이름 Moloch)도 수집할 때 이 값을 메타데이터(`communityid`)로 붙입니다.
 
 TShark에서는 이렇게 켰습니다.
 
@@ -423,7 +423,7 @@ $ tshark -r lab.pcap --enable-protocol communityid -Y 'tcp.srcport==33276 && tcp
 Wireshark 화면에서는 "Analyze > Enabled Protocols"에서 `CommunityID`를 켜면 패킷 상세에 값이 나오고, `communityid == "1:…"`로 걸러 낼 수 있습니다.
 
 !!! info "[변경됨] Zeek에는 이제 기본으로 들어 있다"
-    교재는 Zeek에서 Community ID를 쓰려면 **외부 모듈**이 필요하다고 합니다. 지금은 Zeek에 기본 스크립트로 들어 있어요(Zeek 6.0부터). 이 실습의 Zeek 9.0.1에서도 `policy/protocols/conn/community-id-logging`을 불러오기만 하면 `conn.log`에 `community_id`가 생겼습니다. 다만 **기본으로 켜져 있지는 않으니** 정책에서 불러와야 합니다(10절).
+    예전에는 Zeek에서 Community ID를 쓰려면 **외부 모듈**이 필요했습니다. 지금은 Zeek에 기본 스크립트로 들어 있어요(Zeek 6.0부터). 이 실습의 Zeek 9.0.1에서도 `policy/protocols/conn/community-id-logging`을 불러오기만 하면 `conn.log`에 `community_id`가 생겼습니다. 다만 **기본으로 켜져 있지는 않으니** 정책에서 불러와야 합니다(10절).
 
 !!! warning "[주의] Community ID는 \"연결\"이 아니라 \"5-튜플\"의 이름이다"
     시각이 계산에 들어가지 않습니다. 그래서 같은 주소·포트 조합이 **나중에 다시 쓰이면**(출발 포트 재사용, 오래 걸친 캡처) 서로 다른 연결이 같은 값을 갖습니다. Community ID로 다른 도구에서 찾은 결과는 **시각도 함께 맞춰** 같은 연결인지 확인하세요. 또 NAT 장비 앞뒤처럼 주소가 바뀌는 지점에서는 같은 통신이라도 값이 달라집니다.
@@ -436,7 +436,7 @@ Wireshark 화면에서는 "Analyze > Enabled Protocols"에서 `CommunityID`를 �
 
 ## 10. 조사용 Zeek 정책 꾸리기 { #forensic-policy }
 
-교재는 강의용으로 꾸민 정책 두 가지를 소개하는데, 그 내용은 어느 조사에서나 쓸 만한 원칙입니다. 이 실습용으로 직접 정책 파일을 만들어 돌려 봤어요.
+조사용 정책을 꾸릴 때 쓸 만한 원칙 두 가지가 있습니다. 이 실습용으로 직접 정책 파일을 만들어 돌려 봤어요.
 
 ```text
 # Practice policy for offline (pcap) forensic processing.
@@ -467,7 +467,7 @@ redef Site::local_nets += { 127.0.0.0/8 };           # what counts as "local" in
     이 이미지의 `local.zeek`는 `frameworks/files/detect-MHR`을 불러옵니다(직접 확인). 이 스크립트는 관찰한 파일의 해시를 Team Cymru의 악성코드 해시 등록부에 **DNS 질의로** 물어봅니다. 파일 자체를 보내지는 않으니 일반적인 운영 보안 기준은 지키지만, "어떤 해시를 조사하고 있는지"가 바깥에 드러나는 것이 문제가 될 수 있고, 인터넷이 없는 분석 환경에서는 조회가 실패하며 처리를 느리게 할 수 있어요. 그래서 위 정책은 `local`을 통째로 부르지 않고 필요한 것만 골랐습니다.
 
 !!! info "[변경됨] SMB 분석기는 이제 기본으로 켜져 있다"
-    교재는 SMB 분석기를 정책에서 따로 켜야 한다고 합니다. Zeek 9.0.1의 기본 스크립트 목록(`base/init-default.zeek`)에는 `@load base/protocols/smb`가 들어 있어(직접 확인), 기본 상태로도 SMB를 만나면 `smb_files.log`, `smb_mapping.log` 등이 생깁니다. Windows가 많은 환경의 조사에 아주 귀한 메타데이터예요.
+    예전에는 SMB 분석기를 정책에서 따로 켜야 했습니다. Zeek 9.0.1의 기본 스크립트 목록(`base/init-default.zeek`)에는 `@load base/protocols/smb`가 들어 있어(직접 확인), 기본 상태로도 SMB를 만나면 `smb_files.log`, `smb_mapping.log` 등이 생깁니다. Windows가 많은 환경의 조사에 아주 귀한 메타데이터예요.
 
 ## 11. 실제 조사에서는 이렇게 씁니다 { #in-practice }
 

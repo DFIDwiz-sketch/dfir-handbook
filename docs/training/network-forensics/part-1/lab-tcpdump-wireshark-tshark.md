@@ -62,7 +62,7 @@ Rather than memorising one line per option, group them by "what does this option
 
 - `-r file`: read from a **saved file** instead of a network interface. In investigations you almost always use this.
 - `-w file`: write results to a file **as packets**, not text. Combined with a filter, this gives "a new pcap of only the matching packets". If you want to save the text you see on screen, use the shell's `>`, not `-w`.
-- **[Changed] `-F format`:** the format of the `-w` file. tshark's default is **pcapng**. The source material describes it as "writing a pcap file", but if the receiving tool can't read pcapng you need `-F pcap`. Run `-F` alone to see the list of formats.
+- **[Changed] `-F format`:** the format of the `-w` file. tshark's default is **pcapng**. It's often described as "writing a pcap file", but if the receiving tool can't read pcapng you need `-F pcap`. Run `-F` alone to see the list of formats.
 
 **Dissection and names**
 
@@ -82,7 +82,7 @@ Rather than memorising one line per option, group them by "what does this option
 - `-G report`: prints a **list** of things tshark knows and exits: `fields` (every field), `protocols` (every protocol), `fieldcount` (the counts) and more.
 
 !!! warning "[Changed] `-G` now needs a report type"
-    The source material says to use "`-G ?`" to see the available reports. In tshark 4.2.2, `-G ?` printed a usage text containing the list of reports **(actual output)**. In the past, `-G` alone produced the `fields` report; that behaviour was **deprecated** in 4.4.0, and the 4.6 manual states that "the glossary type is now mandatory". The command the 4.6 manual gives for listing report types is `-G help`. If an old script contains `tshark -G | grep ...`, change it to `tshark -G fields | grep ...`.
+    You'll often be told to use "`-G ?`" to see the available reports. In tshark 4.2.2, `-G ?` printed a usage text containing the list of reports **(actual output)**. In the past, `-G` alone produced the `fields` report; that behaviour was **deprecated** in 4.4.0, and the 4.6 manual states that "the glossary type is now mandatory". The command the 4.6 manual gives for listing report types is `-G help`. If an old script contains `tshark -G | grep ...`, change it to `tshark -G fields | grep ...`.
 
 !!! info "[Changed] What `-e` accepts has grown"
     - **Since 4.2.0** you can pull on-screen column text out **as fields**, such as `_ws.col.info` and `_ws.col.protocol`. The old way of using the column title (`Info`) remains only for the default columns, for backward compatibility.
@@ -424,7 +424,7 @@ The tab-separated columns are, in order: "F (marks a field), human name, machine
 
 The tabs (`\t`) on each side in the `grep` regex are there to find `dns.a` exactly. Searching for plain `dns.a` also matches dozens of fields with the same prefix, such as `dns.aaaa` and `dns.a.ch`. Remember too that `.` in a regex means "any single character", so a real dot must be written `\.`.
 
-**[Changed] The scale in numbers:** the source material says "over 2,600 protocols and over 210,000 fields". tshark 4.2.2's `-G fieldcount` reported **269,028 fields and 3,001 protocols** **(actual output)**. Dissectors are added with every version, so just remember that "it varies by version and keeps growing".
+**[Changed] The scale in numbers:** older material often quoted "over 2,600 protocols and over 210,000 fields". tshark 4.2.2's `-G fieldcount` reported **269,028 fields and 3,001 protocols** **(actual output)**. Dissectors are added with every version, so just remember that "it varies by version and keeps growing".
 
 ## 8. Lab E: why do data reduction with tcpdump? { #lab-e }
 
@@ -464,7 +464,7 @@ time (tcpdump -nn -r big.pcap -w - 'udp port 53' \
 
 **(Actual output)** `29815` lines in **0.890 s**. A refined question involving DNS names, done in under a second. tshark alone would have taken around 20 seconds, as in the previous measurement.
 
-This is the principle in the source material's lab takeaways: **filter at layers 2–4 (addresses, ports, protocols) with tcpdump; look at what's above with tshark.** Note that `-2` (two passes) can't be used when reading from a pipe, because the input can't be rewound.
+This is the principle to take away from this lab: **filter at layers 2–4 (addresses, ports, protocols) with tcpdump; look at what's above with tshark.** Note that `-2` (two passes) can't be used when reading from a pipe, because the input can't be rewound.
 
 !!! info "[Supplement] What if you give tshark a BPF?"
     tshark has a BPF option, `-f`, but it works **only for live capture**. Given `-f 'udp port 53'` while reading a file, tshark 4.2.2 stopped with "Only read filters, not capture filters, can be specified when reading a capture file" **(actual output)**. To reduce a saved file with BPF, use tcpdump (or a range-cutting tool such as `editcap`).

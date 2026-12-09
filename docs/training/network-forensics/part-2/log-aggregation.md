@@ -13,7 +13,7 @@ tags:
     - Benefits of central aggregation: a **second copy** of what attackers delete, working in parallel, multiple vantage points
     - Confirmed directly: comparing a scrubbed local log with the central copy, and [Caution] the daemon that keeps writing to a file scrubbed with `sed -i`
     - Better transport: rsyslog and syslog-ng, queues, TLS, RELP, log shippers, message queues
-    - Choosing an aggregation platform: file ingestion, parsing, custom formats; [Changed] what's changed since the book
+    - Choosing an aggregation platform: file ingestion, parsing, custom formats; [Changed] recent changes
 
 !!! note "Lab environment and notation"
     **(Actual output)** came from rsyslog 8.2312.0 (Ubuntu 24.04 packages, including `rsyslog-gnutls`) in this environment. A "server" rsyslog wrote to a local file while also forwarding over TCP and UDP to another rsyslog acting as the "central aggregator" (`127.0.0.40`). The log messages and the "attacker's log scrubbing" are invented for practice; addresses are private or documentation addresses.
@@ -99,7 +99,7 @@ diff <(sed -E 's/^\S+ \S+ //' auth.log) <(grep via=imtcp central.log | sed -E 's
 > sudo: root : TTY=pts/1 ; PWD=/root ; USER=root ; COMMAND=/usr/bin/tar czf /tmp/x.tgz /etc/shadow
 ```
 
-The **four lines missing locally** that `diff` shows are exactly what the attacker wanted to hide: two failed passwords → root login → archiving the password hash file. As the book says, the disparity between local and aggregated logs clearly showed "what they tried to hide".
+The **four lines missing locally** that `diff` shows are exactly what the attacker wanted to hide: two failed passwords → root login → archiving the password hash file. The disparity between local and aggregated logs clearly showed "what they tried to hide".
 
 A central line looked like this (the template records reception time, reported time, sender address and input path; lesson 2.10, section 3.4).
 
@@ -214,7 +214,7 @@ The aggregator stored it normally, but the message text **couldn't be found** in
 - **Log shippers**: small agents on each system watch data sources, normalise events and send them straight to storage or on to a parsing/enrichment stage. Elastic's **Beats** are the classic example: Filebeat for raw files, Winlogbeat for Windows event logs (lesson 2.11), Metricbeat for system status, and many (unsupported) community Beat modules.
 - **Message queues**: constructs originally for inter-process communication (IPC), but well suited by nature to exchanging log data between creator and recipient. Dozens are in use, including RabbitMQ, ZeroMQ and Apache Kafka, and most aggregation platforms can ingest some of them. They **buffer** when the aggregator slows or stops (Figure 2-1).
 
-!!! info "[Supplement] Shipping and collection tools that became common after the book (as of 2026-11-05)"
+!!! info "[Supplement] Shipping and collection tools that have recently become common (as of 2026-11-05)"
     Alongside Beats, Elastic Agent (lesson 2.11) and less vendor-tied tools such as **Fluentd/Fluent Bit**, **Vector** and the **OpenTelemetry Collector** (handling logs, metrics and traces together) are widely used. In cloud environments, each cloud's logging service can be both source and destination. Whatever the tool, the investigator's questions are the same: **what does it drop, what does it change, and how much does it hold when the link breaks?**
 
 ## 5. Choosing an aggregation platform { #platforms }
@@ -227,8 +227,8 @@ The SIEM and aggregator market is crowded, with dozens of options. Evaluating wi
 2. **How does it handle formats?** A syslog message is just free text, each application choosing its own structure, which doesn't allow easy analysis. Most aggregators **parse common formats automatically** and let users **define formats** to split frequently met data into meaningful fields. Many recognise common data types such as IP addresses and dates and tokenise them for searching even without custom definitions.
 3. **What's used for custom parsing?** Custom parsing is **almost always** needed. Logstash uses a syntax called **grok**, for example, whereas ELSA used an XML-based structure. When evaluating, check that the language or framework suits your data.
 
-!!! warning "[Changed] How the platform landscape has shifted since the book (as of 2026-11-05)"
-    - **Elastic's licensing**: the book presents the Elastic Stack as "free software". In 2021 Elastic relicensed Elasticsearch and Kibana from Apache 2.0 to the Elastic License and SSPL (free to use, but not OSI-approved open source licences), and AWS responded by forking 7.10.2 as **OpenSearch** (Apache 2.0). In August 2024 Elastic added **AGPL** as a third option, making it available under an open source licence again (checked via coverage). If your organisation is evaluating it, check the licence and the subscription terms for individual features.
+!!! warning "[Changed] How the platform landscape has recently shifted (as of 2026-11-05)"
+    - **Elastic's licensing**: the Elastic Stack was long presented as "free software". In 2021 Elastic relicensed Elasticsearch and Kibana from Apache 2.0 to the Elastic License and SSPL (free to use, but not OSI-approved open source licences), and AWS responded by forking 7.10.2 as **OpenSearch** (Apache 2.0). In August 2024 Elastic added **AGPL** as a third option, making it available under an open source licence again (checked via coverage). If your organisation is evaluating it, check the licence and the subscription terms for individual features.
     - **ELSA**: as far as searches show, ELSA is no longer actively developed, and Security Onion, which used ELSA, moved to an Elastic-based stack (Security Onion 2.x documentation doesn't mention ELSA). Unless old evidence lives in an ELSA instance, it isn't something to choose today.
 
 ## 6. How this is used in real investigations { #in-practice }
