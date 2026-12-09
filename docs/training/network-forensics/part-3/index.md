@@ -18,7 +18,7 @@ Lessons are being published one at a time. Reading the flow lessons (3.1–3.6) 
 | --- | --- | --- |
 | [3.1](netflow-concepts.md) | What NetFlow is: the structure and versions of flow records (v5, v9, IPFIX) | Published |
 | [3.2](netflow-collection-and-limits.md) | Designing NetFlow collection, and the limits of flow analysis | Published |
-| 3.3 | Working with flows in nfcapd and nfdump | In preparation |
+| [3.3](nfcapd-nfdump.md) | nfcapd and nfdump: reading and querying flow files | Published |
 | 3.4 | Lab guide: visual NetFlow analysis (Elasticsearch and Kibana) | In preparation |
 | 3.5 | Lab guide: tracking lateral movement with NetFlow | In preparation |
 | 3.6 | Lab guide: merging and reducing nfcapd data | In preparation |
@@ -33,6 +33,7 @@ After Part 3 you should be able to:
 
 - Know what flow records contain and what they miss, and interpret them allowing for the way timeouts and direction turn one connection into several records (lesson 3.1).
 - Know how collection points and device settings (sampling, timeouts, export direction) shape the records, allow for duplicates, gaps and the quirks of cloud flow logs, and never read "not there" as "didn't happen" (lesson 3.2).
+- Interpret nfcapd file names and time zones correctly, use nfdump's time windows, filters, aggregation and statistics to go broad and then narrow, and don't misread how the tool behaves (`-t`, `-c`, record direction) (lesson 3.3).
 
 Each lesson's outputs were produced with the tool versions stated in that lesson; changes are marked **[Changed]** and corrections **[Correction]**.
 
