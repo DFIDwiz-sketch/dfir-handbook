@@ -24,7 +24,7 @@ Lessons are being published one at a time. Reading the flow lessons (3.1–3.6) 
 | [3.6](lab-merge-and-reduce.md) | Lab guide: merging and reducing nfcapd data | Published |
 | [3.7](ftp.md) | FTP: two connections, active and passive modes, FTPS and SFTP | Published |
 | [3.8](windows-domain-exchange.md) | Windows domain traffic and Exchange/Outlook | Published |
-| 3.9 | SMB: versions, commands and the flow of a session | In preparation |
+| [3.9](smb.md) | SMB: versions, commands and the flow of a session | Published |
 | 3.10 | Lab guide: SMB session analysis and file recovery | In preparation |
 
 ## Wrapping up Part 3 { #wrap-up }
@@ -39,6 +39,7 @@ After Part 3 you should be able to:
 - When merging flows from several collection points, set a provenance rule based on what each point sees so no connection is counted twice, and hand over files reduced by filtering, complete with hashes and notes (lesson 3.6).
 - FTP keeps control and data on separate connections, so link the data connections through the `PASV`/`PORT` exchanges on the control connection, and catch missed transfers by checking the number of files a tool exports against the `RETR`/`STOR` commands and 226 replies. For FTPS and SFTP, infer from timing, order and size (lesson 3.7).
 - Know a domain's normal conversations (DNS SRV, CLDAP, Kerberos, SMB, LDAP), find anomalies within the same ports using Kerberos account and service names, error codes and ticket encryption types (RC4) and NTLM user and computer names, then confirm them with the domain controller's events. Tell Exchange's various ways in apart using the URL paths in server logs (lesson 3.8).
+- Read an SMB session as a chain of negotiation (version, signing, encryption) → session setup (account) → tree connect (share) → CREATE (file name), pick out deletes (Delete On Close) and renames (SET_INFO), and fill whatever encryption hides with the server's 4624, 5140 and 5145 (lesson 3.9).
 
 Each lesson's outputs were produced with the tool versions stated in that lesson; changes are marked **[Changed]** and corrections **[Correction]**.
 
