@@ -19,7 +19,7 @@ Lessons are being published one at a time. Reading the flow lessons (3.1–3.6) 
 | [3.1](netflow-concepts.md) | What NetFlow is: the structure and versions of flow records (v5, v9, IPFIX) | Published |
 | [3.2](netflow-collection-and-limits.md) | Designing NetFlow collection, and the limits of flow analysis | Published |
 | [3.3](nfcapd-nfdump.md) | nfcapd and nfdump: reading and querying flow files | Published |
-| 3.4 | Lab guide: visual NetFlow analysis (Elasticsearch and Kibana) | In preparation |
+| [3.4](lab-visual-flow-analysis.md) | Lab guide: loading a week of flows into Elasticsearch and skimming them visually | Published |
 | 3.5 | Lab guide: tracking lateral movement with NetFlow | In preparation |
 | 3.6 | Lab guide: merging and reducing nfcapd data | In preparation |
 | 3.7 | FTP: two connections, active and passive modes, FTPS and SFTP | In preparation |
@@ -34,6 +34,7 @@ After Part 3 you should be able to:
 - Know what flow records contain and what they miss, and interpret them allowing for the way timeouts and direction turn one connection into several records (lesson 3.1).
 - Know how collection points and device settings (sampling, timeouts, export direction) shape the records, allow for duplicates, gaps and the quirks of cloud flow logs, and never read "not there" as "didn't happen" (lesson 3.2).
 - Interpret nfcapd file names and time zones correctly, use nfdump's time windows, filters, aggregation and statistics to go broad and then narrow, and don't misread how the tool behaves (`-t`, `-c`, record direction) (lesson 3.3).
+- Load a week of flows into a search engine, reconcile record and byte counts with the source, then use daily and hourly charts to learn the normal shape and spot what departs from it (new peers, large transfers in the middle of the night, connections at regular intervals), writing those up as leads for the next step (lesson 3.4).
 
 Each lesson's outputs were produced with the tool versions stated in that lesson; changes are marked **[Changed]** and corrections **[Correction]**.
 
