@@ -136,7 +136,7 @@ awk -F'\t' 'NR==FNR {code[$1]=$2; len[$1]=$3; next}
 - `strftime(…,$1,1)`: times in UTC (same reason as step 3).
 - `(r in code ? … : "-")`: a request with no response (capture cut off, or the server never answered) gets `-`. Using `-` instead of an empty field keeps every line the same width.
 
-**(Actual output)** 36 requests, 36 responses; three of the lines:
+**(Actual output)** 37 requests, 37 responses; three of the lines:
 
 ```text
 2026-11-02T02:00:00 10.10.8.20 "GET http://search.example/complete?q=g&client=web" 200 24 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"

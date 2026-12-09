@@ -136,7 +136,7 @@ awk -F'\t' 'NR==FNR {code[$1]=$2; len[$1]=$3; next}
 - `strftime(…,$1,1)`: 시각을 UTC로(3단계와 같은 이유).
 - `(r in code ? … : "-")`: 응답이 없는 요청(캡처가 끊겼거나 서버가 답하지 않음)은 `-`로 둡니다. 빈칸 대신 `-`를 쓰면 줄마다 칸 수가 같아져요.
 
-**(직접 실행 결과)** 요청 36개, 응답 36개, 그중 세 줄:
+**(직접 실행 결과)** 요청 37개, 응답 37개, 그중 세 줄:
 
 ```text
 2026-11-02T02:00:00 10.10.8.20 "GET http://search.example/complete?q=g&client=web" 200 24 "-" "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36"
