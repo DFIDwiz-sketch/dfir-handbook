@@ -55,6 +55,8 @@ function dfirPrepareCollapsibleNav() {
     var button = document.createElement('button');
     button.type = 'button';
     button.className = link.className.replace('md-nav__link--active', '') + ' dfir-nav-toggle';
+    // Main Training chapters keep the bold look of a section title.
+    if (section.indexOf('training/') === 0) button.className += ' dfir-nav-toggle--bold';
     while (link.firstChild) button.appendChild(link.firstChild);
     panel.id = toggle.id + '_panel';
     button.setAttribute('aria-controls', panel.id);
