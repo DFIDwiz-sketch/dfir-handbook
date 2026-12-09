@@ -12,7 +12,7 @@ tags:
 
 ## Lessons { #lessons }
 
-All 13 lessons of Part 1 are published. Reading them in order is recommended, but the lab guides (lessons 1.10 and 1.13) can be tried right after skimming the lessons before them.
+All 14 lessons of Part 1 are published. Reading them in order is recommended, but the lab guides (lessons 1.10 and 1.13) can be tried right after skimming the lessons before them. Lesson 1.14's working environment tips are there to dip into whenever you get stuck in a lab.
 
 | Lesson | Topic | Status |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ All 13 lessons of Part 1 are published. Reading them in order is recommended, bu
 | [1.11](network-evidence-acquisition.md) | Evidence acquisition: where, and with what equipment, to collect packets | Published |
 | [1.12](challenges-and-opportunities.md) | Challenges and opportunities in network investigations | Published |
 | [1.13](lab-carving-exfiltrated-data.md) | Lab guide: carving exfiltrated data | Published |
+| [1.14](working-environment-tips.md) | Working environment tips: compressed logs, many files, encrypted archives, GeoIP, CyberChef | Published |
 
 ## Wrapping up Part 1 { #wrap-up }
 
@@ -39,6 +40,7 @@ After Part 1 you should be able to:
 - Understand pcap structure, capture and reduce with tcpdump and BPF, and dissect and tabulate with Wireshark and tshark (lessons 1.6–1.10).
 - Plan where and with what to acquire evidence, and find the clues that remain despite NAT, encryption and tunnels (lessons 1.11–1.12).
 - Carve an uploaded file out of a plaintext stream in several steps, show reproducibility with hashes, and report facts separately from interpretation (lesson 1.13).
+- Avoid **silent failures** when handling compressed and rotated logs, large numbers of files, password-protected archives, IP location data and encoded strings, and record what each result was based on (lesson 1.14).
 
 Each lesson's outputs were produced with the tool versions stated in that lesson; changes are marked **[Changed]** and corrections **[Correction]**.
 

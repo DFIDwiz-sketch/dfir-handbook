@@ -32,7 +32,7 @@ The diagram shows the flow of the series. Going down, it moves from "how to get 
 
     ---
 
-    Why network forensics, web proxy logs and caches, pcap files with tcpdump and BPF, Wireshark and tshark, where and how to collect evidence (SPAN, taps), and what makes network investigations hard.
+    Why network forensics, web proxy logs and caches, pcap files with tcpdump and BPF, Wireshark and tshark, where and how to collect evidence (SPAN, taps), what makes network investigations hard, and working environment tips (compressed logs, encrypted archives, GeoIP, CyberChef).
 
     [:octicons-arrow-right-24: Part 1](part-1/index.md)
 

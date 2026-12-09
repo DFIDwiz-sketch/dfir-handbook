@@ -32,7 +32,7 @@ flowchart TD
 
     ---
 
-    네트워크 포렌식이 필요한 이유, 웹 프록시 로그와 캐시, pcap 파일과 tcpdump·BPF, Wireshark와 tshark, 증거 수집 위치와 장비(SPAN·탭), 조사를 어렵게 만드는 요소들.
+    네트워크 포렌식이 필요한 이유, 웹 프록시 로그와 캐시, pcap 파일과 tcpdump·BPF, Wireshark와 tshark, 증거 수집 위치와 장비(SPAN·탭), 조사를 어렵게 만드는 요소들, 그리고 작업 환경 팁(압축 로그, 암호 압축, GeoIP, CyberChef).
 
     [:octicons-arrow-right-24: 1부](part-1/index.md)
 
