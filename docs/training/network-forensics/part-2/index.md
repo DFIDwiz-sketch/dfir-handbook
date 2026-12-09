@@ -19,7 +19,7 @@ All 14 lessons of Part 2 are published. Reading in order is recommended, but the
 | [2.1](http-requests.md) | Reading HTTP requests: methods, URIs, request headers | Published |
 | [2.2](http-responses.md) | Reading HTTP responses: status codes, response headers, investigative use | Published |
 | [2.3](tracking-cookies-http2-http3.md) | Seeing the past through tracking cookies, and HTTP/2 and HTTP/3 | Published |
-| [2.4](lab-http-profiling.md) | Lab guide: HTTP profiling | Published |
+| [2.4](lab-http-profiling.md) | Lab guide: HTTP profiling (evidence collection, combined log, typing rhythm, file extraction) | Published |
 | [2.5](web-server-logs.md) | Web server logs: formats, reading them, traces of attacks | Published |
 | [2.6](dns-structure.md) | DNS structure: records, messages, compression, hierarchy | Published |
 | [2.7](dns-investigation.md) | DNS investigation: logs, fast flux, DGAs, encrypted DNS, punycode | Published |
