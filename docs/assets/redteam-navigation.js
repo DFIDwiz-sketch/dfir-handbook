@@ -1,19 +1,41 @@
+// Collapsible chapters in the left navigation.
+// Each section listed below is shown as a single line; clicking its title
+// opens (or closes) the list of pages under it. The section's own index page
+// stays reachable as the first "Overview" entry inside the submenu.
+// To make another section collapsible, add its path (relative to the site root) here.
+var DFIR_COLLAPSIBLE_SECTIONS = [
+  'redteam/post-exploitation',
+  'training/blue-team-essentials',
+  'training/oscp',
+  'training/network-forensics',
+  'training/pcap-ir-labs'
+];
 
-// Post-Exploitation is a collapsible chapter; its overview stays in the submenu.
-function dfirPreparePostExNav() {
-  var links = document.querySelectorAll('.md-nav--primary a.md-nav__link[href]:not([data-dfir-postex-overview])');
+function dfirSectionFor(pathname) {
+  for (var i = 0; i < DFIR_COLLAPSIBLE_SECTIONS.length; i++) {
+    var p = DFIR_COLLAPSIBLE_SECTIONS[i];
+    var re = new RegExp('/' + p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '/$');
+    if (re.test(pathname)) return p;
+  }
+  return null;
+}
+
+function dfirPrepareCollapsibleNav() {
+  var links = document.querySelectorAll('.md-nav--primary a.md-nav__link[href]:not([data-dfir-overview])');
   Array.prototype.forEach.call(links, function (link) {
     var url;
     try { url = new URL(link.href, location.href); } catch (e) { return; }
-    if (!/\/redteam\/post-exploitation\/$/.test(url.pathname)) return;
+    var section = dfirSectionFor(url.pathname);
+    if (!section) return;
 
     var item = link.closest('li.md-nav__item--nested');
-    if (!item || item.dataset.dfirPostexReady) return;
+    if (!item || item.dataset.dfirCollapsibleReady) return;
     var toggle = item.querySelector(':scope > input.md-nav__toggle');
     var panel = item.querySelector(':scope > nav.md-nav');
     var list = panel && panel.querySelector(':scope > ul.md-nav__list');
     if (!toggle || !panel || !list) return;
-    item.dataset.dfirPostexReady = 'true';
+    if (panel.contains(link)) return; // only the section's own title link
+    item.dataset.dfirCollapsibleReady = 'true';
     item.classList.remove('md-nav__item--section');
 
     var overviewItem = document.createElement('li');
@@ -21,7 +43,7 @@ function dfirPreparePostExNav() {
     var overviewLink = document.createElement('a');
     overviewLink.href = link.href;
     overviewLink.className = 'md-nav__link';
-    overviewLink.dataset.dfirPostexOverview = 'true';
+    overviewLink.dataset.dfirOverview = 'true';
     overviewLink.textContent = document.documentElement.lang === 'ko' ? '개요' : 'Overview';
     if (location.pathname === url.pathname) {
       overviewLink.classList.add('md-nav__link--active');
@@ -32,36 +54,44 @@ function dfirPreparePostExNav() {
 
     var button = document.createElement('button');
     button.type = 'button';
-    button.className = link.className + ' dfir-nav-toggle';
+    button.className = link.className.replace('md-nav__link--active', '') + ' dfir-nav-toggle';
     while (link.firstChild) button.appendChild(link.firstChild);
     panel.id = toggle.id + '_panel';
     button.setAttribute('aria-controls', panel.id);
     link.replaceWith(button);
 
-    var key = 'dfir-post-exploitation-expanded';
-    var expanded = false;
-    try { expanded = sessionStorage.getItem(key) === 'true'; } catch (e) {}
-    toggle.checked = expanded;
+    // Always open while you are reading a page inside the section; elsewhere,
+    // remember what you chose for this browser tab.
+    var key = 'dfir-nav-expanded:' + section;
+    var inside = location.pathname.indexOf(url.pathname) === 0;
+    var stored = null;
+    try { stored = sessionStorage.getItem(key); } catch (e) {}
+    toggle.checked = inside || stored === 'true';
 
-    function syncExpansion() {
+    function syncExpansion(fromUser) {
       var state = toggle.checked ? 'true' : 'false';
       button.setAttribute('aria-expanded', state);
       panel.setAttribute('aria-expanded', state);
-      try { sessionStorage.setItem(key, state); } catch (e) {}
+      item.classList.toggle('dfir-nav-open', toggle.checked);
+      if (fromUser) {
+        try {
+          sessionStorage.setItem(key, toggle.checked ? 'true' : 'false');
+        } catch (e) {}
+      }
     }
-    toggle.addEventListener('change', syncExpansion);
     button.addEventListener('click', function () {
       toggle.checked = !toggle.checked;
       toggle.dispatchEvent(new Event('change', { bubbles: true }));
+      syncExpansion(true);
     });
-    syncExpansion();
+    syncExpansion(false);
   });
 }
-dfirPreparePostExNav();
+
 if (window.document$) {
-  document$.subscribe(dfirPreparePostExNav);
+  document$.subscribe(dfirPrepareCollapsibleNav);
 } else if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', dfirPreparePostExNav);
+  document.addEventListener('DOMContentLoaded', dfirPrepareCollapsibleNav);
 } else {
-  dfirPreparePostExNav();
+  dfirPrepareCollapsibleNav();
 }
