@@ -16,7 +16,7 @@ tags:
 | --- | --- | --- |
 | [4.1](email-path-and-headers.md) | How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers | Published |
 | [4.2](smtp-dialogue.md) | Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS | Published |
-| 4.3 | Automated extraction tools: NetworkMiner and CapLoader | In preparation |
+| [4.3](networkminer-caploader.md) | Automated extraction tools: NetworkMiner and CapLoader | Published |
 | 4.4 | Lab guide: finding phishing mail and risky attachments in a mail capture | In preparation |
 | 4.5 | Wireless basics: BSS, ESS, IBSS, monitor mode and capture hardware | In preparation |
 | 4.6 | Reading 802.11 frames: management, control and data frames, four addresses and ToDS/FromDS | In preparation |

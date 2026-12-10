@@ -16,7 +16,7 @@ tags:
 | --- | --- | --- |
 | [4.1강](email-path-and-headers.md) | 이메일이 전달되는 길: MUA·MSA·MTA·MX·MDA와 Received 헤더 읽기 | 게시 |
 | [4.2강](smtp-dialogue.md) | SMTP 대화 읽기: 명령과 응답, MIME 첨부, 인증, STARTTLS | 게시 |
-| 4.3강 | 자동 추출 도구: NetworkMiner와 CapLoader | 준비 중 |
+| [4.3강](networkminer-caploader.md) | 자동 추출 도구: NetworkMiner와 CapLoader | 게시 |
 | 4.4강 | 실습 가이드: 메일 캡처에서 피싱 메일과 위험한 첨부 찾기 | 준비 중 |
 | 4.5강 | 무선 네트워크 기초: BSS·ESS·IBSS, 모니터 모드와 수집 장비 | 준비 중 |
 | 4.6강 | 802.11 프레임 읽기: 관리·제어·데이터 프레임, 주소 네 개와 ToDS/FromDS | 준비 중 |
