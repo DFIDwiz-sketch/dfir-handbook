@@ -99,11 +99,22 @@ logformat squid      %ts.%03tu %6tr %>a %Ss/%03>Hs %<st %rm %ru %[un %Sh/%<a %mt
 | `TCP_REFRESH_MODIFIED` | 물어보니 바뀌어서 새로 받아 옴 | 서버와 통신, 새 내용 |
 | `TCP_DENIED` | 접근 제어(`http_access`)로 거부 | 차단 정책이나 인증 실패. 시도 자체는 있었음 |
 | `TCP_TUNNEL` | `CONNECT` 터널을 열어 그대로 중계 | 가로채지 않은 HTTPS 등. 내용은 모름 |
-| `NONE` 계열 | 처리 전에 오류 등으로 끝남 | 잘못된 요청, 연결 실패 등 |
+| `NONE` 계열 | 보통의 캐시 처리를 거치지 않음 | 잘못된 요청, 연결 실패 등. TLS를 가로채는 프록시에서는 **정상적인** `CONNECT` 줄도 이렇게 찍힘(아래) |
 
 상태 이름 뒤에 `_ABORTED`(도중에 끊김)나 `_TIMEDOUT`(시간 초과)이 붙기도 합니다. 예를 들어 `TCP_MISS_ABORTED/200`은 "서버에서 받아 오다가 도중에 끊겼다"는 뜻이라, 응답 크기가 파일 전체가 아닐 수 있어요.
 
 **[변경됨]** 오래된 예시 로그에는 `TCP_REFRESH_HIT/304`가 자주 나옵니다. Squid 7의 상태 이름 목록에는 이 이름이 없고, 같은 경우가 `TCP_REFRESH_UNMODIFIED`로 기록됩니다(2026-11-05, Squid 7 소스 `src/LogTags.cc`로 확인). 오래된 서버의 로그를 볼 때는 옛 이름도, 지금 이름도 알아볼 수 있어야 합니다. 또 Squid 버전에 따라 `CONNECT` 줄이 `TCP_MISS/200`으로 찍히기도 하고 `TCP_TUNNEL/200`으로 찍히기도 하니, `CONNECT`를 찾을 때는 상태 이름보다 **메서드 칸(6번)**&#8203;으로 거르는 편이 안전합니다.
+
+**[보충] TLS를 가로채는 프록시의 `CONNECT` 줄 모양.** 1.2강의 `peek` → 예외 `splice` → `bump` 규칙으로 Squid 6.14를 띄우고, 가로채는 사이트와 예외 사이트에 요청을 하나씩 보냈습니다(실제 출력, 이름은 가상).
+
+```text
+1796868808.914     11 127.0.0.1 NONE_NONE/200 0 CONNECT files.lab.example:8443 - HIER_DIRECT/127.0.0.1 -
+1796868808.915      0 127.0.0.1 TCP_MISS/200 5311 GET https://files.lab.example:8443/ - HIER_DIRECT/127.0.0.1 text/html
+1796868808.921      1 127.0.0.1 NONE_NONE/200 0 CONNECT bank.lab.example:8443 - HIER_NONE/- -
+1796868808.923      2 127.0.0.1 TCP_TUNNEL/200 7106 CONNECT bank.lab.example:8443 - HIER_DIRECT/127.0.0.1 -
+```
+
+가로챈 사이트는 `NONE_NONE/200 0 CONNECT` 줄 다음에 복호화한 `https://` 요청이 남았습니다. 예외 사이트는 `CONNECT` 줄이 **두 개** 남았어요. TLS 인사를 엿볼 때의 `NONE_NONE/200 0`, 그리고 그대로 통과시킨 뒤 중계한 바이트 수가 담긴 `TCP_TUNNEL/200`입니다. 그러니 이런 프록시에서 0바이트짜리 `NONE_NONE/200`은 오류가 아니라 `CONNECT`를 처리한 정상 기록이에요. 실패한 연결로 세거나, 두 줄을 방문 두 번으로 더하지 마세요. 정확한 모양은 버전과 설정에 따라 다를 수 있으니, 조사하는 프록시에서 알고 있는 요청 몇 개로 먼저 맞춰 보세요.
 
 HTTP 상태 코드는 자주 보는 것만 정리합니다. 전체 목록은 [HTTP 상태 코드 레퍼런스](../../../basics/http-status-codes.md)를 보세요.
 
@@ -357,7 +368,7 @@ $ awk '{b[$3]+=$5} END{for(c in b) print b[c], c}' access.log | sort -rn
 - 프록시 로그 한 줄은 정해진 칸에 정보를 채운 양식이고, 칸의 종류와 순서는 설정의 `logformat`이 정합니다.
 - Squid 기본 형식의 열 칸은 시각, 응답 시간, 클라이언트 IP, 캐시 상태/HTTP 코드, 크기, 메서드, URL, 사용자 이름, 계층 상태/서버 IP, MIME 형식입니다.
 - 시각은 요청이 **끝난** 때의 UTC 유닉스 시간이고, 시작 시각은 "시각 − 응답 시간"으로 어림합니다.
-- HTTP 상태 코드가 "무슨 일이 있었나"를 알려 주고, 캐시 상태는 외부와 실제로 통신했는지를 알려 줍니다. Squid 7에서는 `TCP_REFRESH_HIT` 대신 `TCP_REFRESH_UNMODIFIED`, `CONNECT`는 `TCP_TUNNEL`로 기록됩니다.
+- HTTP 상태 코드가 "무슨 일이 있었나"를 알려 주고, 캐시 상태는 외부와 실제로 통신했는지를 알려 줍니다. Squid 7에서는 `TCP_REFRESH_HIT` 대신 `TCP_REFRESH_UNMODIFIED`, `CONNECT` 줄의 상태 이름은 버전과 TLS 가로채기 여부에 따라 달라지니(`TCP_TUNNEL`, `NONE_NONE` 등) `CONNECT`는 메서드 칸으로 거릅니다.
 - 기본 형식에는 User-Agent, Referer, 읽기 쉬운 시간이 없습니다. 내장 `combined` 형식으로 채울 수 있지만 `%tl`은 서버 현지 시간입니다. Squid 7은 ident(`%ui`)를 없앴습니다.
 - 유닉스 시간은 `date -u -d @숫자`로 한 줄씩, `awk`의 `strftime`으로 한꺼번에 바꿉니다. 원본은 그대로 두고 결과는 새 파일로 저장합니다.
 - 자동 도구와 셸 명령은 튀는 값을 가리켜 줄 뿐이고, 의미는 사람이 다른 증거와 맞춰 보며 찾습니다.

@@ -274,7 +274,9 @@ http_port 3128 ssl-bump tls-cert=/etc/squid/ca/proxy-ca.pem generate-host-certif
 acl localnet src 10.10.0.0/16
 acl research src 10.10.6.0/24
 acl SSL_ports port 443
+acl Safe_ports port 80 21 443 1025-65535
 acl CONNECT method CONNECT
+http_access deny !Safe_ports
 http_access deny CONNECT !SSL_ports
 http_access allow localnet
 http_access deny all
@@ -290,6 +292,13 @@ ssl_bump bump all
 access_log daemon:/var/log/squid/access.log squid
 strip_query_terms off
 cache_dir ufs /var/spool/squid 51200 16 256
+
+# --- 콘텐츠 검사 연동(ICAP) ---
+icap_enable on
+adaptation_send_client_ip on
+icap_service av_resp respmod_precache icap://10.10.4.8:1344/avscan bypass=off
+adaptation_access av_resp allow all
+icap_log daemon:/var/log/squid/icap.log icap_squid
 ```
 
 `#`으로 시작하는 줄은 설명(주석)이라 Squid가 무시합니다. 한 묶음씩 읽어 보겠습니다.
@@ -298,13 +307,17 @@ cache_dir ufs /var/spool/squid 51200 16 256
 
 **네트워크 존재감: `http_port 3128 ...`** Squid가 **TCP 3128번 포트**에서 요청을 기다린다는 뜻입니다. 3128은 Squid의 관례적인 기본 포트지만, 관리자가 8080 같은 다른 값으로 바꾸는 경우도 많습니다. 이 값을 알면 다른 증거를 읽을 수 있게 됩니다. 방화벽 로그에서 "PC → 10.10.4.3:3128"은 정상적인 프록시 이용이고, "PC → 인터넷:443"은 프록시를 우회한 직접 연결이라는 식으로요. 같은 줄의 `ssl-bump`는 이 포트에서 TLS 가로채기를 쓰겠다는 표시이고, `tls-cert=`는 가로채기에 쓸 사내 CA 인증서 파일, `generate-host-certificates=on`은 접속하는 사이트마다 인증서를 즉석에서 만들라는 뜻입니다. `dynamic_cert_mem_cache_size=4MB`는 만든 인증서를 메모리에 4MB까지 보관해 재사용하라는 설정이에요.
 
-**접근 제어: `acl`과 `http_access`.** `acl`(Access Control List)은 "이런 조건을 이 이름으로 부르겠다"는 정의입니다. `acl localnet src 10.10.0.0/16`은 "출발지 주소가 10.10.0.0~10.10.255.255인 요청을 `localnet`이라 부른다"는 뜻이에요. `/16`은 CIDR 표기로, 앞의 16비트(10.10)가 같은 주소 범위라는 뜻입니다. `http_access`는 정의한 조건으로 허용·거부를 정하는데, **위에서부터 처음 맞는 줄이 적용**됩니다. 그래서 순서가 중요합니다. 위 설정은 ① 443이 아닌 포트로의 `CONNECT`는 거부(아무 포트로나 터널을 뚫는 걸 막음), ② 사내 주소는 허용, ③ 나머지는 전부 거부입니다. 조건으로는 주소 말고도 사용자 인증, User-Agent, 요일과 시간, URL 정규 표현식 등을 쓸 수 있습니다.
+**접근 제어: `acl`과 `http_access`.** `acl`(Access Control List)은 "이런 조건을 이 이름으로 부르겠다"는 정의입니다. `acl localnet src 10.10.0.0/16`은 "출발지 주소가 10.10.0.0~10.10.255.255인 요청을 `localnet`이라 부른다"는 뜻이에요. `/16`은 CIDR 표기로, 앞의 16비트(10.10)가 같은 주소 범위라는 뜻입니다. `http_access`는 정의한 조건으로 허용·거부를 정하는데, **위에서부터 처음 맞는 줄이 적용**됩니다. 그래서 순서가 중요합니다. 위 설정은 ① `Safe_ports`에 없는 포트로 가는 요청은 거부(25번 메일 포트처럼 웹이 아닌 서비스로 프록시를 악용하는 걸 막음), ② 443이 아닌 포트로의 `CONNECT`는 거부(아무 포트로나 터널을 뚫는 걸 막음), ③ 사내 주소는 허용, ④ 나머지는 전부 거부입니다. ①과 ②는 Squid가 설치될 때 들어 있는 기본 설정 파일에도 같은 순서로 있는 "권장 최소 규칙"이에요(기본 파일의 `Safe_ports` 목록은 70, 210, 280처럼 지금은 거의 안 쓰는 포트까지 더 길어요). 조건으로는 주소 말고도 사용자 인증, User-Agent, 요일과 시간, URL 정규 표현식 등을 쓸 수 있습니다.
 
 조사자에게 이 부분이 중요한 이유는, **어떤 요청이 거부됐는지**와 **거부된 요청이 로그에 어떻게 찍히는지**를 이해하게 해 주기 때문입니다. 예를 들어 `research`처럼 따로 정의된 그룹이 있다면, 그 그룹에만 다른 규칙이나 별도 로그가 걸려 있을 수 있다는 신호입니다.
 
 **TLS 가로채기 규칙: `ssl_bump`.** Squid는 TLS 연결을 몇 단계(step)로 나눠 처리하면서, 단계마다 "들여다볼지(peek), 그냥 통과시킬지(splice), 가로챌지(bump)"를 정합니다. 위 설정은 ① 첫 단계에서 클라이언트가 보낸 인사(Client Hello)를 엿봐서 접속하려는 서버 이름을 알아내고(`peek step1`), ② 그 이름이 은행·의료 예시 도메인이면 가로채지 않고 통과시키고(`splice no_bump`), ③ 나머지는 모두 가로챕니다(`bump all`). 규칙이 하나도 맞지 않으면 기본 동작은 `splice`(통과)입니다.
 
 조사자에게는 ②가 핵심입니다. `.bank.example`과 `.health.example`에 대한 기록은 로그에 `CONNECT` 한 줄로만 남습니다. 5.2절에서 말한 "URL이 없는 건 예외 목록 때문일 수 있다"를 설정에서 직접 확인하는 셈이에요.
+
+**콘텐츠 검사 연동: `icap_*`와 `adaptation_*`.** ICAP(Internet Content Adaptation Protocol)은 프록시가 지나가는 요청이나 응답을 **다른 검사 서버**(백신, DLP 같은 정보 유출 방지 제품)에 넘겨 "이거 통과시켜도 되나?"를 묻는 규약입니다. `icap_enable on`으로 기능을 켜고, `icap_service`로 검사 서버를 정의해요. 위 줄은 "서버가 돌려준 응답을 캐시에 넣기 전에(`respmod_precache`) `10.10.4.8`의 1344번 포트(ICAP 기본 포트) 백신 서비스로 보낸다"는 뜻입니다. `bypass=off`는 검사 서버가 죽으면 응답도 막으라는 뜻이고(기본값), `on`이면 검사 없이 그냥 통과시킵니다. `adaptation_access`가 어떤 요청을 그 서비스로 보낼지 정하고, `adaptation_send_client_ip on`은 검사 서버에 원래 PC 주소를 `X-Client-IP` 머리글로 알려 줍니다. 옛 설정 예시에서는 이 줄이 `icap_send_client_ip`라는 이름으로 나오는데, Squid 6.14에서 확인해 보니 옛 이름도 오류 없이 받아들여요.
+
+조사자에게 이 블록은 **증거가 한 군데 더 있다**는 신호입니다. 검사 서버 자체의 로그(어떤 파일을 악성으로 판정했나, 어떤 업로드를 DLP가 막았나)가 있고, `icap_log`가 켜져 있으면 프록시 쪽에도 ICAP 거래 기록이 따로 남아요(`icap_log`의 기본값은 `none`이라 꺼져 있음). 또 `bypass=on`이었다면 "검사 서버가 멈춘 시간에는 아무 것도 검사되지 않았다"는 뜻이니, 검사 서버 로그에 빈 시간이 있으면 그 시간대 다운로드는 따로 의심해 봐야 합니다. TLS 가로채기와 함께 쓰면 검사 서버는 **복호화된** 내용을 보게 된다는 점도 기억해 두세요.
 
 **로그와 캐시.** `access_log daemon:/var/log/squid/access.log squid`는 접근 로그를 `/var/log/squid/access.log`에 Squid 기본 형식(`squid`)으로 쓰라는 뜻입니다. 앞의 `daemon:`은 별도 도우미 프로세스가 파일에 쓰게 하는 방식이에요. 형식 이름이 `squid`가 아니라 직접 정의한 이름이라면, 같은 설정 파일 어딘가에 `logformat` 줄이 있을 테니 찾아서 필드 순서를 확인해야 합니다(1.3강). `strip_query_terms off`는 URL의 `?` 뒤 쿼리 문자열까지 기록하라는 뜻입니다. Squid의 기본값은 `on`이라 **쿼리 문자열을 지우고** 기록합니다. 개인정보 보호를 위한 기본값이라, `off`로 바꿀 때는 권한 있는 사람들과의 협의가 필요해요. `cache_dir ufs /var/spool/squid 51200 16 256`은 `ufs` 방식 디스크 캐시를 `/var/spool/squid`에 최대 51,200MB(50GB)까지 두고, 그 아래를 1단계 폴더 16개, 각각 2단계 폴더 256개로 나눠 저장하라는 뜻입니다. 캐시 파일이 `/var/spool/squid/00/05/000005F4`처럼 숫자 폴더 두 단계 아래에 생기는 이유가 이것입니다(1.5강).
 
@@ -333,6 +346,7 @@ cache_dir ufs /var/spool/squid 51200 16 256
 | `strip_query_terms`가 기본값(`on`) | `?id=8812` 같은 쿼리 문자열이 지워짐 | 검색어, 피싱 링크의 식별자, C2의 명령 파라미터가 로그에 없음 |
 | `cache_dir` 없음 | 캐시는 메모리에만 | 재시작하면 캐시 증거 소멸. 살아 있는 동안 확보해야 함 |
 | `access_log`가 두 줄 | 조건에 따라 두 파일에 나눠 기록 | 한 파일만 보면 일부를 놓침 |
+| `icap_enable on`과 `icap_service`가 있음 | 응답·요청이 검사 서버를 거침. `icap_log`가 켜져 있으면 별도 ICAP 로그 | 백신·DLP 서버의 판정 로그를 함께 확보. `bypass=on`이면 검사 서버 장애 동안 검사 없이 통과 |
 | `http_port`가 투명 모드(`intercept`) | 요청 줄이 원 서버 형식, `CONNECT` 없음 | 3.2절의 "CONNECT 줄로 HTTPS 찾기"가 통하지 않음 |
 
 ### 8.4 실제 조사에서는 이렇게 해석합니다 { #interpretation }

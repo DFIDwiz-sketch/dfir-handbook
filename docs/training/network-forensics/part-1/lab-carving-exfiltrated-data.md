@@ -14,6 +14,7 @@ tags:
     - Find **the relevant TCP stream** in a full-packet pcap and isolate it
     - Extract **the uploaded content (payload)** from that stream, two different ways, and confirm with hashes that the results match
     - **Unwrap the extracted data in several steps** (multipart → Base64 → ZIP) back to the original files
+    - Save a single form field the dissector has split out (Export Packet Bytes), and read the extracted files' metadata (times inside the ZIP, the Office author)
     - Tell the "test upload" from the "real upload", and decide what you can state as fact about the recovered document
     - [Caution] if packets were retransmitted, simply concatenating packet contents produces the wrong file (tested directly)
 
@@ -239,6 +240,17 @@ awk 'BEGIN{RS="\r\n"} /name="content"/{f=1;next} f==1&&/^$/{f=2;next} f==2&&/^--
 !!! warning "[Caution] This awk fits this file"
     This short command relies on this file's particulars: "there's one `content` field, and no line inside the value starts with `--`". Base64 contains no `-`, so it's safe here, but in plain-text or binary fields the value could contain such a line. To be exact, stop only at the line that matches **the actual boundary string** (`--` plus the `boundary=` value from the header). Splitting fields like this is safer left to a tool that properly parses multipart, such as Python's `email` module. Whatever the method, record the result's size and hash.
 
+**[Supplement] Let Wireshark's dissector split the fields.** Wireshark already shows a multipart body split into its fields. In the GUI, pick stream 3's `POST` packet, and in the packet details pane select the `Data (… bytes)` line under `MIME Multipart Media Encapsulation` → `Encapsulated multipart part:` (the one whose header says `name="content"`). Then **File → Export Packet Bytes…** (Ctrl+Shift+X) saves just that field's value to a file. That menu item saves "the bytes of the field you've selected", as they are. Here's the same thing with tshark:
+
+```bash
+tshark -n -r exfil.pcap -Y 'tcp.stream == 3 && http.request' -T fields -e data.data \
+  | cut -d, -f1 | tr 'a-f' 'A-F' | tr -d '\n' | basenc --base16 -d > content-ws.b64
+```
+
+`data.data` gives each field's value in hex, joined with commas when there are several fields. `cut -d, -f1` keeps the first (`content`). Field order can differ between requests, so print `-e mime_multipart.header.content-disposition` alongside first to see which position `content` is in.
+
+**(Actual output)** The original `exfil.pcap` was no longer around when this was added, so I captured an upload of the same shape again using the method in section 2 (a Base64-encoded ZIP in the `content` field, plus an `expire` field) and checked it on that. tshark 4.2.2 showed the field value as `Data (2760 bytes)`, and the file extracted with the command above matched the uploaded Base64 file byte for byte under `cmp`. The `\r\n` before the boundary wasn't included. Because the dissector matches the boundary properly, this method doesn't share the awk one-liner's limitation.
+
 ### 6.2 Decode Base64, then check the file type { #base64 }
 
 ```bash
@@ -292,6 +304,40 @@ That's the content of `memo.txt`. `orchid-b7-results.csv` was a 401-line table: 
 
 !!! warning "[Caution] Opening extracted files"
     These were text files, so we read them directly, but extracted files **may have been crafted by an attacker**. For documents or executables, as in lesson 1.5, look first in an analysis environment cut off from the network, preferably with tools that don't execute the content (`strings`, format-specific analysers). If a document reaches out to an external address when opened, it can tip off the other side that you're investigating (the OPSEC point from lesson 1.4).
+
+### 6.4 [Supplement] Checking the extracted files' metadata { #metadata }
+
+Once you've read the content, also check **what the file says about itself** (its metadata). It's a lead on who made it and when, but the values were written by the creating program and clock, so treat them as **claims**.
+
+**Times inside the ZIP.** The `03:53` that `unzip -l` showed is the DOS-format time in the basic ZIP header, so it has no time zone (section 7.2). Tools such as Info-ZIP `zip`, however, also write an extra field (UT) holding a UTC-based time. `zipinfo -v` shows both. Below is a file made with `zip` in a shell set to `Australia/Sydney`, viewed from a UTC shell.
+
+**(Actual output)**
+
+```text
+  file last modified on (DOS date/time):          2026 Dec 10 13:19:42
+  file last modified on (UT extra field modtime): 2026 Dec 10 02:19:42 local
+  file last modified on (UT extra field modtime): 2026 Dec 10 02:19:42 UTC
+```
+
+The 11-hour gap between the two is a lead on the creating computer's time zone (Sydney daylight time, UTC+11). Files made with Python's `zipfile`, like this lab's ZIP, have no UT field (`length of extra field: 0 bytes`), so only the DOS time is there. The `local` line from `zipinfo -v` is converted to **the analysis machine's** time zone, so record the UTC line.
+
+**Office documents.** `.docx`, `.xlsx` and `.pptx` files are ZIPs inside too, so if an extracted file is one of these, `docProps/core.xml` holds the author and times. You can read it without opening the document (for the same reason as the caution in section 6.3).
+
+```bash
+unzip -p summary.docx docProps/core.xml \
+  | grep -oE '<(dc:creator|cp:lastModifiedBy|dcterms:created|dcterms:modified)[^<]*'
+```
+
+**(Actual output)** Values from a document made for this exercise.
+
+```text
+<dc:creator>h.park
+<cp:lastModifiedBy>h.park
+<dcterms:created xsi:type="dcterms:W3CDTF">2026-11-04T09:12:00Z
+<dcterms:modified xsi:type="dcterms:W3CDTF">2026-11-05T03:51:00Z
+```
+
+The author (`creator`) and last editor (`lastModifiedBy`) usually come from the Office user name on that computer, and times ending in `Z` are UTC. If the document was modified a few minutes before the upload, you can form the hypothesis that it "was touched up just before being uploaded". But anyone can change these values easily (the ones in this example were typed in by hand), so to identify a person, confirm with other evidence such as account and device records. For a PDF, `pdfinfo` or `exiftool` shows the same kind of information.
 
 ## 7. Step 5: what can you say? { #interpret }
 
@@ -356,8 +402,9 @@ So carve with **tools that reassemble streams by TCP sequence number**, not tool
 
 - Logs tell you "something was uploaded"; packets tell you "**what** was uploaded", but only when it's plaintext.
 - Tabulating `http.request` and looking at `POST`, size and `Content-Type` found the candidate streams. Of the two uploads, 268 and 5,559 bytes, the larger was our focus.
-- There were two ways to extract: **HTTP object export** (which also exports `POST` bodies) and **raw stream bytes** (`-z follow,tcp,raw`). Their results had the same hash.
+- There were two ways to extract: **HTTP object export** (which also exports `POST` bodies) and **raw stream bytes** (`-z follow,tcp,raw`). Their results had the same hash. If you need just one form field, Wireshark's **Export Packet Bytes** (tshark's `-e data.data`) saves the value the dissector has already split out.
 - There were three layers: **multipart → Base64 → ZIP**. `UEsDB` is the usual start of a Base64-encoded ZIP, and file types are judged by magic number, not extension. The recovered ZIP's hash matched the original.
+- **Metadata** such as the times inside a ZIP or an Office document's `docProps/core.xml` is a lead, but it's an easily altered claim, so confirm it with other evidence.
 - A short test upload followed by the real one, plus the memo's content, is circumstantial evidence of intent; the device, the person and the authenticity of the data are confirmed with other evidence.
 - **[Caution]** With a retransmission present, simply concatenating packet contents bloated the result to 11,372 bytes. Carve with tools that reassemble streams by TCP sequence number, and check that the result is complete.
 
