@@ -483,14 +483,14 @@ Let's find out what those single-packet records are.
 
 ```bash
 nfdump -R flows/user -q -t $W -A srcip,dstport -o 'fmt:%ts %te %sa %dp %fl %pkt %byt' \
-  'src ip 10.10.6.23 and dst port 445 and flags S and not flags A'
+  'src ip 10.10.6.23 and dst port 445 and flags 0x02'
 nfdump -R flows/user -q -t $W -A dstip,srcport -o 'fmt:%ts %te %da %sp %fl %pkt %byt' \
   'dst ip 10.10.6.23 and src port 445 and flags S and flags A and packets 1'
 nfdump -R flows/user -q -t $W -o 'fmt:%ts %sa %sp %da %dp %flg %pkt' \
   'dst ip 10.10.6.23 and src port 445 and flags R'
 ```
 
-- First: records the starting PC sent to 445 that **have a SYN but never an ACK**: it said "let's connect" and then sent nothing more.
+- First: records the starting PC sent to 445 with **only SYN set** (`flags 0x02`, lesson 3.3, section 6.1), so no ACK and no RST. `flags S and not flags A` gives the same 253 records in this data, but that condition also includes records with SYN and RST both set. In other words, it said "let's connect" and then sent nothing more.
 - Second: the reverse, records from 445 back to the starting PC that **have SYN and ACK and a single packet**: hosts that replied with one SYN-ACK ("go ahead") and nothing else.
 - Third: hosts that sent an RST (connection refused) from 445. `%flg` shows the TCP flags as letters.
 
@@ -597,12 +597,80 @@ Let's put the results together in time order. "Source" says which flows we saw i
 - **Security log on the database server**: 4624 (logon type 10) around 02:15, and the process that made the **outbound** SMB connections after 02:40 (if an endpoint detection tool or Sysmon network-connection records exist).
 - **Share-access records on the admin PC**: event ID 5140 (a network share object was accessed) records who connected to which share. It shows which share the database and the user PC connected to, and under which accounts. It's only written if file-share auditing is enabled.
 - **`10.10.6.15` and the file server**: 4624 (logon type 3, network logon) and 5140 around 21:06 on Wednesday.
-- **Packets**: if pcaps from the same period survive, the SMB sessions will show file names and content (lessons 3.9 and 3.10). If SMB 3 encryption was on, even the file names won't be visible.
+- **Packets**: if pcaps from the same period survive, the SMB sessions will show file names and content (section 11, lessons 3.9 and 3.10). If SMB 3 encryption was on, even the file names won't be visible.
 - **Ask the administrators**: did anyone do remote work in Thursday's small hours, and what was the `10.10.5.11` work at 12:29 (section 5)?
 
 For collecting and reading Windows event logs, see [lesson 2.11](../part-2/windows-event-logs.md).
 
-## 11. 2026 supplement { #updates-2026 }
+## 11. From flows to packets: pulling out only what you need { #flow-to-pcap }
+
+**Goal:** some of the "what flows can't tell you" column in section 10 can be answered if packets survive. But even if the company keeps a week of full packet capture, that can run to several terabytes. Use the flows as **an index that tells you what to pull from the packet store**. Here we pick out exactly the early-Thursday SMB connections and extract them into a small pcap.
+
+**① Narrow the target with flows.** Pick only the **large records** between the three addresses in the chain.
+
+```bash
+W2='2026/11/12.02:00:00-2026/11/12.04:00:00'
+nfdump -R flows/core -q -t $W2 -A srcip,dstip,dstport -O tstart -o 'fmt:%ts %te %sa %da %dp %fl %byt' \
+  'host in [ 10.10.1.50 10.10.5.12 10.10.6.23 ] and bytes > 10000000'
+```
+
+- `host in [ … ]`: matches when any address in the list is either the source or the destination. With several addresses, you don't need a long `host A or host B or …`.
+- `bytes > 10000000`: keeps only records where **a single record** exceeds 10 MB. It's a condition on each record, not on the pair's total, so a transfer split into thousands of small records won't match. In that case lower the threshold or look at the totals after grouping with `-A`.
+
+**(Actual output)**
+
+```text
+2026-11-12 02:40:09.000 2026-11-12 02:51:05.489       10.10.1.50       10.10.5.12    445     5  514.6 M
+2026-11-12 03:20:44.004 2026-11-12 03:21:45.677       10.10.5.12       10.10.6.23  64841     1  102.4 M
+2026-11-12 03:21:50.741 2026-11-12 03:23:21.550       10.10.5.12       10.10.6.23  64844     1  103.3 M
+2026-11-12 03:23:29.274 2026-11-12 03:25:07.429       10.10.5.12       10.10.6.23  64846     1  107.7 M
+2026-11-12 03:25:14.114 2026-11-12 03:26:32.159       10.10.5.12       10.10.6.23  64848     1  105.2 M
+2026-11-12 03:26:36.099 2026-11-12 03:28:01.986       10.10.5.12       10.10.6.23  64852     1  105.0 M
+```
+
+Out come the five connections from the database to the admin PC's port 445 (grouped into one line) and the five connections going down from the admin PC's port 445 to the user PC. Now we know **when** (02:40:09 to 03:28:02), **between whom** (the three addresses) and **which port** (TCP 445) to extract.
+
+**② Leave a margin of time.** Make the extraction window **a few minutes wider on each side** than the flow times. There are three reasons. The device that made the flows and the device that captured the packets may have different clocks; the active timeout can split one connection into several records, so the first record may start later than the real connection did; and you'll want the packets around the connection (DNS lookups, authentication) as well. Here we added five minutes either side, giving 02:35 to 03:33.
+
+**③ Cut by time, then filter by address and port.**
+
+```bash
+editcap -A "2026-11-12 02:35:00" -B "2026-11-12 03:33:00" core.pcap thu.pcap
+capinfos -c -a -e thu.pcap
+tcpdump -r thu.pcap -w smb-thu.pcap 'tcp port 445 and host 10.10.5.12 and (host 10.10.1.50 or host 10.10.6.23)'
+capinfos -c -a -e smb-thu.pcap
+tshark -r smb-thu.pcap -T fields -e tcp.stream | sort -u | wc -l
+stat -c '%s %n' core.pcap thu.pcap smb-thu.pcap
+```
+
+- `editcap -A … -B …`: keeps only packets after (`-A`) and before (`-B`) those times. The times are read in **the running shell's time zone**. This lesson assumes `TZ=Asia/Seoul`, so they're written in KST.
+- `tcpdump -r … -w … 'filter'`: reads a saved file and writes only the packets that match the BPF (capture filter, [lesson 1.7](../part-1/bpf.md)) to a new file. The filter is a straight translation of ①: packets with the admin PC on one side, the database or the user PC on the other, and port 445. On a huge store, cutting by time first is far faster, so keep that order.
+- `tcp.stream`: the number tshark gives each TCP connection. The count of distinct numbers is the number of connections.
+
+**(Actual output)** (last three lines of each `capinfos`; tcpdump's status messages left out)
+
+```text
+Number of packets:   1071 k
+First packet time:   2026-11-12 02:35:00.154306
+Last packet time:    2026-11-12 03:32:58.683831
+Number of packets:   1040 k
+First packet time:   2026-11-12 02:40:09.000000
+Last packet time:    2026-11-12 03:28:01.988909
+10
+425212220 core.pcap
+94324876 thu.pcap
+72866944 smb-thu.pcap
+```
+
+**Result.** After cutting just over an hour out of the week of core pcap and filtering with the BPF, **exactly 10** connections are left, the same number as the flow records in ①. The first packet at 02:40:09 and the last at 03:28:01 also match the flow times. This practice pcap holds headers-only dummy packets, so the files are small, but at original size the week is about 6 GB (`capinfos -d` gives a data size of 5,966 MB), and a real company's would be orders of magnitude bigger. Read the small extracted file with the methods from lesson 3.9, and recover files from it with the methods from lesson 3.10.
+
+**Things to watch.**
+
+- **Leave the original alone and cut a copy.** For the extracted file, record which original it came from, with which time window and which filter, and keep a hash (evidence handling, lesson 2.4). Someone else should be able to produce the same file with the same commands.
+- **A filter that's too narrow loses context.** This filter threw away the admin PC's other connections (the database RDP from 02:15, for instance). It's safer to extract broadly first, say `host 10.10.5.12`, and narrow down from there.
+- **What isn't in the flows can't be picked from the packets either.** Movement within the same /24 isn't in the core switch's pcap any more than in its flows (section 9). Check first which point the packet store was captured at.
+
+## 12. 2026 supplement { #updates-2026 }
 
 - **[Supplement] Where this sits in MITRE ATT&CK** (checked: 2026-12-09). In the current release (v20.1), lateral movement is tactic TA0008, and the connections in this lab fall under the T1021 (Remote Services) sub-techniques T1021.001 (Remote Desktop Protocol) and T1021.002 (SMB/Windows Admin Shares). Moving data between machines overlaps with the description of T1570 (Lateral Tool Transfer), but that technique is about moving **tools**. When you tag a report with technique IDs, keep what flows confirmed (the connections) separate from what you inferred (the purpose). [TA0008](https://attack.mitre.org/tactics/TA0008/), [T1021](https://attack.mitre.org/techniques/T1021/), [T1570](https://attack.mitre.org/techniques/T1570/).
 - **[Supplement] RDP uses UDP 3389 too** (checked: 2026-12-09). Microsoft's port guidance lists RDP's standard port as "TCP and UDP 3389", and UDP transport is used alongside TCP when network conditions allow. This lab's practice data only has TCP, but in a real investigation don't filter it away with `proto tcp`: **look at UDP 3389 as well**. [Ports used by Remote Desktop Services](https://learn.microsoft.com/en-us/troubleshoot/windows-server/remote/ports-used-by-rds).
@@ -612,7 +680,7 @@ For collecting and reading Windows event logs, see [lesson 2.11](../part-2/windo
 - **[Caution] The `-b`/`-B` problem in 1.7.9** (checked: 2026-12-09). Version 1.7.9, released in September 2026, shipped with a known issue: built with gcc's default optimisation (`-O3`), bidirectional aggregation (`-b`/`-B`) **can silently give wrong results**. It was fixed in 1.7.10 the next day (clang builds aren't affected). If, as in section 6.2, you're drawing conclusions from the volumes in each direction, make sure you aren't on 1.7.9, and cross-check once against the totals from the one-direction records. [nfdump Releases](https://github.com/phaag/nfdump/releases).
 - **[Supplement] Time conditions in newer nfdump** (checked: 2026-12-09). From 1.7.6, the `-t` used in sections 4 and 5 is classed as legacy, and `first seen`/`last seen` filters can express "flows overlapping the window" directly. Details are in [lesson 3.3, section 12](nfcapd-nfdump.md#updates-2026).
 
-## 12. Summary { #summary }
+## 13. Summary { #summary }
 
 - Lateral movement uses administrators' routes (SMB, RDP, WinRM, SSH), so you find it through **context**, not ports. Layer up never-before-seen pairs, direction that doesn't fit the role, out-of-hours timing, chains and the shape of the connection.
 - Weekly totals bury short events. Asking **the same question night after night** puts the normal that repeats every day (the backup) right next to the one-off event. Use `TZ` to match the time zone of the incident.
@@ -620,6 +688,7 @@ For collecting and reading Windows event logs, see [lesson 2.11](../part-2/windo
 - Merging both directions with `-B` lets you read **who opened the connection** and **which way the data flowed** separately. The same 445 connection can be an upload or a download.
 - A chain (B→C while A→B is open) is the trace of a stepping stone. Remember that `-a` can stitch the same 5-tuple together across several days.
 - The core switch's flows can't see movement within a segment. Without a sensor, record that gap in the report.
+- If packets survive, use the flows as an index and extract only the connections you need with a time window (plus a margin either side) and a BPF.
 - Flows give you **who, when, where to and how much**. Which account and what was done are confirmed from logon records, share-access records and packets.
 
 ## Review questions { #review }
