@@ -2,9 +2,17 @@
 
 **Module 0 · SOC investigation basics**　About 30 minutes · Browser lab
 
+## Your first decision on a suspected AI-assisted phish { #ai-attack-and-defense }
+
+An employee reports a convincing delivery email and says they opened the link. You are the analyst on duty. **Do you need to secure the employee’s account right now?** Which records would you ask for?
+
+An attacker can use generative AI to draft and localize phishing material. Google Threat Intelligence observed APT42 using Gemini to draft and edit material for phishing campaigns. Google observed the model activity. The recipient’s SOC typically starts with its own mail, sign-in and mailbox audit records. [Google Threat Intelligence report](https://cloud.google.com/blog/topics/threat-intelligence/threat-actor-usage-of-ai-tools)
+
+**Delivery of an email**, **access to an account** and **a change to mailbox settings** are separate events. Reading them in context helps an analyst decide how far the incident went. The defender can do this while the origin of the message text remains unconfirmed. Practise matching records in the shipping example below, then return to the phishing report and decide which account needs action.
+
 ## What you will learn { #objectives }
 
-**Learn to verify an AI assistant’s claim of completion using logs.** In this lesson, completion means that the shipping system saved a new pickup location. By the end, you should be able to name the record that proves the change and explain how it belongs to the customer’s request.
+**Learn to verify whether suspicious activity resulted in a real system change.** In this lesson, completion means that the shipping system saved a new pickup location. By the end, you should be able to name the record that proves the change and explain how it belongs to the customer’s request.
 
 At 09:35, support calls the security operations centre (SOC). “The customer asked us to move their parcel to the blue locker. The assistant says it changed the delivery address. The dispatch screen still shows the old location.” Which would you check first: **the conversation history** or **the shipping change history**? Read both below, then give a reason for your choice.
 
@@ -163,6 +171,28 @@ The desk wants to rely on the allowed policy decision. Which row adds informatio
 | A customer disputes a confirmed change like C | Preserve C03, ask dispatch to check shipment status and decide on a hold, then confirm intent via a registered channel. | If a correction is authorized, compare the new change record with the dispatch display. |
 
 Some systems acknowledge a request once it enters a queue. Follow the job ID to its terminal result and the authoritative change history. Timing alone can join unrelated work, as card B demonstrates. For guidance on interaction identifiers and recording operation outcomes, see the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
+
+## Practice · From a phishing report to an account decision { #phishing-check }
+
+Return to the opening report. In this **fictional lab**, Min and Jun received the same delivery email. The company verified that it collected sign-in and mailbox audit records for both accounts over the investigation window.
+
+| UTC | Source | Practice record | What it establishes |
+|---|---|---|---|
+| 10:00 | Mail gateway | `E01 delivered, campaign=M-19, users=min,jun` | Both employees received the campaign message. |
+| 10:04 | Sign-in system | `E02 sign_in, user=min, session=S-24, result=success` | Min’s account signed in and established session S-24. |
+| 10:09 | Mailbox audit | `E03 forwarding_rule_created, user=min, session=S-24, destination=external, result=success` | The same session created an external forwarding rule. |
+| 10:13 | Verification ticket, using the registered contact | `E04 user=min, denies_session_and_rule` | Min denies both the sign-in and the rule creation. |
+
+Jun had no new sign-in or rule creation observed during the same window. **Which account should get immediate protection, what action applies to both recipients, and what evidence would establish whether a message actually left the company?**
+
+??? success "Decision · Act on Min’s account first"
+    Match `user=min` and `session=S-24` across E02 and E03, then use E04 to support escalation for suspected account compromise. An approved forward can produce a similar creation event, so verify authorization. Give the event IDs to the response team and ask the account team to revoke active sessions and address the unauthorized forwarding rule. [Australian Signals Directorate guidance on recovering from business email compromise](https://www.cyber.gov.au/guidance/recover-from-business-email-compromise)
+
+    Ask mail administrators to scope and quarantine the campaign message for both recipients. For Jun, the supplied evidence establishes receipt. For Min, look up messages to the external destination in **message trace** and inspect their delivery results to assess whether mail was forwarded.
+
+    The shipping example used call K-2 to connect a request to a saved change. This investigation uses session S-24 to connect access to a mailbox change. The later phishing module applies that method across reports and tests detection against authorized changes.
+
+**Prepare for the next incident** by restricting unapproved external automatic forwarding and alerting the SOC when a new external forwarding rule is created. Use a test account to verify that unauthorized forwarding is blocked and normal internal mail still arrives. [Australian Signals Directorate communications security guidance, page 36](https://www.cyber.gov.au/sites/default/files/2023-11/ACSC_Business_Continuity_in_a_Box_Communications.pdf#page=36)
 
 ## Knowledge check and handover { #review }
 
