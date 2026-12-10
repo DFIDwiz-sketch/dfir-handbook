@@ -10,6 +10,14 @@ Notes from courses and training I've taken, re-worked into my own reference and 
 
 <div class="grid cards" markdown>
 
+-   :material-robot-angry-outline:{ .lg .middle } **SOC Defence Against AI-Accelerated Attacks**
+
+    ---
+
+    A five-module course on how AI speeds up attacks and how SOC analysts move to behaviour, telemetry and automation-based defence. Starts with the course overview; Lesson 1.1 covers rapid N-day weaponisation, low-and-slow recon and JA3/JA4 vs User-Agent detection, with a local lab.
+
+    [:octicons-arrow-right-24: AI-Accelerated SOC](ai-accelerated-soc/index.md)
+
 -   :material-shield-account:{ .lg .middle } **Antisyphon Training**
 
     ---

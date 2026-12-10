@@ -10,6 +10,14 @@ title: 트레이닝
 
 <div class="grid cards" markdown>
 
+-   :material-robot-angry-outline:{ .lg .middle } **AI 가속 공격 대응 SOC 과정**
+
+    ---
+
+    AI가 공격 속도를 어떻게 바꾸었는지, SOC 분석가가 행위·텔레메트리·자동화 중심 방어로 어떻게 전환하는지 다루는 5개 모듈 과정. 과정 개요부터 시작하며, 1.1강은 N-day 고속 무기화, 저속·분산 정찰, JA3/JA4와 User-Agent 불일치 탐지와 로컬 실습을 다룹니다.
+
+    [:octicons-arrow-right-24: AI 가속 공격 대응](ai-accelerated-soc/index.md)
+
 -   :material-shield-account:{ .lg .middle } **Antisyphon Training**
 
     ---
