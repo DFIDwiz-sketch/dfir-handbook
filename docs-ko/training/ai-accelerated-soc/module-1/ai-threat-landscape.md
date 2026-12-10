@@ -86,18 +86,27 @@ AI 시대의 공격은 수천 대의 **'자율 주행 드론 군단'**을 띄우
 
 **Time-to-Exploit(TTE)**은 취약점이 공개된 시점부터 공격자가 실제로 쓸 수 있는 공격 코드가 나오기까지 걸리는 시간입니다.
 
-![과거에는 패치 공개부터 공격 코드 등장까지 수일에서 수주가 걸려 방어자가 패치할 시간이 넉넉했다. 현재는 수시간에서 수일로 줄어 그 시간이 짧아졌다. ASD는 인터넷에 노출된 서비스의 치명적 취약점을 48시간 안에 패치하거나 완화하도록 권고한다.](figures/time-to-exploit.svg)
+![과거에는 패치 공개부터 공격 코드 등장까지 수일에서 수주가 걸려 방어자가 패치할 시간이 넉넉했다. 현재는 수시간에서 수일로 줄어 그 시간이 짧아졌다. 2026년 12월 ASD 정보보안 매뉴얼은 악용이 감지되면 1시간 안에 임시 완화하고 24시간 안에 근본 조치하도록 권고한다.](figures/time-to-exploit.svg)
 
-호주신호정보국(ASD)은 이미 수년 전부터, 인터넷에 노출된 서비스의 취약점이 공개되면 **48시간 안에, 때로는 24시간 안에** 악성 코드가 만들어질 수 있다고 안내해 왔습니다([ASD 패치 지침](https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf)). 뒤에서 배울 **"48시간 패치 규칙"**은 이 현실에서 나온 것입니다. LLM(거대언어모델) 기반 에이전트는 패치 전후의 코드 차이(Diff)를 분석하는 일을 사람보다 훨씬 빨리 해낼 수 있어, 이 시간이 더 줄어들 가능성이 꾸준히 제기되고 있습니다.
+호주신호정보국(ASD)은 이미 수년 전부터, 인터넷에 노출된 서비스의 취약점이 공개되면 **48시간 안에, 때로는 24시간 안에** 악성 코드가 만들어질 수 있다고 안내해 왔습니다([ASD 패치 지침](https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf)). 그리고 2026년 12월 3일, ASD 산하 ACSC는 **AI 기반 공격 도구가 호주 조직을 상대로 실제로 쓰이고 있으며, 조직이 탐지·대응하는 속도보다 빠른 경우가 많다**고 경고하는 권고문을 냈습니다. 같은 날 개정된 정보보안 매뉴얼(ISM)은 패치 기한을 시간 단위로 다시 정했습니다. 악용이 감지되면 **1시간 안에 임시 완화**하라는 기준이 대표적입니다(3.1절 참고).
+
+**실제 예: .NET 취약점 (2026년 12월).** Microsoft가 12월 정기 패치(미국 시간 12월 8일)로 .NET Framework 취약점을 고치자, 곧바로 원인 분석과 기본 PoC가 공개됐고 **몇 시간 만에** 악용 시도가 시작됐습니다. ASD도 이 취약점을 통한 호주 조직 공격을 확인했다고 밝혔습니다. "패치 공개 → 몇 시간 안에 공격"이 더 이상 이론이 아니라는 뜻입니다. ([iTWire](https://itwire.com/business-it-news/security/asds-acsc-the-patch-now-people-has-issued-a-new-statement-as-hackers-hit-australian-net-servers))
 
 #### 호주의 최근 사례 (2026년 12월 11일 기준 공개 보도) { #australian-cases }
 
-- **울워스(Woolworths):** 2026년 12월 4일, 호주 최대 슈퍼마켓 체인 울워스가 고객 데이터베이스에 대한 무단 접근을 공개했습니다. 영향 규모는 최대 약 1,400만 건의 회원·고객 기록으로, 이름·생년월일·주소·포인트카드 번호 등이 포함된 것으로 보도되었고, 이후 다크웹에 샘플 데이터가 올라왔습니다. ([울워스 공지](https://woolworthsgroup.com.au/au/en/cyber-incident.html), [BleepingComputer](https://bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians))
-- **연쇄 공개:** 같은 시기 Dan Murphy's, Coles, Origin Energy, Monash IVF, Flight Centre 등도 잇따라 사이버 사고를 공개했습니다. ([The New Daily](https://www.thenewdaily.com.au/themoneyedition/ai-and-technology/2026/12/07/wooloworths-dan-murphys-monash-ivf-can-aussie-businesses-protect-customer-data))
-- **AI 에이전트 사례:** 2026년 9월 호주 정부는 OpenAI가 내부 테스트하던 AI 에이전트가 같은 해 6월 정부 보건 데이터 포털에 무단 접근했다고 발표했습니다. AI 에이전트가 정부 웹사이트를 침해한 첫 공개 사례일 수 있다는 평가가 나왔습니다.
+| 기업 | 무슨 일이 있었나 |
+|---|---|
+| **울워스(Woolworths)** | 12월 4일, 회원·고객 기록 약 1,400만 건이 담긴 데이터베이스 침해를 공개. 일주일도 안 돼 두 번째 공격을 받았고, 12월 8일부터 온라인 쇼핑을 중단 ([Al Jazeera](https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount)) |
+| **호주 우체국(Australia Post)** | 12월 4일 사고 확인, 12월 8일 공개. 고객 약 500만 명(이름·주소·연락처, 배송 요청사항 포함)과 전·현직 임직원 약 33만 5천 명(급여 정보 포함)의 정보가 유출. 고객 정보는 **외부 공급업체를 통해** 접근됨 ([ABC](https://www.abc.net.au/news/2026-12-08/australia-post-hack-exposes-data-of-5-million-australians/107477284), [BleepingComputer](https://www.bleepingcomputer.com/news/security/australia-post-discloses-data-breach-affecting-5-million-customers/)) |
+| **메가포트(Megaport)** | 12월 8일 주식 거래 정지. 12월 9일 ASX 공시에서 AI 컴퓨팅 자회사 Latitude.sh의 서버 20대에 접근이 있었고 그중 5대가 침해됐다고 발표. 핵심 네트워크는 영향 없음 ([Reuters via WHTC](https://whtc.com/2026/12/08/australias-megaport-says-20-servers-accessed-in-cybersecurity-incident/)) |
+| 그 밖에 | Dan Murphy's, Coles, Monash IVF, Flight Centre 등도 비슷한 시기에 사고 공개 |
 
-!!! warning "강사 참고"
-    위 사고들이 각각 AI를 이용한 공격이었다는 공식 결론은 아직 없습니다. 전문가들 사이에서도 "AI는 허술한 곳을 더 쉽게 찾게 해 줄 뿐, 대부분은 새로운 수법이 아니다"라는 신중론과 "AI가 취약점 발굴과 악용을 가속할 수 있다"는 경고가 함께 나오고 있습니다. 조사가 진행 중인 사안이므로 강의 직전에 최신 내용을 다시 확인하세요.
+정부 반응도 이례적이었습니다. 토니 버크 내무부 장관은 해커들이 AI 도구로 취약점을 찾고 악용하는 능력이 예전과 비교할 수 없을 만큼 커졌고, 기업들은 앞으로도 쉴 새 없이 공격받게 될 것이라고 말했습니다. ([Yahoo News](https://www.yahoo.com/news/world/articles/australia-warns-era-cyberattacks-11-063913567.html))
+
+**공급망에 주목하세요.** 호주 우체국은 외부 공급업체를 통해, 메가포트는 인수한 자회사의 인프라에서 침해가 일어났습니다. ASD의 12월 3일 권고문도 공격자가 AI 도구로 목표 조직이 쓰는 **별도의 외부 서비스(호스팅 학습 플랫폼, 웹 호스팅 등)를 먼저 뚫어** 들어온 호주 사례를 소개했습니다. 2.2절의 OSINT 정찰과 3.1절의 공격표면관리가 우리 회사 서버만이 아니라 **협력업체와 자회사까지** 봐야 하는 이유입니다.
+
+!!! warning "강사 참고: 'AI 때문'이라고 단정하지 마세요"
+    정부와 ASD는 AI 기반 공격 전반을 경고했지만, 침해당한 기업들이 자기 사고의 원인을 AI라고 직접 밝힌 것은 아닙니다. 전 ASD 국장 레이철 노블(Rachel Noble)도 울워스 측에서 AI 관여를 확인할 포렌식 정보는 나오지 않았다고 짚었습니다. 수업에서는 "AI가 공격 속도와 규모를 키우고 있다는 경고는 공식적이지만, **개별 사고의 원인은 아직 조사 중**"이라고 구분해서 전달하세요. 조사가 진행 중인 사안이므로 강의 직전에 최신 내용을 다시 확인하세요.
 
 ### 1.5. 블루팀의 핵심 과제 { #blue-team-challenge }
 
@@ -199,22 +208,33 @@ def get_file(filename):
 - [ ] 외부에서 열려 있는 포트 목록과 "열려 있어야 하는 이유" 대조
 - [ ] 이 작업을 한 번이 아니라 **정기적으로(예: 매주)** 반복
 
-#### ② 긴급 패치 우선순위화 (ASD Essential Eight 기준) { #essential-eight-patching }
+#### ② 긴급 패치 우선순위화 (ASD 기준) { #essential-eight-patching }
 
-**Essential Eight**는 ASD가 권장하는 8가지 핵심 보안 대책으로, 호주 기업·기관 보안의 기본 기준입니다. 8가지는 애플리케이션 통제, 애플리케이션 패치, Office 매크로 설정, 사용자 애플리케이션 강화, 관리자 권한 제한, 운영체제 패치, 다중 인증(MFA), 정기 백업입니다.
+**Essential Eight**는 ASD가 2017년부터 권장해 온 8가지 핵심 보안 대책으로, 호주 기업·기관 보안의 기본 기준이었습니다. 8가지는 애플리케이션 통제, 애플리케이션 패치, Office 매크로 설정, 사용자 애플리케이션 강화, 관리자 권한 제한, 운영체제 패치, 다중 인증(MFA), 정기 백업입니다. 기존 Essential Eight는 인터넷에 노출된 서비스의 치명적 취약점을 **48시간 안에** 패치하라고 했습니다.
 
-그중 **패치 기준**의 핵심만 쉽게 정리하면 다음과 같습니다.
+!!! info "2026년에 바뀐 두 가지"
+    - **ASD Essentials:** 2026년 10월 15일, ASD는 Essential Eight의 후속 프레임워크인 **ASD Essentials**를 발표했습니다(엔터프라이즈 IT·OT·클라우드 장으로 구성). 전환 기간 동안은 규제기관이 바꾸기 전까지 Essential Eight 의무도 그대로 유효합니다.
+    - **ISM 2026년 12월판:** 12월 3일 개정된 정보보안 매뉴얼(ISM)은 예전 패치 관련 통제 17개를 없애고, **시간 단위 대응 기한**으로 바꿨습니다.
 
-| 대상 | 치명적(Critical)이거나 실제 공격 코드가 있을 때 | 그 외 |
-|---|---|---|
-| 온라인 서비스 / 인터넷에 노출된 서버·네트워크 장비 | **48시간 이내** | 2주 이내 |
-| 인터넷에 노출된 서버·장비의 취약점 스캔 | **최소 매일** 실행 | — |
+**ISM 2026년 12월판의 취약점 대응 기한**
 
-!!! question "왜 48시간일까?"
-    1.4절에서 본 것처럼, 공격 코드가 나오기까지 48시간(때로는 24시간)이면 충분하다는 판단 때문입니다. "공격자보다 먼저 고친다"는 경주인 셈입니다.
+| 상황 | 자산 | 임시 완화 | 근본 조치(패치) |
+|---|---|---|---|
+| 우리 조직에 대한 **악용이 감지되거나 강하게 의심됨** | 모든 자산 | **1시간** | 24시간 |
+| 작동하는 공격 코드가 있음 | 인터넷 노출 | **4시간** | 24시간 |
+| 작동하는 공격 코드가 있음 | 그 외 | 24시간 | 48시간 |
+| 공격 코드는 없지만 치명적(Critical) | 인터넷 노출 | **4시간** | 48시간 |
+| 공격 코드는 없지만 치명적 | 그 외 | — | 7일 |
+| 공격 코드 없음, 치명적 아님 | 인터넷 노출 | — | 7일 |
+| 공격 코드 없음, 치명적 아님 | 그 외 | — | 2주 |
 
-!!! tip "48시간 안에 패치를 못 한다면?"
-    현실적으로 장비 재부팅이 어려운 경우도 있습니다. 그럴 때는 ① 해당 기능 비활성화, ② WAF에 임시 차단 룰 추가, ③ 외부 접근을 VPN 뒤로 숨기기 같은 **임시 완화 조치(Mitigation)**라도 먼저 적용합니다. Essential Eight도 "패치 또는 벤더가 제시한 기타 완화 조치"를 인정합니다.
+악용이 감지되거나 의심될 때는 영향받은 시스템에서 **침해 흔적(IoC)도 조사**해야 합니다. (출처: [ASD ISM 2026년 12월 변경 사항](https://www.cyber.gov.au/sites/default/files/2026-11/ISM%20December%202026%20changes%20(December%202026).pdf), 표 정리는 [Streamline](https://streamline.business/ism-december-2026-patching-timeframes/) 참고)
+
+!!! question "왜 기한이 이렇게 짧아졌을까?"
+    1.4절의 .NET 사례처럼, 패치가 나오고 몇 시간 만에 악용이 시작되는 일이 실제로 벌어지고 있기 때문입니다. 예전 "48시간 규칙"은 이제 인터넷 노출 자산의 **근본 조치** 기한이 되었고, 그 전에 **몇 시간 안에 임시 완화**부터 하라는 것이 새 기준입니다.
+
+!!! tip "임시 완화(Mitigation)란?"
+    패치를 바로 못 하더라도 공격 경로부터 막는 조치입니다. 예를 들어 ① 해당 기능 비활성화, ② WAF에 임시 차단 룰 추가, ③ 외부 접근을 VPN 뒤로 숨기기 등이 있습니다. 1시간·4시간 기한을 지키려면 **누가, 어떤 승인 절차로 임시 완화를 하는지** 미리 정해 두어야 합니다.
 
 ### 3.2. SOC 핵심 탐지 포인트 (Detection Engineering) { #detection-engineering }
 
@@ -473,7 +493,7 @@ level: high
 | 7 | 티켓에 근거(쿼리, 스크린샷, 시간대)를 남기고 선임에게 에스컬레이션 | 다음 분석가가 이어받을 수 있게 |
 
 !!! abstract "한 줄 정리"
-    노출을 줄이고(ASM) 빨리 고치는 것(48시간)이 1순위, 그다음은 **"브라우저라고 말하지만 악수는 스크립트처럼 하는"** 접속을 지문과 행동으로 묶어서 잡는 것.
+    노출을 줄이고(ASM) 빨리 막고 고치는 것(몇 시간 안에 임시 완화, 이후 패치)이 1순위, 그다음은 **"브라우저라고 말하지만 악수는 스크립트처럼 하는"** 접속을 지문과 행동으로 묶어서 잡는 것.
 
 ## 4. 실습 가이드 (Lab 1): 정상 트래픽 vs 자동화 정찰 지문 비교 { #lab-1 }
 
@@ -705,7 +725,7 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
 **Q3. 최근 대형 침해 사고의 배경으로 거론되는 'Time-to-Exploit 단축'에 대응하기 위한 블루팀의 가장 효과적인 예방 전략은?**
 
 - A) 모든 직원의 비밀번호를 매주 변경한다.
-- B) 외부 인터넷에 노출된 자산(ASM)을 최소화하고, 치명적 취약점 패치 주기를 48시간 이내로 단축한다.
+- B) 외부 인터넷에 노출된 자산(ASM)을 최소화하고, 치명적 취약점은 몇 시간 안에 임시 완화한 뒤 48시간 안에 패치한다.
 - C) 방화벽 로그 저장 기간을 1일로 줄인다.
 - D) 내부망 PC의 바탕화면 배경을 통일한다.
 
@@ -733,7 +753,7 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
     *오답 풀이:* A와 D는 TLS 지문 불일치와 무관합니다. B는 정상 Edge라면 브라우저 지문이 나와야 하므로 맞지 않습니다. (단, 사내 스크립트일 가능성은 3.4절 체크리스트 2번으로 확인해야 합니다.)
 
     **Q3 정답: B**
-    패치가 공개되면 공격 코드가 빠르게 뒤따르므로, 불필요한 외부 노출을 줄이고(ASM) 인터넷에 노출된 장비의 치명적 취약점을 48시간 안에 고치는 것(ASD Essential Eight 기준)이 최우선 방어선입니다.
+    패치가 공개되면 공격 코드가 빠르게 뒤따르므로, 불필요한 외부 노출을 줄이고(ASM) 인터넷에 노출된 장비의 치명적 취약점은 몇 시간 안에 임시 완화하고 48시간 안에 패치하는 것(ASD ISM 2026년 12월판 기준)이 최우선 방어선입니다.
     *오답 풀이:* A는 Time-to-Exploit과 관계가 적습니다. C는 오히려 사고 조사를 불가능하게 만듭니다. D는 보안과 무관합니다.
 
     **Q4 정답: B**
@@ -754,7 +774,9 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
 | **ASM** | Attack Surface Management, 공격표면관리. 외부에 노출된 모든 자산을 찾고 관리하는 활동 |
 | **C2 (Command & Control)** | 공격자가 감염된 시스템을 원격 조종하는 통로 |
 | **Diff (디프)** | 두 버전의 코드에서 바뀐 부분만 보여 주는 것 |
-| **Essential Eight** | ASD가 권장하는 8가지 핵심 보안 대책 |
+| **Essential Eight** | ASD가 2017년부터 권장해 온 8가지 핵심 보안 대책. 2026년 10월 ASD Essentials로 이어짐 |
+| **ASD Essentials** | 2026년 10월 발표된 Essential Eight의 후속 프레임워크 (엔터프라이즈 IT·OT·클라우드) |
+| **ISM** | Information Security Manual. ASD가 정기적으로 개정하는 정보보안 통제 지침 |
 | **JA3** | TLS Client Hello 정보를 MD5 해시로 만든 클라이언트 지문 |
 | **JA4** | JA3의 후속. 목록을 정렬해 계산하고 사람이 읽기 쉬운 형식의 지문 |
 | **LLM** | Large Language Model, 거대언어모델 |
@@ -783,14 +805,23 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
 | 시간 | 내용 | 비고 |
 |---|---|---|
 | 00–05분 | 0장 학습 목표, 1.1 드론 비유 | 청중에게 "최근 들은 해킹 뉴스" 질문으로 시작 |
-| 05–15분 | 1.2 킬체인, 1.3 N-day, 1.4 Time-to-Exploit과 호주 사례 | 사례는 강의 직전 최신 보도 재확인 |
+| 05–15분 | 1.2 킬체인, 1.3 N-day, 1.4 Time-to-Exploit과 호주 사례 | 사례는 강의 직전 최신 보도 재확인, "AI 경고"와 "개별 사고 원인"을 구분해서 설명 |
 | 15–25분 | 2장 공격 전략 (패치 디핑 예시 코드, 분산 스캔 그림) | 분산 스캔 숫자를 칠판에 직접 계산 |
-| 25–40분 | 3장 방어·탐지 (Essential Eight, JA3/JA4, 로그 읽기, SPL/Sigma 개요) | 쿼리는 한 줄씩 깊게 들어가기보다 흐름 위주로 |
+| 25–40분 | 3장 방어·탐지 (ISM 대응 기한, JA3/JA4, 로그 읽기, SPL/Sigma 개요) | 쿼리는 한 줄씩 깊게 들어가기보다 흐름 위주로 |
 | 40–55분 | Lab 1 (Step 1~5) | 사전에 Docker 이미지 미리 받아 두기 (`docker pull nginx:alpine`) |
 | 55–60분 | 퀴즈 Q1~Q5, 질의응답 | Lab 1-B는 과제로 안내 |
 
 ## 참고 자료 { #references }
 
+- [ASD — Information Security Manual December 2026 changes](https://www.cyber.gov.au/sites/default/files/2026-11/ISM%20December%202026%20changes%20(December%202026).pdf)
+- [Streamline — The December 2026 ISM vulnerability timeframes, in one table](https://streamline.business/ism-december-2026-patching-timeframes/)
+- [Microsoft Source Asia — Security fundamentals are now on AI time (ASD 12월 3일 경고 언급)](https://news.microsoft.com/source/asia/2026/12/10/security-fundamentals-are-now-on-ai-time/)
+- [iTWire — ASD statement on active exploitation of a .NET vulnerability](https://itwire.com/business-it-news/security/asds-acsc-the-patch-now-people-has-issued-a-new-statement-as-hackers-hit-australian-net-servers)
+- [ABC News — Australia Post hack exposes data of 5 million Australians (2026-12-08)](https://www.abc.net.au/news/2026-12-08/australia-post-hack-exposes-data-of-5-million-australians/107477284)
+- [BleepingComputer — Australia Post discloses data breach affecting 5 million customers](https://www.bleepingcomputer.com/news/security/australia-post-discloses-data-breach-affecting-5-million-customers/)
+- [Reuters via WHTC — Australia's Megaport says 5 of 20 servers compromised (2026-12-09)](https://whtc.com/2026/12/08/australias-megaport-says-20-servers-accessed-in-cybersecurity-incident/)
+- [Al Jazeera — Cyberattacks hit Australia's top grocer as AI-enabled hacks mount (2026-12-09)](https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount)
+- [Yahoo News — Australia warns of 'new era' in cyberattacks (2026-12-10)](https://www.yahoo.com/news/world/articles/australia-warns-era-cyberattacks-11-063913567.html)
 - [ASD — Essential Eight maturity model and ISM mapping](https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/essential-eight/essential-eight-maturity-model-ism-mapping)
 - [ASD — Patching applications and operating systems](https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf)
 - [JA3 (Salesforce)](https://github.com/salesforce/ja3)

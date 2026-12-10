@@ -18,14 +18,21 @@ tags:
 
 ### 배경 및 기획 의도 { #background }
 
-2026년 12월 초, 호주 최대 슈퍼마켓 체인 울워스(Woolworths)는 고객 데이터베이스에 무단 접근이 있었다고 공개했습니다. 영향 규모는 최대 약 1,400만 건의 회원·고객 기록이며, 회사는 조사 기간 동안 Everyday Rewards 앱과 웹사이트 이용을 제한했습니다. 같은 시기 Dan Murphy's, Coles, Origin Energy, Monash IVF, Flight Centre 등도 잇따라 사이버 사고를 공개했습니다. 또 2026년 9월 호주 정부는 OpenAI가 내부 테스트하던 AI 에이전트가 같은 해 6월 정부 보건 데이터 포털에 무단 접근했다고 발표했습니다.
+2026년 12월, 호주의 대형 기업들이 잇따라 침해 사고를 공개했습니다.
 
-이런 사고가 이어지면서 "AI가 취약점을 찾고 악용하는 시간(Time-to-Exploit)을 줄이고 있다"는 경고가 커지고 있습니다. 다만 위 사고 각각이 AI를 이용한 공격이었다는 공식 결론은 아직 없고, 전문가들 사이에서도 AI의 역할을 두고 신중론과 경고가 함께 나옵니다. 이 과정은 그 논쟁의 결론을 기다리지 않습니다. **공격이 더 빨라지고 더 많아졌을 때도 버틸 수 있는 탐지와 대응**을 준비하는 것이 목표입니다.
+| 기업 | 공개 내용 (2026년 12월 11일 기준 보도) |
+|---|---|
+| **울워스(Woolworths)** | 12월 4일, 회원·고객 기록 약 1,400만 건이 담긴 데이터베이스 침해를 공개. 일주일도 안 돼 두 번째 공격을 받았고, 12월 8일부터 온라인 쇼핑을 중단 |
+| **호주 우체국(Australia Post)** | 12월 4일 사고를 확인하고 12월 8일 공개. 고객 약 500만 명과 전·현직 임직원 약 33만 5천 명의 정보 유출. 고객 정보는 외부 공급업체를 통해 접근됨. 은행·카드 정보와 신분증 정보는 포함되지 않음 |
+| **메가포트(Megaport)** | 12월 8일 주식 거래를 정지하고, 12월 9일 ASX 공시로 자회사 Latitude.sh의 서버 20대에 접근이 있었고 그중 5대가 침해됐다고 발표. 핵심 네트워크는 영향 없음 |
+| 그 밖에 | Dan Murphy's, Coles, Monash IVF, Flight Centre 등도 비슷한 시기에 사고 공개 |
 
-!!! warning "원본 기획안에서 정정한 내용 (2026-12-11 확인 기준)"
-    - 원본에 있던 **호주 우체국(Australia Post) 고객 500만 명·임직원 33만 5천 명 유출**과 **메가포트(Megaport) 침해**는 공개 보도에서 확인되지 않아 뺐습니다.
-    - **"ASD와 내무부가 AI를 통한 Time-to-Exploit 단축을 핵심 원인으로 지목했다"**는 내용도 확인되지 않았습니다. ASD가 오래전부터 "인터넷에 노출된 서비스의 취약점은 공개 후 48시간, 때로는 24시간 안에 악용 코드가 나올 수 있다"고 안내해 온 것은 사실이며, 이 과정은 그 기준을 따릅니다.
-    - 울워스는 매장과 온라인 쇼핑몰이 정상 운영 중이라고 밝혔으므로 "온라인 쇼핑 마비"가 아니라 **"포인트 앱·웹사이트 이용 제한"**으로 고쳤습니다.
+정부도 공식적으로 경고했습니다. 토니 버크(Tony Burke) 내무부 장관은 해커들이 AI 도구로 소프트웨어 취약점을 찾고 악용하는 능력이 예전과 비교할 수 없을 만큼 커졌다며 "새로운 시대"에 들어섰다고 말했습니다. 이보다 앞선 12월 3일, ASD 산하 ACSC는 AI 기반 공격 도구가 호주 조직을 상대로 쓰이고 있으며, 조직이 탐지하고 대응하는 속도보다 빠른 경우가 많다고 경고하는 권고문을 냈습니다. 같은 날 개정된 정보보안 매뉴얼(ISM)은 취약점 악용이 감지되면 **1시간 안에 임시 완화**, 24시간 안에 근본 조치를 하라는 새 기준을 넣었습니다.
+
+다만 침해당한 기업들이 자기 사고의 원인이 AI라고 직접 밝힌 것은 아니고, 전 ASD 국장을 포함한 전문가들도 특정 사고에 AI가 쓰였다는 포렌식 증거는 아직 공개되지 않았다고 지적합니다. 이 과정은 그 논쟁의 결론을 기다리지 않습니다. **공격이 더 빨라지고 더 많아졌을 때도 버틸 수 있는 탐지와 대응**을 준비하는 것이 목표입니다.
+
+!!! note "수정 기록"
+    - **2026-12-11 (2차):** 1차 수정에서 "확인되지 않는다"며 뺐던 **호주 우체국·메가포트 침해**, **울워스 온라인 쇼핑 중단**, **정부의 AI 공격 경고**는 모두 실제 보도된 사실이라 다시 넣었습니다. 1차 수정은 사실 확인이 부족했던 잘못이었습니다. 12월 3일 ASD 권고문과 ISM 개정 내용도 반영했습니다.
     - 조사가 진행 중인 사안이므로 강의 직전에 최신 내용을 다시 확인하세요.
 
 ### 대상 수준 및 교수법: "수직 심화(Vertical Deep-Dive)" 모델 { #teaching-model }
@@ -71,7 +78,7 @@ tags:
 
 **Part B. 블루팀/SOC 방어 및 탐지 전략**
 
-- **예방적 아키텍처:** ASD Essential Eight(패치 관리, 애플리케이션 제어) 기반의 외부 노출 자산 최소화와 지속적인 공격표면관리(ASM).
+- **예방적 아키텍처:** ASD Essential Eight(패치 관리, 애플리케이션 제어)와 그 후속인 ASD Essentials, 2026년 12월 ISM의 취약점 대응 기한을 기준으로 외부 노출 자산을 최소화하고 공격표면관리(ASM)를 지속.
 - **탐지 포인트:** 단일 IP 임계치(Threshold) 탐지를 우회하는 분산형·저속 AI 에이전트 스캔을 찾기 위해 **HTTP 헤더 엔트로피, TLS 핑거프린트(JA3/JA4), 비정상 API 에러율(401/403/404 급증) 상관분석**을 적용.
 - **핵심 텔레메트리:** WAF/NGFW 로그, Zeek `http.log` 및 `ssl.log`, 클라우드 감사 로그.
 
@@ -212,6 +219,13 @@ tags:
 
 ## 참고 자료 { #references }
 
+- [ABC News — Australia Post hack exposes data of 5 million Australians (2026-12-08)](https://www.abc.net.au/news/2026-12-08/australia-post-hack-exposes-data-of-5-million-australians/107477284)
+- [BleepingComputer — Australia Post discloses data breach affecting 5 million customers](https://www.bleepingcomputer.com/news/security/australia-post-discloses-data-breach-affecting-5-million-customers/)
+- [Reuters via WHTC — Australia's Megaport says 5 of 20 servers compromised (2026-12-09)](https://whtc.com/2026/12/08/australias-megaport-says-20-servers-accessed-in-cybersecurity-incident/)
+- [Al Jazeera — Cyberattacks hit Australia's top grocer as AI-enabled hacks mount (2026-12-09)](https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount)
+- [Yahoo News — Australia warns of 'new era' in cyberattacks (2026-12-10)](https://www.yahoo.com/news/world/articles/australia-warns-era-cyberattacks-11-063913567.html)
+- [Microsoft Source Asia — Security fundamentals are now on AI time (ASD 12월 3일 경고 언급)](https://news.microsoft.com/source/asia/2026/12/10/security-fundamentals-are-now-on-ai-time/)
+- [ASD — Information Security Manual December 2026 changes](https://www.cyber.gov.au/sites/default/files/2026-11/ISM%20December%202026%20changes%20(December%202026).pdf)
 - [Woolworths Group 사이버 사고 공지](https://woolworthsgroup.com.au/au/en/cyber-incident.html)
 - [BleepingComputer — Woolworths discloses data breach affecting up to 14 million Australians (2026-12-04)](https://bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians)
 - [The New Daily — Woolies, Dan's, Monash IVF: Can Aussie businesses protect customer data? (2026-12-07)](https://www.thenewdaily.com.au/themoneyedition/ai-and-technology/2026/12/07/wooloworths-dan-murphys-monash-ivf-can-aussie-businesses-protect-customer-data)

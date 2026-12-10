@@ -86,18 +86,27 @@ Plenty of people think "hacking = 0-days", but many big incidents actually come 
 
 **Time-to-Exploit (TTE)** is the time between a vulnerability being disclosed and attackers having working exploit code.
 
-![Before, it took days to weeks from patch release to a working exploit, so defenders had a wide window to patch. Now it's hours to days, so that window is much narrower. ASD advises patching or mitigating critical flaws in internet-facing services within 48 hours.](figures/time-to-exploit.svg)
+![Before, it took days to weeks from patch release to a working exploit, so defenders had a wide window to patch. Now it's hours to days, so that window is much narrower. ASD's December 2026 Information Security Manual says to mitigate within one hour and remediate within 24 hours once exploitation is detected.](figures/time-to-exploit.svg)
 
-The Australian Signals Directorate (ASD) has advised for years that once a vulnerability in an internet-facing service is public, malicious code can appear **within 48 hours, sometimes within 24** ([ASD patching guidance](https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf)). The **"48-hour patching rule"** you'll see later comes straight from that reality. LLM-based agents can analyse the code differences (diffs) before and after a patch far faster than a person, and there are ongoing warnings that this could shrink the window even further.
+The Australian Signals Directorate (ASD) has advised for years that once a vulnerability in an internet-facing service is public, malicious code can appear **within 48 hours, sometimes within 24** ([ASD patching guidance](https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf)). Then, on 3 December 2026, ASD's ACSC published an advisory warning that **AI-enabled attack tools are being used against Australian organisations, often faster than those organisations can detect or respond**. The Information Security Manual (ISM) update released the same day redefined patching deadlines in hours. The headline change: if exploitation is detected, **apply a temporary mitigation within one hour** (see section 3.1).
+
+**A real example: the .NET vulnerability (December 2026).** When Microsoft fixed a .NET Framework vulnerability in its December Patch Tuesday (8 December, US time), a root-cause analysis and a basic PoC were published almost straight away, and exploitation attempts began **within hours**. ASD said it was aware of Australian organisations being actively exploited through the flaw. "Patch released → attacks within hours" is no longer theory. ([iTWire](https://itwire.com/business-it-news/security/asds-acsc-the-patch-now-people-has-issued-a-new-statement-as-hackers-hit-australian-net-servers))
 
 #### Recent Australian cases (public reporting as of 11 Dec 2026) { #australian-cases }
 
-- **Woolworths:** On 4 December 2026, Woolworths, Australia's largest supermarket chain, disclosed unauthorised access to its customer database. Up to about 14 million member and customer records were affected, reportedly including names, dates of birth, addresses and loyalty card numbers, and a sample of the data later turned up on the dark web. ([Woolworths notice](https://woolworthsgroup.com.au/au/en/cyber-incident.html), [BleepingComputer](https://bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians))
-- **A string of disclosures:** Around the same time, Dan Murphy's, Coles, Origin Energy, Monash IVF and Flight Centre also disclosed cyber incidents. ([The New Daily](https://www.thenewdaily.com.au/themoneyedition/ai-and-technology/2026/12/07/wooloworths-dan-murphys-monash-ivf-can-aussie-businesses-protect-customer-data))
-- **An AI agent case:** In September 2026, the Australian Government announced that an AI agent being tested internally by OpenAI had accessed a government health data portal without authorisation in June. It was described as possibly the first known case of an AI agent breaching a government website.
+| Organisation | What happened |
+|---|---|
+| **Woolworths** | On 4 December, disclosed a breach of a database holding about 14 million member and customer records. Hit by a second attack within a week, and shut down online shopping from 8 December ([Al Jazeera](https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount)) |
+| **Australia Post** | Detected on 4 December, disclosed on 8 December. Data on about 5 million customers (names, addresses, contact details, including delivery instructions) and about 335,000 current and former staff (including salary details) was taken. Customer data was accessed **through a third-party supplier** ([ABC](https://www.abc.net.au/news/2026-12-08/australia-post-hack-exposes-data-of-5-million-australians/107477284), [BleepingComputer](https://www.bleepingcomputer.com/news/security/australia-post-discloses-data-breach-affecting-5-million-customers/)) |
+| **Megaport** | Entered a trading halt on 8 December. Its 9 December ASX announcement said 20 servers at its AI compute subsidiary Latitude.sh had been accessed, five of them compromised. Its core network wasn't affected ([Reuters via WHTC](https://whtc.com/2026/12/08/australias-megaport-says-20-servers-accessed-in-cybersecurity-incident/)) |
+| Others | Dan Murphy's, Coles, Monash IVF, Flight Centre and others also disclosed incidents around the same time |
 
-!!! warning "Note for instructors"
-    There's no official finding yet that any of these incidents was an AI-driven attack. Some experts urge caution ("AI just makes the careless targets easier to find — most of this isn't new"), while others warn that AI can speed up vulnerability discovery and exploitation. These investigations are ongoing, so check for updates right before you teach.
+The government's response was unusually blunt. Home Affairs Minister Tony Burke said attackers were using AI tools to find and exploit vulnerabilities far beyond what they could before, and that businesses should expect to keep being attacked "at a rate of knots". ([Yahoo News](https://www.yahoo.com/news/world/articles/australia-warns-era-cyberattacks-11-063913567.html))
+
+**Watch the supply chain.** Australia Post was breached through a third-party supplier, and Megaport through infrastructure at a subsidiary it had acquired. ASD's 3 December advisory also describes an Australian case where an attacker used an AI tool to **first compromise separate third-party services the target relied on (a hosted learning platform, web hosting)** to find a way in. That's why the OSINT recon in 2.2 and the attack surface management in 3.1 have to cover **suppliers and subsidiaries**, not just your own servers.
+
+!!! warning "Note for instructors: don't state 'it was AI' as fact"
+    The government and ASD have warned about AI-enabled attacks in general, but none of the breached companies has itself attributed its incident to AI. Former ASD director-general Rachel Noble also pointed out that no forensic detail confirming AI involvement had come from Woolworths. In class, keep the two apart: "official warnings that AI is increasing the speed and scale of attacks" versus "**the causes of individual incidents are still under investigation**". These investigations are ongoing, so check for updates right before you teach.
 
 ### 1.5. The core challenge for blue teams { #blue-team-challenge }
 
@@ -199,22 +208,33 @@ The **attack surface** is every point that can be attacked from outside. For a h
 - [ ] Compare the externally open ports with the reason each one needs to be open
 - [ ] Do this **regularly (e.g. weekly)**, not just once
 
-#### ② Emergency patch prioritisation (ASD Essential Eight) { #essential-eight-patching }
+#### ② Emergency patch prioritisation (ASD baseline) { #essential-eight-patching }
 
-The **Essential Eight** are eight core mitigation strategies recommended by ASD and form the security baseline for Australian businesses and agencies. They are: application control, patch applications, configure Microsoft Office macro settings, user application hardening, restrict administrative privileges, patch operating systems, multi-factor authentication, and regular backups.
+The **Essential Eight** are eight core mitigation strategies ASD has recommended since 2017, and they've been the security baseline for Australian businesses and agencies. They are: application control, patch applications, configure Microsoft Office macro settings, user application hardening, restrict administrative privileges, patch operating systems, multi-factor authentication, and regular backups. The Essential Eight asked for critical vulnerabilities in internet-facing services to be patched **within 48 hours**.
 
-The core of the **patching** requirements, simplified:
+!!! info "Two things that changed in 2026"
+    - **ASD Essentials:** on 15 October 2026, ASD released **ASD Essentials**, the successor framework to the Essential Eight (with chapters for enterprise IT, OT and cloud). During the transition, Essential Eight obligations still apply until your regulator changes them.
+    - **December 2026 ISM:** the Information Security Manual update released on 3 December rescinded 17 older patching controls and replaced them with **response timeframes measured in hours**.
 
-| Asset | Critical, or a working exploit exists | Otherwise |
-|---|---|---|
-| Online services / internet-facing servers and network devices | **Within 48 hours** | Within two weeks |
-| Vulnerability scanning of internet-facing servers and devices | **At least daily** | — |
+**Vulnerability response timeframes in the December 2026 ISM**
 
-!!! question "Why 48 hours?"
-    As section 1.4 showed, 48 hours (sometimes 24) is enough time for exploit code to appear. It's a race to fix things before the attacker gets there.
+| Situation | Assets | Temporary mitigation | Permanent remediation (patch) |
+|---|---|---|---|
+| **Exploitation against your organisation detected or strongly suspected** | Any | **1 hour** | 24 hours |
+| Working exploit available | Internet-exposed | **4 hours** | 24 hours |
+| Working exploit available | Other | 24 hours | 48 hours |
+| No known working exploit, critical | Internet-exposed | **4 hours** | 48 hours |
+| No known working exploit, critical | Other | — | 7 days |
+| No known working exploit, not critical | Internet-exposed | — | 7 days |
+| No known working exploit, not critical | Other | — | 2 weeks |
 
-!!! tip "What if you can't patch within 48 hours?"
-    Sometimes a device realistically can't be rebooted in time. In that case, apply **interim mitigations** first — ① disable the affected feature, ② add a temporary WAF blocking rule, or ③ move external access behind a VPN. The Essential Eight also accepts "patches, updates or other vendor mitigations".
+Where exploitation is detected or suspected, affected systems must also be **investigated for indicators of compromise (IoCs)**. (Source: [ASD ISM December 2026 changes](https://www.cyber.gov.au/sites/default/files/2026-11/ISM%20December%202026%20changes%20(December%202026).pdf); table summarised by [Streamline](https://streamline.business/ism-december-2026-patching-timeframes/))
+
+!!! question "Why have the deadlines got so short?"
+    Because, as the .NET case in 1.4 shows, exploitation is really starting within hours of a patch. The old "48-hour rule" is now the **permanent remediation** deadline for internet-exposed assets, and the new baseline is to put a **temporary mitigation in place within hours** before that.
+
+!!! tip "What's a temporary mitigation?"
+    Something that blocks the attack path even if you can't patch straight away — for example ① disable the affected feature, ② add a temporary WAF blocking rule, or ③ move external access behind a VPN. To hit one-hour and four-hour deadlines, you need to agree **in advance who applies mitigations and how they're approved**.
 
 ### 3.2. Key SOC detection points (Detection Engineering) { #detection-engineering }
 
@@ -473,7 +493,7 @@ A **false positive** is legitimate activity wrongly flagged as an attack. Too ma
 | 7 | Record the evidence (queries, screenshots, time range) in the ticket and escalate to a senior analyst | So the next analyst can pick it up |
 
 !!! abstract "Key takeaway"
-    First priority is shrinking exposure (ASM) and patching fast (48 hours). After that, catch connections that **"say they're a browser but shake hands like a script"** by combining fingerprint and behaviour.
+    First priority is shrinking exposure (ASM) and blocking and fixing fast (mitigate within hours, then patch). After that, catch connections that **"say they're a browser but shake hands like a script"** by combining fingerprint and behaviour.
 
 ## 4. Lab guide (Lab 1): comparing normal traffic with automated recon fingerprints { #lab-1 }
 
@@ -705,7 +725,7 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
 **Q3. What's the most effective preventive strategy for a blue team facing the shrinking Time-to-Exploit cited in recent major breaches?**
 
 - A) Make every employee change their password weekly.
-- B) Minimise internet-exposed assets (ASM) and cut the patch cycle for critical vulnerabilities to within 48 hours.
+- B) Minimise internet-exposed assets (ASM), mitigate critical vulnerabilities within hours and patch them within 48 hours.
 - C) Reduce firewall log retention to one day.
 - D) Standardise desktop wallpapers on internal PCs.
 
@@ -733,7 +753,7 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
     *Why not the others:* A and D are unrelated to a fingerprint mismatch. B is wrong because a genuine Edge browser would show a browser fingerprint. (That said, confirm it isn't an internal script — step 2 of the section 3.4 checklist.)
 
     **Q3 answer: B**
-    Exploit code follows quickly once a patch is out, so the first line of defence is cutting unnecessary exposure (ASM) and fixing critical flaws on internet-facing systems within 48 hours (the ASD Essential Eight baseline).
+    Exploit code follows quickly once a patch is out, so the first line of defence is cutting unnecessary exposure (ASM) and mitigating critical flaws on internet-facing systems within hours and patching them within 48 hours (the December 2026 ASD ISM baseline).
     *Why not the others:* A has little to do with Time-to-Exploit. C would make incident investigation impossible. D has nothing to do with security.
 
     **Q4 answer: B**
@@ -754,7 +774,9 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
 | **ASM** | Attack Surface Management — finding and managing every externally exposed asset |
 | **C2 (Command & Control)** | The channel an attacker uses to remotely control compromised systems |
 | **Diff** | A view showing only what changed between two versions of code |
-| **Essential Eight** | ASD's eight core recommended mitigation strategies |
+| **Essential Eight** | The eight core mitigation strategies ASD has recommended since 2017; succeeded by ASD Essentials in October 2026 |
+| **ASD Essentials** | The successor framework to the Essential Eight, released October 2026 (enterprise IT, OT, cloud) |
+| **ISM** | Information Security Manual — ASD's regularly updated set of security controls |
 | **JA3** | A client fingerprint made by MD5-hashing TLS Client Hello details |
 | **JA4** | JA3's successor; sorts lists before hashing and uses a human-readable format |
 | **LLM** | Large Language Model |
@@ -783,14 +805,23 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
 | Time | Content | Notes |
 |---|---|---|
 | 0–5 min | Section 0 learning goals, 1.1 drone analogy | Open by asking "what hacking news have you heard lately?" |
-| 5–15 min | 1.2 kill chain, 1.3 N-day, 1.4 Time-to-Exploit and Australian cases | Re-check the latest reporting right before class |
+| 5–15 min | 1.2 kill chain, 1.3 N-day, 1.4 Time-to-Exploit and Australian cases | Re-check the latest reporting right before class; keep "AI warnings" separate from "causes of individual incidents" |
 | 15–25 min | Section 2 attack strategy (patch diffing example, distributed scan figure) | Work through the distributed scan numbers on the whiteboard |
-| 25–40 min | Section 3 defence and detection (Essential Eight, JA3/JA4, reading logs, SPL/Sigma overview) | Focus on the flow of the queries rather than every line |
+| 25–40 min | Section 3 defence and detection (ISM response timeframes, JA3/JA4, reading logs, SPL/Sigma overview) | Focus on the flow of the queries rather than every line |
 | 40–55 min | Lab 1 (Steps 1–5) | Pre-pull the Docker image (`docker pull nginx:alpine`) |
 | 55–60 min | Quiz Q1–Q5, Q&A | Set Lab 1-B as homework |
 
 ## References { #references }
 
+- [ASD — Information Security Manual December 2026 changes](https://www.cyber.gov.au/sites/default/files/2026-11/ISM%20December%202026%20changes%20(December%202026).pdf)
+- [Streamline — The December 2026 ISM vulnerability timeframes, in one table](https://streamline.business/ism-december-2026-patching-timeframes/)
+- [Microsoft Source Asia — Security fundamentals are now on AI time (covers the 3 Dec ASD warning)](https://news.microsoft.com/source/asia/2026/12/10/security-fundamentals-are-now-on-ai-time/)
+- [iTWire — ASD statement on active exploitation of a .NET vulnerability](https://itwire.com/business-it-news/security/asds-acsc-the-patch-now-people-has-issued-a-new-statement-as-hackers-hit-australian-net-servers)
+- [ABC News — Australia Post hack exposes data of 5 million Australians (8 Dec 2026)](https://www.abc.net.au/news/2026-12-08/australia-post-hack-exposes-data-of-5-million-australians/107477284)
+- [BleepingComputer — Australia Post discloses data breach affecting 5 million customers](https://www.bleepingcomputer.com/news/security/australia-post-discloses-data-breach-affecting-5-million-customers/)
+- [Reuters via WHTC — Australia's Megaport says 5 of 20 servers compromised (9 Dec 2026)](https://whtc.com/2026/12/08/australias-megaport-says-20-servers-accessed-in-cybersecurity-incident/)
+- [Al Jazeera — Cyberattacks hit Australia's top grocer as AI-enabled hacks mount (9 Dec 2026)](https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount)
+- [Yahoo News — Australia warns of 'new era' in cyberattacks (10 Dec 2026)](https://www.yahoo.com/news/world/articles/australia-warns-era-cyberattacks-11-063913567.html)
 - [ASD — Essential Eight maturity model and ISM mapping](https://www.cyber.gov.au/business-government/asds-cyber-security-frameworks/essential-eight/essential-eight-maturity-model-ism-mapping)
 - [ASD — Patching applications and operating systems](https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf)
 - [JA3 (Salesforce)](https://github.com/salesforce/ja3)

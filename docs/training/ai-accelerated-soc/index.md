@@ -18,14 +18,21 @@ tags:
 
 ### Background and purpose { #background }
 
-In early December 2026, Woolworths, Australia's largest supermarket chain, disclosed unauthorised access to its customer database. Up to about 14 million member and customer records were affected, and the company restricted access to its Everyday Rewards app and website while it investigated. Around the same time, Dan Murphy's, Coles, Origin Energy, Monash IVF and Flight Centre also disclosed cyber incidents. Earlier, in September 2026, the Australian Government announced that an AI agent being tested internally by OpenAI had accessed a government health data portal without authorisation in June.
+In December 2026, a string of major Australian organisations disclosed breaches.
 
-As these incidents pile up, so do warnings that AI is shrinking the time it takes to find and exploit vulnerabilities (Time-to-Exploit). That said, there's no official finding yet that any of these incidents was an AI-driven attack, and experts are split between caution and alarm about AI's role. This course doesn't wait for that debate to settle. The goal is to build **detection and response that hold up when attacks get faster and more frequent**.
+| Organisation | What was disclosed (reporting as of 11 Dec 2026) |
+|---|---|
+| **Woolworths** | On 4 December, disclosed a breach of a database holding about 14 million member and customer records. Hit by a second attack within a week, and shut down online shopping from 8 December |
+| **Australia Post** | Detected the incident on 4 December and disclosed it on 8 December. Data on about 5 million customers and about 335,000 current and former staff was taken. Customer data was accessed through a third-party supplier. No banking, card or identity document details were included |
+| **Megaport** | Entered a trading halt on 8 December, then said in a 9 December ASX announcement that 20 servers at its Latitude.sh subsidiary had been accessed, five of them compromised. Its core network wasn't affected |
+| Others | Dan Murphy's, Coles, Monash IVF, Flight Centre and others also disclosed incidents around the same time |
 
-!!! warning "Corrections to the original course plan (checked 11 Dec 2026)"
-    - The original plan mentioned an **Australia Post breach of 5 million customers and 335,000 staff** and a **Megaport breach**. Neither could be found in public reporting, so both have been removed.
-    - The claim that **"ASD and Home Affairs named AI-driven Time-to-Exploit reduction as the core cause"** also couldn't be confirmed. What is true is that ASD has long advised that exploit code for vulnerabilities in internet-facing services can appear within 48 hours of disclosure, sometimes within 24, and this course follows that baseline.
-    - Woolworths said its stores and online shop stayed open, so "online shopping outage" has been changed to **"restricted access to the rewards app and website"**.
+The government issued formal warnings too. Home Affairs Minister Tony Burke said attackers were using AI tools to find and exploit software vulnerabilities far beyond what they could before, and that Australia was entering a "new era". Earlier, on 3 December, ASD's ACSC published an advisory warning that AI-enabled attack tools were being used against Australian organisations, often faster than those organisations could detect or respond. The Information Security Manual (ISM) update released the same day added a new baseline: when exploitation of a vulnerability is detected, apply a **temporary mitigation within one hour** and permanent remediation within 24 hours.
+
+That said, none of the breached companies has itself attributed its incident to AI, and experts — including a former ASD director-general — point out that no forensic evidence of AI use in a specific intrusion has been made public. This course doesn't wait for that debate to settle. The goal is to build **detection and response that hold up when attacks get faster and more frequent**.
+
+!!! note "Revision history"
+    - **11 Dec 2026 (second revision):** The first revision removed the **Australia Post and Megaport breaches**, the **Woolworths online shopping shutdown** and the **government's warnings about AI-enabled attacks**, claiming they couldn't be confirmed. All of them were in fact reported, so they're back in. The first revision was a fact-checking error. The 3 December ASD advisory and ISM changes have also been added.
     - These investigations are ongoing, so check for updates right before you teach.
 
 ### Audience and teaching approach: the "Vertical Deep-Dive" model { #teaching-model }
@@ -71,7 +78,7 @@ To keep the technical depth, each module is laid out as **learning goals / attac
 
 **Part B. Blue team / SOC defence and detection**
 
-- **Preventive architecture:** minimise externally exposed assets based on the ASD Essential Eight (patching, application control) and run continuous attack surface management (ASM).
+- **Preventive architecture:** minimise externally exposed assets and run continuous attack surface management (ASM), using the ASD Essential Eight (patching, application control), its successor ASD Essentials, and the December 2026 ISM vulnerability response timeframes as the baseline.
 - **Detection points:** to catch distributed, low-and-slow AI agent scans that slip under single-IP thresholds, correlate **HTTP header entropy, TLS fingerprints (JA3/JA4) and abnormal API error rates (spikes in 401/403/404)**.
 - **Key telemetry:** WAF/NGFW logs, Zeek `http.log` and `ssl.log`, cloud audit logs.
 
@@ -212,6 +219,13 @@ A standard setup that lets you run the whole course on one PC (16–32 GB RAM re
 
 ## References { #references }
 
+- [ABC News — Australia Post hack exposes data of 5 million Australians (8 Dec 2026)](https://www.abc.net.au/news/2026-12-08/australia-post-hack-exposes-data-of-5-million-australians/107477284)
+- [BleepingComputer — Australia Post discloses data breach affecting 5 million customers](https://www.bleepingcomputer.com/news/security/australia-post-discloses-data-breach-affecting-5-million-customers/)
+- [Reuters via WHTC — Australia's Megaport says 5 of 20 servers compromised (9 Dec 2026)](https://whtc.com/2026/12/08/australias-megaport-says-20-servers-accessed-in-cybersecurity-incident/)
+- [Al Jazeera — Cyberattacks hit Australia's top grocer as AI-enabled hacks mount (9 Dec 2026)](https://www.aljazeera.com/news/2026/12/9/cyberattacks-hit-australias-top-grocer-as-ai-enabled-hacks-mount)
+- [Yahoo News — Australia warns of 'new era' in cyberattacks (10 Dec 2026)](https://www.yahoo.com/news/world/articles/australia-warns-era-cyberattacks-11-063913567.html)
+- [Microsoft Source Asia — Security fundamentals are now on AI time (covers the 3 Dec ASD warning)](https://news.microsoft.com/source/asia/2026/12/10/security-fundamentals-are-now-on-ai-time/)
+- [ASD — Information Security Manual December 2026 changes](https://www.cyber.gov.au/sites/default/files/2026-11/ISM%20December%202026%20changes%20(December%202026).pdf)
 - [Woolworths Group — cyber incident updates](https://woolworthsgroup.com.au/au/en/cyber-incident.html)
 - [BleepingComputer — Woolworths discloses data breach affecting up to 14 million Australians (4 Dec 2026)](https://bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians)
 - [The New Daily — Woolies, Dan's, Monash IVF: Can Aussie businesses protect customer data? (7 Dec 2026)](https://www.thenewdaily.com.au/themoneyedition/ai-and-technology/2026/12/07/wooloworths-dan-murphys-monash-ivf-can-aussie-businesses-protect-customer-data)
