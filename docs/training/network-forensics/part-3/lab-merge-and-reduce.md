@@ -438,7 +438,82 @@ a8e738c8b9de0055
 
 **Result.** The two files' **content hashes match**: the creation times in the headers differ, but the records inside are identical. Yet export the same file in a different time zone and the content hash changes, because the printed times change. So a content hash is only meaningful alongside **which nfdump version, which output format and which time zone** were used to export it. Fix the time zone to UTC, whatever the incident's location, and the recipient gets the same value wherever they are.
 
-### 8.3 Notes to hand over with it { #manifest }
+### 8.3 Checking for time gaps and consolidating by time { #time-gaps }
+
+**Goal.** Before handing over, do two more things: check whether there are **times with no records** in the originals, and consolidate into **one file per day** so the recipient can work with it easily.
+
+**Finding empty times.** A collector creates one file per interval (five minutes here), so wherever the times in the file names don't run on continuously, there's an empty stretch. The script below reads only the file names and finds the missing slots.
+
+??? note "gaps.py (finding empty times from nfcapd file names)"
+    ```python
+    # Find missing 5-minute slots from nfcapd file names (nfcapd.YYYYMMDDhhmm) and group them into runs. Usage: python3 gaps.py <folder> [minutes]
+    import os, sys
+    from datetime import datetime, timedelta
+    root, step = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 5
+    names = sorted(f for d, _, fs in os.walk(root) for f in fs if f.startswith('nfcapd.') and f[7:].isdigit())
+    ts = [datetime.strptime(n[7:], '%Y%m%d%H%M') for n in names]
+    print(f'files: {len(ts)}  first: {ts[0]:%Y-%m-%d %H:%M}  last: {ts[-1]:%Y-%m-%d %H:%M}  (file-name time, UTC)')
+    d = timedelta(minutes=step)
+    for a, b in zip(ts, ts[1:]):
+        if b - a > d:
+            n = int((b - a) / d) - 1
+            print(f'gap: {a + d:%Y-%m-%d %H:%M} .. {b - d:%Y-%m-%d %H:%M}  ({n} files missing)')
+    ```
+
+```bash
+python3 gaps.py flows/core > case/gaps.txt
+head -4 case/gaps.txt; tail -2 case/gaps.txt; grep -c gap case/gaps.txt
+```
+
+**(Actual output)**
+
+```text
+files: 1899  first: 2026-11-08 15:00  last: 2026-11-15 14:55  (file-name time, UTC)
+gap: 2026-11-08 15:05 .. 2026-11-08 15:05  (1 files missing)
+gap: 2026-11-08 15:15 .. 2026-11-08 15:15  (1 files missing)
+gap: 2026-11-08 15:25 .. 2026-11-08 15:25  (1 files missing)
+…
+gap: 2026-11-09 22:45 .. 2026-11-09 22:45  (1 files missing)
+gap: 2026-11-09 23:10 .. 2026-11-09 23:10  (1 files missing)
+68
+```
+
+A week should have 2,016 five-minute files, but there are 1,899: **117 slots are empty**, in 68 runs. The file names are UTC; converted to KST, every empty slot falls **between 00:05 and 08:30 on Monday or between 18:45 on Monday and 08:25 on Tuesday**, that is, only in the nights and early mornings of the first two days. From 10:14 on Tuesday there are none at all. That's because the beacon from lesson 3.4 started making a connection every 60 seconds, so every five-minute slot got records. It's an example of how even the pattern of empty times can be a trace of the incident.
+
+**An empty file isn't the same as a missing file.** These originals were made by converting a pcap with `nfpcapd`, so **no file was created for five minutes with no packets**. A live `nfcapd` behaves differently, though. When I ran one for just over three minutes at one-minute intervals (`-t 60`) without sending it anything, it dutifully created a **file with zero flows** (209 bytes) every minute (actual output). So in a live collector's folder, a slot where **the file itself is missing** is more likely to mean **"the collector wasn't running"** than "there was no traffic at that time". When I killed that collector with `timeout`, the last slot was left behind under the name `nfcapd.current.<process ID>`. A file like that is also a clue that the collector didn't shut down cleanly. To sum up:
+
+| What the folder shows | Live `nfcapd` | `nfpcapd` converting a pcap |
+| --- | --- | --- |
+| A file with zero flows | The collector ran but received nothing (the device didn't send, or the path was broken) | Not created |
+| No file | The collector may have stopped | No packets in the pcap at that time (check the sensor's records to see whether capture itself stopped) |
+
+Either way, the recipient needs to know about empty times. Note them in the record in section 8.4.
+
+**Consolidating by day.** One file per day is easier to work with than thousands of five-minute files. But remember that the collector's date folders are **in UTC**.
+
+```bash
+nfdump -R flows/core -t 2026/11/12.00:00:00-2026/11/13.00:00:00 -w case/core-20261112-kst.nf
+nfdump -r case/core-20261112-kst.nf -I | grep -E '^(Flows|First|Last):'
+nfdump -R flows/core/2026/11/12 -I | grep -E '^(Flows|First|Last):'
+```
+
+- First line: with `TZ=Asia/Seoul` (section 1), `-t` means **Thursday in KST**. The records in that window are written to one new file.
+- Third line: for comparison, summarises the collector's `2026/11/12` folder, that is, **the 12th in UTC**.
+
+**(Actual output)**
+
+```text
+Flows: 20047
+First: 1794409200
+Last: 1794495600
+Flows: 20078
+First: 1794441540
+Last: 1794527984
+```
+
+Both are "12 November", yet the record counts differ and the start times are nearly nine hours (32,400 seconds) apart. Hand over the folder as it is and the recipient misses 00:00 to 09:00 on Thursday KST and gets 00:00 to 09:00 on Friday instead. Early Thursday was exactly the heart of this incident (lesson 3.5). So when consolidating, cut with `-t` by **the local day at the incident site**, and put the time zone in the file name (`-kst`). And as we saw in lesson 3.3, `-t` keeps only records that **start and end inside** the window, so a long connection that spans midnight may not end up in any day's file. If long connections matter to the incident, make a separate file with a generous window either side.
+
+### 8.4 Notes to hand over with it { #manifest }
 
 Hand over only the file and the recipient can't tell "what this is part of". Send a text file containing the following along with it. The values are the ones from this run.
 
@@ -457,6 +532,8 @@ Incident flow set (hypothetical case)
 - Content SHA-256: a8e738c8b9de0055... (TZ=UTC, -q -N,
   fmt:%ts|%te|%pr|%sa|%sp|%da|%dp|%flg|%pkt|%byt)
 - Known gaps: connections within any segment other than the user segment (e.g. server to server) are seen by neither point
+- Empty times: 1,899 of 2,016 five-minute core files. The 117 missing slots are Mon 00:05-08:30 and Mon 18:45-Tue 08:25 (KST)
+  pcap conversion, so this means no packets at those times (whether capture stopped needs checking in the sensor's records, section 8.3)
 ```
 
 - **Sources and provenance rule**: say how the numbers were counted, so the recipient doesn't hit the doubling problem again when comparing with other data.
@@ -469,7 +546,7 @@ Incident flow set (hypothetical case)
 - **[Caution] Opening flow files from someone else** (checked: 2026-12-09). nfdump 1.7.9, released in September 2026, fixed security problems not only in the collectors but in **the code that reads files**: out-of-bounds reads when parsing legacy (v1) file headers, and a malformed block causing an endless loop that floods the log, among others. nfcapd files from another organisation or a client are untrusted input, so open them with a fixed version (in practice 1.7.10) or in an isolated analysis environment. The Ubuntu 24.04 package in this working environment is 1.7.3. [nfdump Releases](https://github.com/phaag/nfdump/releases), [ChangeLog](https://github.com/phaag/nfdump/blob/master/ChangeLog).
 - **[Supplement] zstd compression and the recipient's build** (checked: 2026-12-09). nfdump gained zstd compression (`-z=zstd`) in 2023, and the latest manual lets you pick a compression level (`:level`) for lz4 and zstd. But in this working environment's 1.7.3 package, `-z=zstd` was rejected with "ZSTD compression not enabled" (run directly). Support depends on how it was built, so write files you hand over **in a format the recipient can definitely unpack** (lz4 or bz2, as in this lab), and note the compression method. [nfdump(1) manual](https://github.com/phaag/nfdump/blob/master/man/nfdump.1).
 - **[Changed] `-M` folder lists can be abbreviated with `@`** (checked: 2026-12-09). From 1.7.4, ending a path with `@`, as in `-M /flows/sites@`, expands to every subfolder under it. Handy with many sites, but **newly created folders are pulled in automatically**, so record which folders were read. The manual still classes `-M` as a legacy feature. [nfdump(1) manual](https://github.com/phaag/nfdump/blob/master/man/nfdump.1), [ChangeLog](https://github.com/phaag/nfdump/blob/master/ChangeLog).
-- **[Supplement] Handing over to people who don't use nfdump** (checked: 2026-12-09). From 1.7.5 there's csv output with selectable fields and ndjson (JSON with one record per line), which makes handing data to spreadsheets or other analysis tools easier. But as we saw in [lesson 3.3](nfcapd-nfdump.md#updates-2026), csv and json times carry no time zone, so be sure to note in the section 8.3 notes **which time zone they were exported in**.
+- **[Supplement] Handing over to people who don't use nfdump** (checked: 2026-12-09). From 1.7.5 there's csv output with selectable fields and ndjson (JSON with one record per line), which makes handing data to spreadsheets or other analysis tools easier. But as we saw in [lesson 3.3](nfcapd-nfdump.md#updates-2026), csv and json times carry no time zone, so be sure to note in the section 8.4 notes **which time zone they were exported in**.
 
 ## 10. Summary { #summary }
 
@@ -478,6 +555,7 @@ Incident flow set (hypothetical case)
 - Duplicate records from real devices aren't identical, so deleting identical lines won't remove them. **Set a provenance rule based on what each point sees**, then cut out the matching parts with `-w` and merge those.
 - Merged records may carry no trace of where they came from (`%ra` was `0.0.0.0`). Keep provenance through folders, file names and notes.
 - Reduce by **filtering** (a subset of the original records). Files summarised with `-a`/`-A` don't shrink as much as you'd expect, report a `-I` count that differs from the number of records, and show values in ungrouped fields as if they were facts.
+- Find empty times from the times in the file names (in a live collector, a missing file suggests the collector stopped), and when consolidating by day, cut with `-t` by the local day at the incident site rather than by the UTC date folders.
 - When handing over, check with `-v`, record both a **file hash** (unchanged in transit) and a **UTC-fixed content hash** (same records), and note the sources, provenance rule, filter, counts, period, tool version and gaps.
 
 ## Review questions { #review }
@@ -507,7 +585,7 @@ Incident flow set (hypothetical case)
 ??? success "Answer and explanation"
     You can't tell from that alone. The header of an nfcapd-format file contains information such as the creation time, so **the file hash changes every time**, even with the same input and command (checked directly in section 8.2). Check two things. First, does the hash of the file they received match the **file hash** you recorded when handing it over (it didn't change in transit)? Second, do the two files' **content hashes**, computed under the same conditions (`TZ=UTC`, the same `-o` format, the same nfdump version), match (they hold the same records)? If both match, the evidence hasn't changed.
 
-**Question 6. (Recording gaps)** The notes in section 8.3 include "Known gaps: connections within any segment other than the user segment are seen by neither point". Why is that line needed? Explain with reference to the case in lesson 3.5.
+**Question 6. (Recording gaps)** The notes in section 8.4 include "Known gaps: connections within any segment other than the user segment are seen by neither point". Why is that line needed? Explain with reference to the case in lesson 3.5.
 
 ??? success "Answer and explanation"
     It stops the recipient reading "not in this set" as "didn't happen". In lesson 3.5, the sweep and the access to a neighbouring PC inside the user segment were completely absent from the core flows, and we only found them because there was a sensor. Likewise, this company has no sensor watching inside the server segment `10.10.1.0/24`, so if data had moved from the database to the intranet web server, for example, it wouldn't appear anywhere in this set. Recording the gap makes it clear that that part **has to be checked with other evidence**, such as the servers' logs.
