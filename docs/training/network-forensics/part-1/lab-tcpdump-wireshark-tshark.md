@@ -15,6 +15,7 @@ tags:
     - The options you'll use constantly: `-r` `-w` `-n` `-Y` `-T` `-e` `-E` `-G`, plus `-2`
     - [Changed] `-G` now requires a report type (4.6), and `-e` accepts field **expressions** (4.4)
     - Labs A–E: live capture → saving to a file and hashing it → basic display filters → turning packets into tables with `-T fields` → sweeping several files with a loop
+    - Hand the capture to an ordinary account (read-only, never Wireshark as root), cut by time with `editcap -A`/`-B`, and measure a reduction with `capinfos`
     - **Do data reduction with BPF**: on the same job, tcpdump took 0.25 s and tshark took over 18 s (actual measurement)
     - [Caution] combining `-Y` with `-w` can drop the earlier packets of a reassembled message
 
@@ -185,6 +186,23 @@ c96571436262a2e4349875121d42d625f180f544d25ee7b664f17bfcb4a01254  lab11.pcap
 
 Recomputing it after finishing all of Lab C gave the same value. This is how you confirm that read-only tools (tshark `-r`, tcpdump `-r`, editcap input) don't change the original. Results **always go to new files**.
 
+**Hand the file to an ordinary account, and make it read-only.** A file captured with `sudo` belongs to root. Before analysing it, change the owner to the analyst's ordinary account and take away write permission. I tried it with the `analyst` account on a re-run of the same lab (actual output):
+
+```bash
+sudo chown analyst:analyst lab11.pcap
+sudo chmod a-w lab11.pcap
+ls -l lab11.pcap
+```
+
+```text
+-r--r--r-- 1 analyst analyst 9775 Dec 10 02:15 lab11.pcap
+```
+
+After this, appending to the file as `analyst` failed with `Permission denied`, while reading it with `tshark -r` worked normally. As lesson 1.11, section 4 showed, this doesn't stop **root**; it stops an ordinary account's mistakes, and the hash is still what proves the file is unchanged.
+
+!!! warning "[Caution] Don't run Wireshark or tshark as root"
+    Once the file belongs to your ordinary account, there's no reason to open it with administrator rights. Dissectors are complex code that interprets data an attacker may have crafted, so they're an easy target. If a crafted packet exploits a dissector flaw, the attack runs **with the rights of the account that opened the file**. tshark itself warns about this when started as root: `Running as user "root" and group "root". This could be dangerous.` (actual output). Capture with `tcpdump` or `dumpcap` as needed, and do analysis as an ordinary account.
+
 !!! info "[Supplement] Why `-Z root` was needed for saving"
     In this environment tcpdump drops privileges after capture starts, and then couldn't write the `-w` file, so I added `-Z root` (lesson 1.6, section 7). You may not need it. Even if you do, on a capture box it's better to prepare **a dedicated folder with the right write permissions** than to work around the problem this way.
 
@@ -287,6 +305,52 @@ Server: SimpleHTTP/0.6 Python/3.13.18
 The `obj` folder got three files: `index.html` (32 bytes), `report.txt` (5400 bytes) and `nope.txt` (335 bytes). The SHA-256 of the extracted `report.txt` was **exactly the same** as the original `report.txt` in the server's folder (`265d49f7…7c3e98`). The file extracted from packets is byte-for-byte identical to the original.
 
 **The trap is `nope.txt`.** From the name alone it looks as if the server had a `nope.txt`, but the content of this file is **the 404 error page (HTML) the server sent**. The export feature simply saves the response body **under the name from the requested URL**. When you list extracted files in a report, don't go by the name alone; check the status code and `Content-Type` of the response that carried the file.
+
+### 6.4 Cutting by time, and checking how much was cut { #time-slice }
+
+Investigations often come as "just the few seconds around this event". `editcap -A` (from this time on) and `-B` (before this time) cut a time window. In the re-run lab file, the three requests were at 02:15:11, 02:15:13 and 02:15:15, and I cut out just the second one (actual output):
+
+```bash
+capinfos -a -e lab11.pcap
+editcap -A '2026-12-10 02:15:13' -B '2026-12-10 02:15:14' lab11.pcap mid.pcap
+capinfos -a -e -c mid.pcap
+```
+
+```text
+First packet time:   2026-12-10 02:15:11.437028
+Last packet time:    2026-12-10 02:15:15.457664
+...
+Number of packets:   13
+First packet time:   2026-12-10 02:15:13.446013
+Last packet time:    2026-12-10 02:15:13.447203
+```
+
+- `capinfos -a -e`: the first and last packet times. Look at these **before** cutting so you know the window you ask for is inside the file.
+- `-A` includes packets at or after the given time; `-B` includes only packets before it.
+
+!!! warning "[Caution] The time you type is read as the analysis machine's local time"
+    `capinfos` and `editcap` both show and read dates in **the analysis machine's time zone**. This environment is UTC, so they lined up. Running the same `editcap` command with only the time zone set to Sydney (`TZ=Australia/Sydney`) produced a file with **0 packets** and no error (actual output), because "02:15:13" was taken as Sydney time, 11 hours earlier in UTC. Giving the times as Unix time (`-A 1796868913 -B 1796868914`) produced the same 13 packets whatever the time zone (actual output). Use Unix time in scripts, or run with `TZ=UTC`.
+
+After reducing a file, compare **how much** went with `capinfos -M -c -s -d`. `-c` is the packet count, `-s` the file size and `-d` the total bytes of the packets themselves (without the file and per-packet record headers). As an example, I kept only packets with the PSH flag (actual output):
+
+```bash
+tcpdump -nn -r lab11.pcap -w psh.pcap 'tcp[tcpflags] & tcp-push != 0'
+capinfos -M -c -s -d lab11.pcap psh.pcap
+```
+
+```text
+File name:           lab11.pcap
+Number of packets:   38
+File size:           9775 bytes
+Data size:           9143 bytes
+
+File name:           psh.pcap
+Number of packets:   9
+File size:           7349 bytes
+Data size:           7181 bytes
+```
+
+The packet count fell by about three quarters but the data size by only about a fifth. That's because the packets dropped were small ones such as ACKs. Recording "packets went from 38 to 9, data from 9,143 to 7,181 bytes" in your notes shows exactly what the reduction did. The 632-byte gap between `lab11.pcap`'s file size and data size is the 24-byte file header plus 16 bytes × 38 packets of record headers (lesson 1.6).
 
 ## 7. Lab D: "who asked for that name?" across several files { #lab-d }
 
@@ -515,7 +579,8 @@ The tshark manual says that with `-Y` and `-w`, "packets that the matching packe
 - Remember these as a group: `-r` (read), `-w` (write packets as-is, pcapng by default), `-n` (no name resolution), `-Y` (display filter, in single quotes), `-T fields` with `-e` (make tables), `-E` (table shape), `-G` (look things up), `-2` (two passes).
 - **[Changed]** Per the 4.6 manual, `-G` requires a report type (deprecated without one in 4.4.0). `-e` accepts `_ws.col.*` column fields since 4.2 and field expressions since 4.4.
 - Multiple values in `-T fields` are joined with commas by default. `occurrence=f` silently drops values, so be careful; for CSV, make `separator` and `aggregator` different.
-- `frame.time` comes out in the analysis machine's time zone. Use `frame.time_epoch` in tables.
+- `frame.time` comes out in the analysis machine's time zone. Use `frame.time_epoch` in tables. `editcap -A`/`-B` also read typed dates as local time, so give them Unix time.
+- Hand captures to an ordinary account and make them read-only; never open evidence in Wireshark or tshark as root. Record a reduction with `capinfos -c -s -d` before and after.
 - The same data reduction took tcpdump 0.25 s and tshark over 18 s, with identical result hashes. **Filter at layers 2–4 with tcpdump.**
 - With `-Y` and `-w` together, the earlier packets used in reassembly can be lost (confirmed in a 4.2.2 single pass). Save by connection (`tcp.stream`) and reopen the saved file to check.
 - An extracted file's name comes only from the requested URL. The content of `nope.txt` was a 404 error page.
