@@ -18,7 +18,7 @@ tags:
     - Writing results up as facts, hypotheses, evidence needed and limits
 
 !!! note "Lab environment and notation"
-    **(Actual output)** came from the **Elasticsearch, Logstash and Kibana 9.4.3** started in lesson 2.13. The lab data is five files **I assembled** in Python to imitate **one day (2026-11-04, UTC)** in an office segment. The firewall writes **Korea Standard Time (UTC+9) without any time zone marker** in RFC 3164 shape; Zeek logs are JSON in UTC; the file server's `auth.log` uses RFC 3339 timestamps in UTC. Addresses are private or documentation addresses, domains are example domains, and attacker behaviour and account names are invented. Instead of the SOF-ELK VM, I loaded the data with my own Logstash configuration into the same Elastic Stack version, so the lab uses Kibana Discover and ES|QL rather than SOF-ELK's dashboards. Step 8 (Windows endpoint logs) was added later; its data and environment are described separately [at the start of section 9](#windows-endpoint).
+    **(Actual output)** came from the **Elasticsearch, Logstash and Kibana 9.4.3** started in lesson 2.13. The lab data is five files **I assembled** in Python to imitate **one day (2026-11-04, UTC)** in an office segment. The firewall writes **Korea Standard Time (UTC+9) without any time zone marker** in RFC 3164 shape; Zeek logs are JSON in UTC; the file server's `auth.log` uses RFC 3339 timestamps in UTC. Addresses are private or documentation addresses, domains are example domains, and attacker behaviour and account names are invented. Instead of the SOF-ELK VM, I loaded the data with my own Logstash configuration into the same Elastic Stack version, so the lab uses Kibana Discover and ES|QL rather than SOF-ELK's dashboards. Step 8 (Windows endpoint logs) was added later; its data and environment are described separately [at the start of section 9](#windows-endpoint). Step 7's firewall deny records (section 8.1) were also added later and analysed with shell tools.
 
 ## 1. The situation { #scenario }
 
@@ -287,6 +287,92 @@ Step 3 found **two** PCs talking to `203.0.113.66`. Look at `10.10.5.17`:
 - Connections to `10.10.0.30` or any other internal address: **zero** (actual output, rerunning step 5's query with `10.10.5.17`).
 
 So `10.10.5.17` appears to be **a second infected PC that started the same beacon at 07:40**, with no sign of data leaving it within this data. It may still be in an "early stage", which makes it high priority: isolating it now might prevent what happened on `10.10.4.21` (internal movement, a large transfer).
+
+### 8.1 A PC that shows up only in the deny records { #deny-only-host }
+
+**(Hypothetical, continued)** As you wrap up scoping, the firewall administrator mentions that **dropped connections are logged to a separate file**. The `fw-edge-01.log` we've used so far held only allowed connections. You ask for the deny log, `fw/2026/fw-edge-01-deny.log`.
+
+!!! note "Data and environment for this step"
+    This file is also **assembled by me** in Python (397 lines), in the same RFC 3164 shape as the allow log, in **Korea Standard Time with no time zone marker**. This time I analysed it with shell tools (`grep`, `awk`, `sort`, `uniq`) instead of the Elastic Stack, and the **(actual output)** came from 2026-12-10. The wireless segment `10.10.8.0/24` is outside the internal Zeek sensor's view, and policy blocks it from connecting directly to port 443 outside.
+
+Record the hash and line count on receipt (as in step 1), then start by splitting the drops by direction.
+
+```bash
+sha256sum fw/2026/fw-edge-01-deny.log
+awk '{print $6, $7}' fw/2026/fw-edge-01-deny.log | sort | uniq -c
+```
+
+- `awk '{print $6, $7}'`: prints the 6th and 7th whitespace-separated fields, i.e. `DROP` and the direction (`IN`/`OUT`). The syslog date has two spaces in `Nov  4`, but `awk` treats a run of spaces as one separator, so the field numbers don't shift.
+
+**(Actual output)**
+
+```text
+cd719a77430e9f26…  fw/2026/fw-edge-01-deny.log
+    260 DROP IN
+    137 DROP OUT
+```
+
+The 260 inbound drops (`DROP IN`) are scans from the Internet against the firewall's outside address — background noise every organisation has. Here we focus on **what tried to get out and was stopped** (`DROP OUT`). An internal PC being blocked on its way out means something on that PC wanted to reach the outside.
+
+```bash
+grep 'DROP OUT' fw/2026/fw-edge-01-deny.log | grep -oE 'SRC=\S+ DST=\S+ PROTO=\S+' | sort | uniq -c | sort -rn
+```
+
+**(Actual output)**
+
+```text
+    123 SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP
+      7 SRC=10.10.3.23 DST=192.0.2.53 PROTO=UDP
+      5 SRC=10.10.3.17 DST=192.0.2.53 PROTO=UDP
+      2 SRC=10.10.2.30 DST=192.0.2.53 PROTO=UDP
+```
+
+The bottom three lines are office PCs trying to ask an outside DNS server (`192.0.2.53`) directly instead of the internal resolver and being blocked — lesson 2.9's "resolver bypass" caught by policy. Worth checking, but apparently separate from this incident. What stands out is the top line: **a never-seen address, `10.10.8.44`, blocked 123 times on its way to the C2 address `203.0.113.66`**.
+
+**Why hasn't this PC shown up until now?** When step 3 searched Zeek `conn.log` for PCs connecting to `203.0.113.66`, there were only two: `10.10.4.21` and `10.10.5.17`. The wireless segment is outside the Zeek sensor, and since the firewall blocked the connections, they never appear in the allow log either. It left traces **only in the deny log**.
+
+123 lines aren't 123 attempts. When a SYN gets no answer, TCP sends it again from the same source port (retransmission). Count attempts by **the number of source ports**.
+
+```bash
+grep 'SRC=10.10.8.44 DST=203.0.113.66' fw/2026/fw-edge-01-deny.log | grep -oE 'SPT=[0-9]+' | sort -u | wc -l
+grep 'SRC=10.10.8.44' fw/2026/fw-edge-01-deny.log | head -3
+```
+
+**(Actual output)**
+
+```text
+41
+Nov  4 16:55:03 fw-edge-01 kernel: DROP OUT IN=wlan OUT=wan SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP SPT=53925 DPT=443
+Nov  4 16:55:04 fw-edge-01 kernel: DROP OUT IN=wlan OUT=wan SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP SPT=53925 DPT=443
+Nov  4 16:55:06 fw-edge-01 kernel: DROP OUT IN=wlan OUT=wan SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP SPT=53925 DPT=443
+```
+
+There were 41 attempts, each leaving three lines at 0, 1 and 3 seconds (the first SYN and two retransmissions). Pick **only the first line** of each attempt and measure the gaps, and the rhythm appears.
+
+```bash
+grep 'SRC=10.10.8.44' fw/2026/fw-edge-01-deny.log | awk '{split($3,a,":"); s=a[1]*3600+a[2]*60+a[3];
+  match($0,/SPT=[0-9]+/); p=substr($0,RSTART+4,RLENGTH-4);
+  if(!(p in seen)){seen[p]=1; if(prev!=""){d=s-prev; n++; sum+=d; sq+=d*d; if(min==""||d<min)min=d; if(d>max)max=d} prev=s}}
+  END{m=sum/n; printf "attempts %d  intervals %d  mean %.1f s  sd %.1f s  min %d  max %d\n", n+1, n, m, sqrt(sq/n-m*m), min, max}'
+```
+
+- `split($3,a,":")` and the sum after it: turn a time such as `16:55:03` into seconds since midnight (this data stays within one day, so the date can be ignored).
+- `if(!(p in seen))`: only a source port seen for the first time — that is, **each attempt's first SYN** — goes into the calculation. Leave the retransmissions in and 1- and 2-second gaps blur the rhythm.
+
+**(Actual output)**
+
+```text
+attempts 41  intervals 40  mean 600.0 s  sd 1.4 s  min 598  max 602
+```
+
+A mean of **600 seconds** with a standard deviation of 1.4 seconds: the same rhythm as `10.10.4.21`'s beacon in step 4 (mean 599.9 s, standard deviation 1.7 s). The times are Korea Standard Time (the same firewall whose time zone step 2 established), so in UTC this runs **from 07:55:03 to about 14:35**. The same malware is probably on **a third PC** (hypothesis).
+
+**What this means for investigations:**
+
+- **Blocked doesn't mean safe.** The block may have stopped data leaving, but the infection is still there, and the malware may be looking for another way out (the proxy, another C2 address, a DNS tunnel). If the wireless segment is meant to use a proxy, search the **proxy logs** for the same name or address.
+- **Collecting only allowed connections misses PCs like this entirely.** Many devices log drops to a separate file or not at all by default, so check that your collection plan includes deny records (lesson 2.12: logs that are never sent don't exist).
+- **The sensor's view isn't the scope of the infection.** It's the same lesson as lesson 2.9, section 11.5 (the resolver asking more). DNS too: the wireless segment's queries aren't in Zeek, so look in the resolver's own log for `10.10.8.44` asking for `beacon.example.org` to narrow down when it was infected.
+- Next steps: DHCP records to find which device `10.10.8.44` is (on wireless it may be a personal device), the wireless controller's association records, and that device's endpoint evidence.
 
 ## 9. Step 8: adding Windows endpoint logs { #windows-endpoint }
 
@@ -814,6 +900,7 @@ Some things are still **not visible**. These are the observation limits.
     - At 06:47:31, `10.10.4.21` had a 412-second connection to `203.0.113.66` sending 48,211,907 bytes and receiving 5,120.
     - `fs-01`'s local `auth.log` lacks the six SSH/sudo lines above, which are present in the central log server's copy.
     - `10.10.5.17` looked up the same name at 07:40:01.7 and made 98 connections at ten-minute intervals to the same address from 07:40:02. No large transfers.
+    - The firewall's deny records show `10.10.8.44`, on the wireless segment, blocked 41 times (123 lines including retransmissions) trying to reach `203.0.113.66:443` from 07:55:03 to about 14:35. Attempts were spaced at a mean of 600.0 s with a standard deviation of 1.4 s. This address appears in neither the Zeek records nor the firewall's allow log.
     - The firewall logs Korea Standard Time; this interpretation was confirmed by comparison with Zeek connections (first connection matching to the second, identical counts).
     - DHCP records show `10.10.4.21` leased to `FIN-PC-21` (MAC `00:50:56:9a:41:21`) for one day from 23:41:07 on 11-03.
     - In `FIN-PC-21`'s Windows log (4688), `EXCEL.EXE` opened `budget_review_Q4.xlsm` at 05:13:41.2, and at 05:14:03.5 `powershell.exe -NoP -W Hidden -enc …` started with that Excel as parent. The decoded command copies a temp file into the user's Startup folder as `MsEdgeUpdateHelper.exe`, runs it, and runs `ipconfig /all`, `whoami /all`, `net view` and `arp -a`; the 4688 records linked by process ID match it.
@@ -824,6 +911,7 @@ Some things are still **not visible**. These are the observation limits.
     - Via `10.10.4.21`, the attacker got `svc_backup`'s password right (success after three failures: a guess, or a password obtained elsewhere), entered the file server, archived finance data, and may have taken it via `10.10.4.21` and sent it outside (the 46 MB at 06:47). How the archive reached `10.10.4.21`, and whether the 46 MB is that archive, is not yet confirmed.
     - The attacker scrubbed their traces from `fs-01`'s local log.
     - `10.10.5.17` is a second infection by the same malware.
+    - `10.10.8.44` is a third infection by the same malware, which may not have reached the C2 because direct 443 was blocked (whether it used another route is unconfirmed).
     - The infection vector was a macro document the user downloaded; the macro went through PowerShell to set up user-level persistence (the Startup folder). `MsEdgeUpdateHelper.exe` is the beaconing program (started 0.7 s before the DNS lookup; other candidates exist).
     - The single 7045 and the reboot came from a software deployment.
 - **Evidence still needed:**
@@ -835,6 +923,7 @@ Some things are still **not visible**. These are the observation limits.
     - From `FIN-PC-21`: `budget_review_Q4.xlsm`, `~x81.tmp` in the temp folder, and `MsEdgeUpdateHelper.exe` in the Startup folder (hash, signature, creation time), plus records tying processes to connections (Sysmon events 3 and 22, etc.). Where the document came from (email, proxy logs).
     - Zeek and firewall records for the next day (11-05 UTC): did the beacon resume after the reboot?
     - IT's software deployment records (to confirm the 7045 and the restart) and DHCP lease renewal records.
+    - For `10.10.8.44`: DHCP and wireless controller records (which device is it?), the resolver's query log (first lookup of `beacon.example.org`), proxy logs (did it get out another way?), and endpoint evidence.
 - **Observation limits:**
     - Traffic was on 443, so contents weren't seen; "46 MB = finance data" is an inference from timing and size.
     - Apart from the `sudo` line in the server log, what happened inside the SSH session (06:02–06:27) is unknown.
@@ -849,6 +938,7 @@ Some things are still **not visible**. These are the observation limits.
 - The time-zone-less firewall log was loaded under two assumptions and compared with Zeek: **UTC was off by exactly nine hours; Korea Standard Time matched to the second**.
 - From one suspicious address I linked DNS (name) → Zeek (connections) → firewall (allowed) → internal movement (SSH) → server log (login, `sudo tar`) → large transfer (46 MB), putting each source's differently named fields into one KQL query.
 - I found a 600-second beacon, a password login with a service account from a never-seen PC, six lines missing only from the local copy, and a second infected PC starting at 07:40.
+- Only in the firewall's **deny records**, I found a third PC (`10.10.8.44`) on the wireless segment outside the Zeek sensor's view, blocked while trying to reach the C2 on the same 600-second rhythm. I counted attempts (41) by source port, leaving out the retransmission lines.
 - In step 8 I loaded syslog-forwarded Windows events through an ingest pipeline, keeping **the time it happened and the time it was sent apart**, and linked PC name to address with DHCP records. A time-context pivot 30 seconds either side of the DNS lookup found the chain Excel → PowerShell (encoded command) → `cmd` → reconnaissance commands, and I linked parent and child while watching for process ID reuse. I read a cluster of service records as a planned reboot, and confirmed 50 late-arriving events and the look-alike file in the Startup folder running again after the reboot.
 - The results were written up as facts, hypotheses, evidence needed and limits.
 
@@ -909,12 +999,18 @@ Some things are still **not visible**. These are the observation limits.
 ??? success "Answer and explanation"
     7045 only appears when a **service** is installed, and installing a service needs administrator rights. As the decoded command shows (section 9.4), this attack used persistence that needs no rights at all: a file in **the user's own Startup folder**. The evidence is the 4688 in which `explorer.exe` ran `MsEdgeUpdateHelper.exe` again 15 seconds after logon following the reboot (section 9.7). Beyond the Startup folder there are Run registry keys, scheduled tasks, WMI subscriptions and more, each leaving different records. "A particular event is absent" only tells you "that method wasn't used (or wasn't recorded)".
 
+**Question 12. (Common misconception)** "Everything from `10.10.8.44` was blocked at the firewall, so there's no harm done. We can take it off the response list." Refute this with section 8.1's results.
+
+??? success "Answer and explanation"
+    What was blocked was the **connection**, not the **infection**. The 600-second rhythm (mean 600.0 s, standard deviation 1.4 s) matches `10.10.4.21`'s beacon, so the same malware is probably running on that PC. Moreover, ① only direct 443 was blocked; it may have got out **another way** (the proxy, another C2 address, a DNS tunnel), so check the proxy and resolver logs; ② the wireless segment is outside the Zeek sensor, so any **internal movement** wouldn't show in the current data; and ③ if the attacker changes its configuration (to use the proxy, say), communication could open up at any time. Note too that without the deny records we wouldn't have known about this PC at all — a gap in the collection plan. Keep it on the response list, identify the device from DHCP and wireless controller records, and secure its endpoint evidence.
+
 ## References { #references }
 
 - Tools used in this environment: Elasticsearch, Logstash and Kibana 9.4.3 (official Docker images; `kv`, `clone`, `date` and `grok` filters; ES|QL), Playwright (screenshots), Python 3.13 (data assembly and interval arithmetic). Results obtained on 2026-11-05.
 - Lab data: assembled by me. First 16 hex digits of SHA-256: `fw-edge-01.log` 6f9526a8acc2b08d, `dns.log` fd21ddc200aa18a7, `conn.log` 1d448214ede60f8c, central `fs-01-auth.log` 71e794f8ef083805, local `fs-01-auth.log` 9689ab5a2d490055.
 - Elastic, [Logstash kv filter](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-kv), [clone filter](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-clone) (behaviour in ECS compatibility mode), [ES|QL](https://www.elastic.co/docs/explore-analyze/query-filter/languages/esql), [`action.destructive_requires_name`](https://www.elastic.co/docs/reference/elasticsearch/configuration-reference/index-management-settings).
 - Step 8 (Windows endpoint logs): Elasticsearch 9.4.3 (official Docker image; ingest pipeline `dissect`, `kv` and `date` processors; ES|QL), Python 3 (data assembly, bar drawing), `base64` and `iconv` (decoding). Results obtained on 2026-12-09. First 16 hex digits of SHA-256 for the lab data: `fin-pc-21.log` a02e0d21b443f93a, `dhcp-leases.log` 57d47e72eced9a57.
+- Step 7 deny records (section 8.1): Python 3 (data assembly), GNU `grep`, `awk`, `sort` and `uniq`. Results obtained on 2026-12-10. First 16 hex digits of SHA-256 for the lab data: `fw-edge-01-deny.log` cd719a77430e9f26.
 - Microsoft, [event 4688](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688) (fields and command-line setting), [command line process auditing](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing), [event 7036](https://learn.microsoft.com/en-us/archive/technet-wiki/1356.windows-server-2008-troubleshoot-event-id-7036-basic-service-operations), [service creation and 7045](https://learn.microsoft.com/en-us/archive/blogs/nathangau/using-scom-to-detect-service-creation), [event 6008](https://learn.microsoft.com/en-us/archive/blogs/yongrhee/how-to-troubleshoot-an-event-id-6008-the-previous-system-shutdown-at-time-on-date-was-unexpected), [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon). Checked: 2026-12-09.
 - Elastic, [viewing surrounding documents in Discover](https://www.elastic.co/docs/explore-analyze/discover/inspect-documents), [pinning filters](https://www.elastic.co/docs/explore-analyze/dashboards/using), [ECS event fields](https://www.elastic.co/docs/reference/ecs/ecs-event), [Winlogbeat configuration](https://www.elastic.co/docs/reference/beats/winlogbeat/configuration-winlogbeat-options), [dissect processor](https://www.elastic.co/docs/reference/enrich-processor/dissect-processor). Checked: 2026-12-09.
 - This lab builds on lesson 2.4 (beacon rhythm), lessons 2.6–2.9 (DNS), lesson 2.8 (Zeek), lesson 2.10 (syslog timestamps), lesson 2.11 (Windows event logs), lesson 2.12 (central copies) and lesson 2.13 (the Elastic Stack).

@@ -202,6 +202,9 @@ SM
 
 HTTP/2 **server push**, where a server pushes objects nobody requested into the browser cache, could be a trap for investigators. A file in the cache can't be told apart as user-requested or server-pushed, so endpoint cache analysis could be wrong. This feature was **disabled by default in Chrome 106 (2022)** for lack of real benefit, and Firefox announced in 2024 that it would disable it, then removed it. So in today's browser caches this concern has largely gone, but keep it in mind for **evidence from before 2022**. Its suggested replacement, the 103 Early Hints response, only sends a **hint** to preload a resource; the browser makes the actual request.
 
+!!! info "[Supplement] \"Disabled\" versus \"removed\" (checked 2026-12-10)"
+    Strictly speaking, both browsers first **switched the default off with a setting**. Chrome did so in 106, and Firefox in **132 (October 2024)** (Mozilla bug 1915848, "Pref off HTTP/2 push"). Whether the code was later removed entirely I couldn't confirm this time, as Mozilla's bug tracker wasn't reachable from here. The difference matters for investigations: if only the default is off, **a user or a managed policy may have switched it back on** (in Firefox, `network.http.http2.allow-push` in `about:config`). To rule out server push in a Firefox cache from after October 2024, also check that the profile's `prefs.js` or enterprise policies haven't changed that value.
+
 ## 9. HTTP/3: HTTP over QUIC { #http3 }
 
 HTTP/3 (RFC 9114, 2022) moves the ideas of HTTP/2 onto **QUIC** (RFC 9000). What changes for investigations:
@@ -230,7 +233,7 @@ In the end, for both HTTP/2 and HTTP/3, investigators need records from **one en
 - Marketing cookies use millisecond times. **[Changed]** Lifetimes differ from older material, and published lists disagree, so check.
 - **[Changed]** Browsers cap cookie lifetimes (Chrome 400 days, Safari 7 days). The upper bound on first-visit times depends on the browser.
 - HTTP/2 is binary framing, HPACK, pseudo-headers and multiplexing. Without keys, zero lines; with session keys, HTTP/2 streams 1 and 3 appeared inside one TCP connection. Cleartext starts with `PRI * HTTP/2.0`.
-- **[Changed]** Server push has been removed from Chrome 106 and Firefox.
+- **[Changed]** Server push has been removed from Chrome 106 and Firefox. **[Supplement]** Strictly, it was switched off by default in Chrome 106 and Firefox 132 (2024); check that a setting hasn't turned it back on.
 - HTTP/3 encrypts almost everything over QUIC on UDP 443. Content is visible only through endpoint records or session keys.
 
 ## Review questions { #review }
@@ -286,6 +289,7 @@ In the end, for both HTTP/2 and HTTP/3, investigators need records from **one en
 - Google, [GA4 cookie usage](https://developers.google.com/analytics/devguides/collection/ga4/cookie-usage) (checked through search results on 2026-11-05). `_ga` and `_ga_<container-id>` default two years; browser lifetime caps (Chrome 400 days, Safari 7 days).
 - Google, [Universal Analytics shutdown notice](https://support.google.com/analytics/answer/13467533) (checked through search results on 2026-11-05). Standard properties stopped processing on 2023-07-01.
 - Chrome Developers blog, [Removing HTTP/2 Server Push from Chrome](https://developer.chrome.com/blog/removing-push) (checked through search results on 2026-11-05). Disabled by default in Chrome 106; 103 Early Hints recommended.
+- Mozilla, Firefox 132 release notes for developers and bug 1915848, "Pref off HTTP/2 push" (checked through search results on 2026-12-10). Disabled by default in Firefox 132.
 - IETF, [RFC 9113: HTTP/2](https://www.rfc-editor.org/rfc/rfc9113) (section 3.4 connection preface, section 5 streams), [RFC 7541: HPACK](https://www.rfc-editor.org/rfc/rfc7541), [RFC 9114: HTTP/3](https://www.rfc-editor.org/rfc/rfc9114), [RFC 9204: QPACK](https://www.rfc-editor.org/rfc/rfc9204), [RFC 9000: QUIC](https://www.rfc-editor.org/rfc/rfc9000), [RFC 8297: 103 Early Hints](https://www.rfc-editor.org/rfc/rfc8297).
 - Marketing cookie lifetimes disagreed between published cookie lists on several sites (13 months versus 6 months, search on 2026-11-05). Check the vendor's current official documentation.
 

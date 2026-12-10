@@ -18,7 +18,7 @@ tags:
     - 결과를 사실, 가설, 필요한 증거, 한계로 나눠 쓰기
 
 !!! note "실습 환경과 표기"
-    **(직접 실행 결과)**&#8203;는 2.13강에서 띄운 **Elasticsearch·Logstash·Kibana 9.4.3**으로 얻었습니다. 실습 데이터는 한 사무실 구간의 **하루(2026-11-04, UTC)**&#8203;를 흉내 내도록 Python으로 **직접 조립**한 다섯 파일입니다. 방화벽은 **한국 표준시(UTC+9)로 시각을 적고 시간대 표시가 없는** RFC 3164 모양, Zeek 로그는 UTC의 JSON, 파일 서버의 `auth.log`는 UTC의 RFC 3339 시각입니다. 주소는 사설·문서용 주소, 도메인은 예시용이고, 공격자 행동과 계정 이름은 모두 지어낸 것입니다. SOF-ELK 가상 머신 대신 같은 버전의 Elastic Stack에 직접 만든 Logstash 설정으로 넣었기 때문에, SOF-ELK의 대시보드 대신 Kibana Discover와 ES|QL을 씁니다. 8단계(Windows 단말 로그)는 나중에 덧붙인 단계로, 데이터와 실행 환경은 [9절 첫머리](#windows-endpoint)에 따로 적었습니다.
+    **(직접 실행 결과)**&#8203;는 2.13강에서 띄운 **Elasticsearch·Logstash·Kibana 9.4.3**으로 얻었습니다. 실습 데이터는 한 사무실 구간의 **하루(2026-11-04, UTC)**&#8203;를 흉내 내도록 Python으로 **직접 조립**한 다섯 파일입니다. 방화벽은 **한국 표준시(UTC+9)로 시각을 적고 시간대 표시가 없는** RFC 3164 모양, Zeek 로그는 UTC의 JSON, 파일 서버의 `auth.log`는 UTC의 RFC 3339 시각입니다. 주소는 사설·문서용 주소, 도메인은 예시용이고, 공격자 행동과 계정 이름은 모두 지어낸 것입니다. SOF-ELK 가상 머신 대신 같은 버전의 Elastic Stack에 직접 만든 Logstash 설정으로 넣었기 때문에, SOF-ELK의 대시보드 대신 Kibana Discover와 ES|QL을 씁니다. 8단계(Windows 단말 로그)는 나중에 덧붙인 단계로, 데이터와 실행 환경은 [9절 첫머리](#windows-endpoint)에 따로 적었습니다. 7단계의 방화벽 차단 기록(8.1절)도 나중에 덧붙였고, 셸 도구로 분석했습니다.
 
 ## 1. 상황 { #scenario }
 
@@ -287,6 +287,92 @@ FROM lab14-auth-central | WHERE KQL("ssh_src_ip:10.10.4.21 or syslog_msg:*svc_ba
 - `10.10.0.30`을 비롯한 사내 주소로의 연결은 **0건**이었습니다(5단계와 같은 질의를 `10.10.5.17`로 바꿔 직접 실행한 결과).
 
 즉 `10.10.5.17`은 **같은 비컨을 07:40부터 시작한 두 번째 감염 PC**로 보이고, 이 데이터 범위 안에서는 자료를 보낸 흔적이 없습니다. 이 PC는 아직 "초기 단계"일 수 있어 우선순위가 높아요. 지금 격리하면 `10.10.4.21`에서 일어난 일(내부 이동, 대량 전송)을 막을 수 있을지 모릅니다.
+
+### 8.1 차단 기록에만 보이는 PC { #deny-only-host }
+
+**(가상, 이어서)** 범위 산정을 마무리하려는데, 방화벽 담당자가 "허용 기록 말고 **차단(DROP) 기록은 별도 파일로 남긴다**"고 알려 줍니다. 지금까지 본 `fw-edge-01.log`에는 허용된 연결만 있었어요. 차단 기록 `fw/2026/fw-edge-01-deny.log`를 받아 봅니다.
+
+!!! note "이 단계의 데이터와 환경"
+    이 파일도 Python으로 **직접 조립**했고(397줄), 형식은 허용 기록과 같은 RFC 3164 모양에 **한국 표준시, 시간대 표시 없음**이에요. 이번에는 Elastic Stack 대신 셸 도구(`grep`, `awk`, `sort`, `uniq`)로 분석했고, **(직접 실행 결과)**&#8203;는 2026-12-10에 얻었습니다. 무선 구간 `10.10.8.0/24`는 사내 Zeek 센서가 보지 않는 구간이고, 이 구간에서는 바깥으로 443에 직접 나가는 것이 정책상 막혀 있다는 설정이에요.
+
+받자마자 해시와 줄 수를 남기고(1단계와 같아요), 먼저 차단의 방향부터 나눠 봅니다.
+
+```bash
+sha256sum fw/2026/fw-edge-01-deny.log
+awk '{print $6, $7}' fw/2026/fw-edge-01-deny.log | sort | uniq -c
+```
+
+- `awk '{print $6, $7}'`: 공백으로 나눈 6번째와 7번째 칸, 즉 `DROP`과 방향(`IN`/`OUT`)만 뽑아요. syslog 머리말의 날짜는 `Nov  4`처럼 공백이 두 칸이지만, `awk`는 연속 공백을 하나로 보니 칸 번호가 흔들리지 않아요.
+
+**(직접 실행 결과)**
+
+```text
+cd719a77430e9f26…  fw/2026/fw-edge-01-deny.log
+    260 DROP IN
+    137 DROP OUT
+```
+
+들어오는 차단(`DROP IN`) 260줄은 인터넷 쪽에서 방화벽 바깥 주소로 들어오려던 스캔이에요. 어느 조직에나 있는 배경 잡음이라, 여기서는 **나가려다 막힌 것**(`DROP OUT`)에 집중합니다. 사내 PC가 밖으로 나가려다 막혔다는 건, 그 PC 안의 무언가가 밖으로 나가고 싶어 했다는 뜻이니까요.
+
+```bash
+grep 'DROP OUT' fw/2026/fw-edge-01-deny.log | grep -oE 'SRC=\S+ DST=\S+ PROTO=\S+' | sort | uniq -c | sort -rn
+```
+
+**(직접 실행 결과)**
+
+```text
+    123 SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP
+      7 SRC=10.10.3.23 DST=192.0.2.53 PROTO=UDP
+      5 SRC=10.10.3.17 DST=192.0.2.53 PROTO=UDP
+      2 SRC=10.10.2.30 DST=192.0.2.53 PROTO=UDP
+```
+
+아래 세 줄은 사무실 PC가 사내 리졸버 대신 바깥 DNS 서버(`192.0.2.53`)에 직접 물으려다 막힌 것으로, 2.9강의 "리졸버 우회"가 정책에 걸린 모습이에요. 확인할 가치는 있지만 이 사건과는 별개로 보입니다. 눈에 띄는 건 맨 위, **처음 보는 주소 `10.10.8.44`가 C2 주소 `203.0.113.66`으로 123번** 나가려다 막힌 기록이에요.
+
+**이 PC는 왜 지금까지 안 보였을까요?** 3단계에서 `203.0.113.66`과 연결한 PC를 Zeek `conn.log`에서 찾았을 때는 `10.10.4.21`과 `10.10.5.17` 둘뿐이었어요. 무선 구간은 Zeek 센서 밖이고, 연결이 방화벽에서 막혀 성립하지 않았으니 허용 기록에도 없습니다. **차단 기록에만** 남은 거예요.
+
+123줄이 123번의 시도는 아니에요. TCP는 SYN에 답이 없으면 같은 출발지 포트로 다시 보냅니다(재전송). 시도 수는 **출발지 포트의 수**로 셉니다.
+
+```bash
+grep 'SRC=10.10.8.44 DST=203.0.113.66' fw/2026/fw-edge-01-deny.log | grep -oE 'SPT=[0-9]+' | sort -u | wc -l
+grep 'SRC=10.10.8.44' fw/2026/fw-edge-01-deny.log | head -3
+```
+
+**(직접 실행 결과)**
+
+```text
+41
+Nov  4 16:55:03 fw-edge-01 kernel: DROP OUT IN=wlan OUT=wan SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP SPT=53925 DPT=443
+Nov  4 16:55:04 fw-edge-01 kernel: DROP OUT IN=wlan OUT=wan SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP SPT=53925 DPT=443
+Nov  4 16:55:06 fw-edge-01 kernel: DROP OUT IN=wlan OUT=wan SRC=10.10.8.44 DST=203.0.113.66 PROTO=TCP SPT=53925 DPT=443
+```
+
+시도는 41번이고, 한 번의 시도가 0초, 1초, 3초에 세 줄을 남겨요(첫 SYN과 재전송 두 번). 각 시도의 **첫 줄만** 골라 간격을 재면 박자가 보입니다.
+
+```bash
+grep 'SRC=10.10.8.44' fw/2026/fw-edge-01-deny.log | awk '{split($3,a,":"); s=a[1]*3600+a[2]*60+a[3];
+  match($0,/SPT=[0-9]+/); p=substr($0,RSTART+4,RLENGTH-4);
+  if(!(p in seen)){seen[p]=1; if(prev!=""){d=s-prev; n++; sum+=d; sq+=d*d; if(min==""||d<min)min=d; if(d>max)max=d} prev=s}}
+  END{m=sum/n; printf "attempts %d  intervals %d  mean %.1f s  sd %.1f s  min %d  max %d\n", n+1, n, m, sqrt(sq/n-m*m), min, max}'
+```
+
+- `split($3,a,":")`와 다음 계산: `16:55:03` 같은 시각을 자정부터의 초로 바꿔요(이 데이터는 하루 안이라 날짜는 무시해도 돼요).
+- `if(!(p in seen))`: 처음 보는 출발지 포트일 때만, 즉 **각 시도의 첫 SYN**만 계산에 넣어요. 재전송을 빼지 않으면 1초·2초 간격이 섞여 박자가 흐려집니다.
+
+**(직접 실행 결과)**
+
+```text
+attempts 41  intervals 40  mean 600.0 s  sd 1.4 s  min 598  max 602
+```
+
+평균 **600초**, 표준편차 1.4초. 4단계에서 본 `10.10.4.21`의 비컨(평균 599.9초, 표준편차 1.7초)과 같은 박자예요. 시각은 한국 표준시(2단계에서 근거를 확인한 것과 같은 방화벽)이니 UTC로는 **07:55:03부터 14:35 무렵까지**예요. 같은 악성코드가 **세 번째 PC**에도 있을 가능성이 높습니다(가설).
+
+**조사에서의 의미:**
+
+- **막혔다고 안심할 일이 아니에요.** 연결이 막혀 자료가 나가지 못했을 수는 있지만, 감염 자체는 그대로예요. 오히려 다른 길(프록시, 다른 C2 주소, DNS 터널)을 찾고 있을 수 있어요. 무선 구간이 프록시를 쓰게 돼 있다면 **프록시 로그**에서 같은 이름이나 주소를 찾아봅니다.
+- **허용 기록만 모으는 수집은 이런 PC를 통째로 놓칩니다.** 차단 기록이 별도 파일이거나 기본으로 꺼져 있는 장비가 많으니, 수집 계획에 차단 기록이 들어 있는지 확인하세요(2.12강의 "보내지 않은 로그는 없다").
+- **센서가 보는 범위가 곧 감염 범위가 아니에요.** 2.9강 11.5절의 "리졸버가 더 많이 묻는다"와 같은 교훈이에요. DNS도 마찬가지로, 무선 구간의 질의는 Zeek에 없으니 리졸버 자체의 로그에서 `10.10.8.44`의 `beacon.example.org` 조회를 찾아 감염 시각을 좁힙니다.
+- 다음 할 일: DHCP 기록으로 `10.10.8.44`가 어느 기기인지(무선이라 개인 기기일 수도 있어요), 무선 컨트롤러의 접속 기록, 그 기기의 단말 증거.
 
 ## 9. 8단계: Windows 단말 로그 더하기 { #windows-endpoint }
 
@@ -814,6 +900,7 @@ fw.SRC:"10.10.4.21" or id.orig_h:"10.10.4.21" or ssh_src_ip:"10.10.4.21" or host
     - 06:47:31에 `10.10.4.21`이 `203.0.113.66`으로 48,211,907바이트를 보내고 5,120바이트를 받는 연결이 412초 동안 있었다.
     - `fs-01`의 로컬 `auth.log`에는 위 SSH·sudo 관련 6줄이 없고, 중앙 로그 서버의 사본에는 있다.
     - `10.10.5.17`은 07:40:01.7에 같은 이름을 조회하고 07:40:02부터 같은 주소로 10분 간격 연결 98번을 했다. 큰 전송은 없었다.
+    - 방화벽 차단 기록에는 무선 구간의 `10.10.8.44`가 07:55:03부터 14:35 무렵까지 `203.0.113.66:443`으로 41번(재전송 포함 123줄) 나가려다 막힌 기록이 있다. 시도 간격은 평균 600.0초, 표준편차 1.4초다. 이 주소는 Zeek 기록과 방화벽 허용 기록에는 없다.
     - 방화벽 로그는 한국 표준시로 기록되며, 이 해석은 Zeek 연결과의 대조(첫 연결의 초까지 일치, 건수 일치)로 확인했다.
     - DHCP 기록에서 `10.10.4.21`은 11-03 23:41:07부터 하루 동안 `FIN-PC-21`(MAC `00:50:56:9a:41:21`)에 임대됐다.
     - `FIN-PC-21`의 Windows 로그(4688)에서 05:13:41.2에 `EXCEL.EXE`가 `budget_review_Q4.xlsm`을 열었고, 05:14:03.5에 그 엑셀을 부모로 `powershell.exe -NoP -W Hidden -enc …`가 시작됐다. 디코딩한 명령은 임시 파일을 사용자 시작 프로그램 폴더에 `MsEdgeUpdateHelper.exe`로 복사·실행하고 `ipconfig /all`, `whoami /all`, `net view`, `arp -a`를 실행하는 내용이었으며, 프로세스 ID로 이은 4688 기록이 이와 일치했다.
@@ -824,6 +911,7 @@ fw.SRC:"10.10.4.21" or id.orig_h:"10.10.4.21" or ssh_src_ip:"10.10.4.21" or host
     - 공격자는 `10.10.4.21`을 거쳐 `svc_backup`의 비밀번호를 맞히고(3번 실패 뒤 성공: 추측이거나 다른 곳에서 얻은 비밀번호) 파일 서버에 들어가, 재무 자료를 압축한 뒤 `10.10.4.21`로 가져가 바깥으로 보냈을 수 있다(06:47의 46MB). 압축 파일이 `10.10.4.21`로 옮겨진 경로와 46MB가 그 압축 파일인지는 아직 확인되지 않았다.
     - 공격자는 `fs-01`의 로컬 로그에서 흔적을 지웠다.
     - `10.10.5.17`은 같은 악성코드의 두 번째 감염이다.
+    - `10.10.8.44`는 같은 악성코드의 세 번째 감염이며, 직접 443 연결이 막혀 C2와 통신하지 못했을 수 있다(다른 경로를 썼는지는 미확인).
     - 감염 경로는 사용자가 내려받은 매크로 문서이고, 매크로가 PowerShell을 거쳐 사용자 수준의 지속성(시작 프로그램 폴더)을 만들었다. `MsEdgeUpdateHelper.exe`가 비컨을 보내는 프로그램이다(DNS 조회 0.7초 전에 시작, 다른 후보도 있음).
     - 7045 한 건과 재부팅은 소프트웨어 배포에 따른 것이다.
 - **더 필요한 증거:**
@@ -835,6 +923,7 @@ fw.SRC:"10.10.4.21" or id.orig_h:"10.10.4.21" or ssh_src_ip:"10.10.4.21" or host
     - `FIN-PC-21`의 `budget_review_Q4.xlsm`, 임시 폴더의 `~x81.tmp`, 시작 프로그램 폴더의 `MsEdgeUpdateHelper.exe`(해시, 서명, 만들어진 시각), 그리고 프로세스와 연결을 잇는 기록(Sysmon 이벤트 3·22 등). 문서를 어디서 받았는지(메일, 프록시 로그).
     - 다음 날(11-05 UTC) Zeek·방화벽 기록: 재부팅 뒤 비컨이 다시 시작됐는지.
     - IT 부서의 소프트웨어 배포 기록(7045와 재시작의 확인), DHCP 임대 갱신 기록.
+    - `10.10.8.44`: DHCP와 무선 컨트롤러 기록(어느 기기인가), 리졸버 질의 로그(`beacon.example.org` 첫 조회 시각), 프록시 로그(다른 경로로 나갔나), 단말 증거.
 - **관찰의 한계:**
     - 443번 통신이라 내용은 보지 못했다. "46MB가 재무 자료"는 시각과 크기에 기댄 추론이다.
     - SSH 연결(06:02~06:27) 안에서 무엇이 오갔는지는 서버 로그의 `sudo` 한 줄 외에는 모른다.
@@ -849,6 +938,7 @@ fw.SRC:"10.10.4.21" or id.orig_h:"10.10.4.21" or ssh_src_ip:"10.10.4.21" or host
 - 시간대가 없는 방화벽 로그는 두 가정으로 넣고 Zeek과 대조해, **UTC 가정이 정확히 9시간 어긋나고 한국 표준시 가정이 초까지 맞는** 것으로 시간대를 정했습니다.
 - 의심 주소 하나로 DNS(이름) → Zeek(연결) → 방화벽(허용) → 사내 이동(SSH) → 서버 로그(로그인, `sudo tar`) → 큰 전송(46MB)을 이었고, 출처마다 다른 필드 이름을 KQL 하나에 함께 걸었습니다.
 - 600초 박자의 비컨, 처음 보는 PC에서 서비스 계정으로 들어온 비밀번호 로그인, 로컬에서만 사라진 여섯 줄, 07:40에 시작한 두 번째 감염 PC를 찾았습니다.
+- 방화벽 **차단 기록**에서만, Zeek 센서 밖 무선 구간의 세 번째 PC(`10.10.8.44`)가 같은 600초 박자로 C2에 나가려다 막힌 것을 찾았습니다. 재전송 줄을 빼고 출발지 포트로 시도 수(41번)를 셌습니다.
 - 8단계에서 syslog로 전달된 Windows 이벤트를 수집 파이프라인으로 넣으며 **일어난 시각과 보낸 시각을 따로** 남겼고, DHCP 기록으로 PC 이름과 주소를 이었습니다. DNS 조회 앞뒤 30초의 시간 맥락 피벗으로 엑셀 → PowerShell(인코딩된 명령) → `cmd` → 정찰 명령의 사슬을 찾고, 프로세스 ID 재사용에 주의하며 부모·자식을 이었습니다. 서비스 기록이 몰린 곳을 계획된 재부팅으로 해석하고, 늦게 온 이벤트 50건과 재부팅 뒤 다시 실행된 시작 프로그램 폴더의 닮은 이름 파일을 확인했습니다.
 - 결과를 사실, 가설, 필요한 증거, 한계로 나눠 썼습니다.
 
@@ -909,12 +999,18 @@ fw.SRC:"10.10.4.21" or id.orig_h:"10.10.4.21" or ssh_src_ip:"10.10.4.21" or host
 ??? success "정답과 해설"
     7045는 **서비스**가 설치될 때만 남고, 서비스 설치에는 관리자 권한이 필요해요. 이 공격은 디코딩한 명령(9.4절)에서 보듯 **사용자 자신의 시작 프로그램 폴더**에 파일을 두는, 권한이 필요 없는 지속성을 썼습니다. 그 근거로 재부팅 뒤 로그온 15초 만에 `explorer.exe`가 `MsEdgeUpdateHelper.exe`를 다시 실행한 4688이 있어요(9.7절). 지속성은 시작 프로그램 폴더 외에도 레지스트리의 Run 키, 예약 작업, WMI 구독 등 여러 방법이 있고 각각 남는 기록이 다릅니다. "특정 이벤트가 없다"는 "그 방법은 안 썼다(또는 기록되지 않았다)"까지만 말해 줘요.
 
+**문제 12. (흔한 오해)** "`10.10.8.44`는 방화벽에서 다 막혔으니 피해가 없다. 대응 목록에서 빼도 된다." 8.1절의 결과로 반박하세요.
+
+??? success "정답과 해설"
+    막힌 것은 **연결**이지 **감염**이 아니에요. 600초 박자(평균 600.0초, 표준편차 1.4초)가 `10.10.4.21`의 비컨과 같아, 같은 악성코드가 그 PC에서 돌고 있을 가능성이 높아요. 그리고 ① 직접 443이 막혔을 뿐 **다른 경로**(프록시, 다른 C2 주소, DNS 터널)로 나갔을 수 있으니 프록시 로그와 리졸버 로그를 확인해야 하고, ② 무선 구간은 Zeek 센서 밖이라 **사내 이동**이 있었어도 지금 데이터로는 안 보이며, ③ 공격자가 설정을 바꾸면(프록시 사용 등) 언제든 통신이 열릴 수 있어요. 또 "차단 기록을 받지 않았다면 이 PC를 아예 몰랐다"는 점이 수집 계획의 빈틈이에요. 대응 목록에 넣고, DHCP·무선 컨트롤러 기록으로 기기를 찾아 단말 증거를 확보합니다.
+
 ## 참고 자료 { #references }
 
 - 작업 환경에서 쓴 도구: Elasticsearch·Logstash·Kibana 9.4.3(공식 Docker 이미지, `kv`·`clone`·`date`·`grok` 필터, ES|QL), Playwright(화면 캡처), Python 3.13(데이터 조립과 간격 계산). 실행 결과는 2026-11-05에 얻었습니다.
 - 실습 데이터: 직접 조립. SHA-256 앞 16자리 `fw-edge-01.log` 6f9526a8acc2b08d, `dns.log` fd21ddc200aa18a7, `conn.log` 1d448214ede60f8c, 중앙 `fs-01-auth.log` 71e794f8ef083805, 로컬 `fs-01-auth.log` 9689ab5a2d490055.
 - Elastic, [Logstash kv 필터](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-kv), [clone 필터](https://www.elastic.co/docs/reference/logstash/plugins/plugins-filters-clone) (ECS 호환 모드의 동작), [ES|QL](https://www.elastic.co/docs/explore-analyze/query-filter/languages/esql), [`action.destructive_requires_name`](https://www.elastic.co/docs/reference/elasticsearch/configuration-reference/index-management-settings).
 - 8단계(Windows 단말 로그): Elasticsearch 9.4.3(공식 Docker 이미지, 수집 파이프라인의 `dissect`·`kv`·`date` 처리기, ES|QL), Python 3(데이터 조립, 막대 그리기), `base64`·`iconv`(디코딩). 실행 결과는 2026-12-09에 얻었습니다. 실습 데이터 SHA-256 앞 16자리: `fin-pc-21.log` a02e0d21b443f93a, `dhcp-leases.log` 57d47e72eced9a57.
+- 7단계 차단 기록(8.1절): Python 3(데이터 조립), GNU `grep`·`awk`·`sort`·`uniq`. 실행 결과는 2026-12-10에 얻었습니다. 실습 데이터 SHA-256 앞 16자리: `fw-edge-01-deny.log` cd719a77430e9f26.
 - Microsoft, [이벤트 4688](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688)(필드와 명령줄 기록 설정), [명령줄 프로세스 감사](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing), [이벤트 7036](https://learn.microsoft.com/en-us/archive/technet-wiki/1356.windows-server-2008-troubleshoot-event-id-7036-basic-service-operations), [서비스 생성과 7045](https://learn.microsoft.com/en-us/archive/blogs/nathangau/using-scom-to-detect-service-creation), [이벤트 6008](https://learn.microsoft.com/en-us/archive/blogs/yongrhee/how-to-troubleshoot-an-event-id-6008-the-previous-system-shutdown-at-time-on-date-was-unexpected), [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon). 확인: 2026-12-09.
 - Elastic, [Discover에서 주변 문서 보기](https://www.elastic.co/docs/explore-analyze/discover/inspect-documents), [필터 고정](https://www.elastic.co/docs/explore-analyze/dashboards/using), [ECS event 필드](https://www.elastic.co/docs/reference/ecs/ecs-event), [Winlogbeat 설정](https://www.elastic.co/docs/reference/beats/winlogbeat/configuration-winlogbeat-options), [dissect 처리기](https://www.elastic.co/docs/reference/enrich-processor/dissect-processor). 확인: 2026-12-09.
 - 이 실습의 개념은 2.4강(비컨 박자), 2.6~2.9강(DNS), 2.8강(Zeek), 2.10강(syslog의 시각), 2.11강(Windows 이벤트 로그), 2.12강(중앙 사본), 2.13강(Elastic Stack)을 바탕으로 합니다.
