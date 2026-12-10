@@ -37,6 +37,12 @@ Not necessarily. Turn it on everywhere and the same connection gets recorded **m
 3. **The devices on those paths that can create flows.** Routers, layer 3 switches, firewalls, the virtual switches in your virtualisation platform, and cloud flow log features. Where there's no such device, put a software sensor (something that takes packets and builds flows) on that segment.
 4. **Check for duplicates and gaps.** See whether the same connection is caught in two places (section 2.3), and whether any path isn't caught by any device.
 
+If step 1 lists only the data, something gets left out: **the machines of the people who can touch that data**, meaning admin PCs and jump servers (relay servers used for administration). Attackers often reach the data by borrowing an administrator's rights and paths rather than going straight for it (the admin PC in lesson 3.5 is an example). So treat **the data you're protecting, the machines that administer it, and the user segment** as the three corners of one triangle, together with the paths between them, and choose collection points on that basis. If admin PCs sit in the same subnet as user PCs, movement between them may not be recorded by any device (the dotted line in Figure 1), so putting admin machines in their own segment is good collection design in itself.
+
+**Flows and full packets together.** Spread flows wide and keep full packets narrow. Flows are cheap to store (section 4.1), so create them on as many paths as you can; full packet capture is expensive, so put it only at **the few places where paths converge** (inside the internet boundary, at the entrance to the key server segment). During an investigation, use flows to find "when, and between whom", then pull just that part from the packet store at that point to check the content (lesson 3.5, section 11). This hand-off only works smoothly if both records are watching the same point, so line up their positions from the design stage.
+
+**Legal review before you start.** Flows have no content, but they still record who talked to whom and when, and full packets include the contents of email and chat. Recording staff communications can fall under privacy and telecommunications law, employment rules and company policy, which vary by country and organisation. Before switching collection on, agree with your legal and privacy people **what is kept, where, for how long and who can see it**, and check whether staff need to be told. That way, when the records are later used as evidence, the legitimacy of collecting them isn't the first thing in question.
+
 Think of it as **placing CCTV cameras** in a building. You don't put one in every room; you put them in front of the vault, at the entrances and where corridors meet. The analogy breaks down in two places. First, if two cameras film the same person, the head count doesn't double, but flows **really are counted twice**. Second, a CCTV camera in the corridor just can't see inside a room, whereas flows may miss **all the movement within a floor (subnet)** entirely. That gap becomes important when we trace lateral movement in lesson 3.5.
 
 **Figure 1. Collection points and what each one sees**
@@ -216,9 +222,15 @@ python3 v5gen.py 20000 9995
 
 Let's do the sums with these figures. A company generating an average of 2,000 flows a second produces 2,000 × 86,400 = 172.8 million flows a day: about **18 GB** uncompressed, or about **5.5 GB** with LZ4. Over 90 days that's roughly 1.6 TB and 0.5 TB respectively. Compare that with the full-packet figure from lesson 3.1 (3.2 TB **a day** for a 1 Gbps link at 30% utilisation) and you get a feel for why flows can be kept so much longer. Bear in mind that these records were random, so they may compress less well than real traffic (where the same addresses keep repeating). For a real design, measure again with a day's worth from your own environment.
 
+**Estimating from traffic volume.** When you don't know the flow count, you can estimate from traffic volume instead. A common rule of thumb is "about 1 MB of flow storage per 2 GB of traffic". Checking it against the week of practice data from lesson 3.4, 5,880,891,573 bytes (about 5.9 GB) of traffic through the core switch became 3,323,200 bytes (about 3.3 MB, `du -sb flows/core`) of LZ4-compressed nfcapd files. That's 1 MB per roughly 1.8 GB, close to the rule of thumb (actual output). But that's because large file transfers make up most of the volume in that data. In an environment with lots of short connections (DNS, web ads, scans), the same amount of traffic generates far more flows, so use the rule of thumb only as a first guess and recalculate from flow counts as in section 4.1.
+
 ### 4.2 Retention and redundancy { #retention }
 
 The retention period has to be longer than **the time it takes you to notice an incident**. It's common to learn about a compromise weeks or months later. So retention is often tiered: full packets for a few days, flows for a few months, aggregated statistics for longer still.
+
+**The network team's flows and the security team's flows may not be the same.** In many companies, the first people to use flows were the network operations team. Their aim is bandwidth usage and troubleshooting, so it's common to see sampling switched on (section 3.1), only a few weeks kept, and older data rolled up into hourly statistics with the originals deleted. That's fine for operations but not for investigations, which need months of unsampled originals to find a single event. So have devices send **a second copy to the security team's collector** (where the device supports several export destinations), or have a collector forward what it receives (nfcapd's `-R`), and keep separate retention policies. When you start an investigation and are told "we have flows", always ask back **whose collector they're on, with what settings, and how far back they go**.
+
+**Why export over UDP?** UDP is used for export even though records can be lost, because a device's real job is forwarding packets. Waiting for acknowledgements and resending, as TCP does, means the device has to hold on to what it sent, and if the collector stops or slows down that burden can affect forwarding performance. With UDP the device sends and forgets, which keeps it light. The price is loss, which is why we check for missing records with the sequence numbers from lesson 3.1. IPFIX can also be sent over TCP or SCTP (lesson 3.1), but in practice UDP is still the most common.
 
 Records from while the collector was down can't be recovered, because export is over UDP (lesson 3.1). You can have devices send to two collectors, or have a collector forward the packets it receives to another collector. nfcapd does this with the `-R address/port` option. And as we saw in lesson 3.1, nfcapd names its files by **receive time**, so keep the collector server's clock in sync with NTP too, or picking files will get confusing.
 
@@ -278,6 +290,12 @@ ESP       203.0.113.10:0     ->       10.10.6.14:0     ........   0     1500    
 
 The ports are 0 and there are no flags, because ESP encrypts even the TCP and UDP headers. Whether someone browsed the web, moved files or used remote access inside the tunnel during those five minutes, and how many connections there were, **can't be known from flows**: "this much between the PC and the VPN appliance" is all you get. TLS and SSH at least show you the ports, but not the content. To see inside a tunnel, you have to create flows separately where the tunnel ends (inside the VPN appliance) (lesson 1.12, section 5).
 
+**A port isn't a protocol.** The port number in a flow is only a guess at "which service this probably was"; it doesn't tell you what was exchanged. Tunnels need particular care.
+
+- **SSH port forwarding and SOCKS.** SSH isn't only a remote shell; it's also used as a tunnel that carries other connections inside a single one (`ssh -L`, `ssh -R`, and the SOCKS proxy you get with `ssh -D`). Then, whether someone is browsing the web, using remote desktop or connecting to a file server inside it, the flows show only **one long connection to port 22**. If, unlike section 6.2, it runs for a long time with traffic in both directions rising and falling all through the working day, consider a tunnel rather than an interactive shell.
+- **VPNs over 443.** SSTP (one of Windows' VPN methods) and TLS-based VPNs use TCP 443, so in flows they can't be told apart from HTTPS. The difference is in the shape. Ordinary web connections are short and split into many; a VPN carries steady traffic in both directions over **one connection to the same destination that lasts for hours**. If there's no reason for anyone in the company to use such a VPN, it's worth checking.
+- **The reverse: a familiar protocol on an unfamiliar port.** Running a web server on 8443 or 2222, or SSH on 443, is common too. To confirm the protocol, you need packets or a record that recognises protocols by content, such as Zeek (the `service` field in lesson 3.9).
+
 ### 6.2 Reasoning from the shape of behaviour { #behaviour-shape }
 
 Even without content, **the shape of behaviour** remains. I put two SSH-like sessions into the same `b.pcap`. One is interactive, a person typing commands at a keyboard; the other is a bulk transfer uploading a file. Looking at the lines for these two sessions from the same command:
@@ -320,9 +338,10 @@ When you request flow records, ask for the following along with the records them
 
 1. **The list of collection points and the network diagram:** which device sees which segment, and whether it's before or after NAT.
 2. **The device configuration:** format, sampling rate, timeouts, interfaces and directions, and where it exports to (section 3.3).
-3. **Collector status:** sequence number error statistics, any periods it was down, and the clock settings on the collector server.
-4. **The retention policy:** how much is left, and whether aggregation or compression has reduced the originals.
-5. **Cloud:** the flow log format version and fields, the aggregation interval, whether sampling is involved, and status records such as `SKIPDATA` (section 5).
+3. **Whose collector it is:** if the network team and the security team run separate collectors, both. Their sampling and retention may differ (section 4.2).
+4. **Collector status:** sequence number error statistics, any periods it was down, and the clock settings on the collector server.
+5. **The retention policy:** how much is left, and whether aggregation or compression has reduced the originals.
+6. **Cloud:** the flow log format version and fields, the aggregation interval, whether sampling is involved, and status records such as `SKIPDATA` (section 5).
 
 Then, for every analysis result, note "which observation point's records these are, and what the configuration of those records could have missed".
 
