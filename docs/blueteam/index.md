@@ -38,9 +38,9 @@ The defender's side of the handbook: hands-on **packet and log investigations**,
 
     ---
 
-    Learn to investigate AI-assisted activity by comparing tool calls with Windows execution records.
+    Investigate what an AI-enabled service actually did by comparing replies, tool calls and business records.
 
-    [:octicons-arrow-right-24: Module 0 · Foundations · 0.1 What are LLMs and agents?](ai-defense/module-0/llm-and-agents.md)
+    [:octicons-arrow-right-24: Module 0 · Foundations · 0.1 The model’s reply and the tool’s action](ai-defense/module-0/llm-and-agents.md)
 
 </div>
 

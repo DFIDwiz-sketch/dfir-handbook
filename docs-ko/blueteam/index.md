@@ -38,9 +38,9 @@ tags:
 
     ---
 
-    도구 호출과 Windows 실행 기록을 대조하며 AI가 관여한 활동을 조사하는 법을 배웁니다.
+    AI의 답변과 도구 호출, 업무 시스템의 기록을 대조해 어떤 행동이 실제로 일어났는지 조사합니다.
 
-    [:octicons-arrow-right-24: 모듈 0 · 준비 · 0.1 LLM과 에이전트는 무엇인가](ai-defense/module-0/llm-and-agents.md)
+    [:octicons-arrow-right-24: 모듈 0 · 준비 · 0.1 모델의 답과 도구의 실행](ai-defense/module-0/llm-and-agents.md)
 
 </div>
 

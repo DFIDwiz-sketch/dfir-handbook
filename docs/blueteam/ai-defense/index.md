@@ -1,9 +1,9 @@
 # Blue Team in the AI Era { #ai-defense }
 
-Learn to investigate AI-assisted activity by comparing tool calls with Windows execution records.
+Investigate what an AI-enabled service actually did by comparing replies, tool calls and business records.
 
 ## Module 0 · Foundations { #module-0 }
 
-A support assistant says it restarted a print service. Follow the ticket through five records, then test a service read on Win10.
+A delivery assistant says it changed an address. Follow three independent requests through chat, permission checks and shipping records to determine what dispatch can confirm.
 
-[0.1 What are LLMs and agents?](module-0/llm-and-agents.md)
+[0.1 The model’s reply and the tool’s action](module-0/llm-and-agents.md)

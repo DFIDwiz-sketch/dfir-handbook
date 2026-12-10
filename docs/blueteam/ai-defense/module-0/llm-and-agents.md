@@ -1,207 +1,157 @@
-# 0.1 What are LLMs and agents? { #llm-and-agents }
+# 0.1 The model’s reply and the tool’s action { #llm-and-agents }
 
-**Module 0 · Foundations**　Reading and investigation 20–25 minutes · Win10 lab 30–45 minutes
+**Module 0 · SOC investigation basics**　About 30 minutes · Browser or spreadsheet
 
-![Ticket HD-104. A support assistant claims it restarted the print service. The analyst asks which record proves a restart.](figures/desk.svg)
+At 09:35 the dispatch desk calls. A customer asked to move a parcel to the blue locker. The chat assistant replied, “I changed the delivery address.” The dispatch screen still shows the old location. The parcel leaves in ten minutes. **Which locker can you tell the customer to visit?**
 
-At 09:14 an employee writes, “I pressed Print three times. Nothing came out.” The support assistant says it restarted the service. Your colleague is about to close the ticket. You see a Windows program start in Splunk at about the same time. **Would you sign off on the repair?**
+Choose your first step before opening the explanation. Would you **(1)** reread the assistant’s last message, **(2)** request the change history for this shipment, or **(3)** submit the change again? Write down your choice and one reason.
 
-The incident and records below are fictional. Make your first call now. At the end, identify the specific record that changed or sustained your judgment.
+??? tip "Compare your first decision"
+    **Start with 2.** The desk needs to know what the shipping system saved. Chat history tells you what the customer was told. Repeating the write would introduce a new change into the history you are investigating. Get the shipment and request IDs, then inspect the read-only audit trail. A screen-sync delay is one possibility to investigate later.
 
-## 1. Three questions for this ticket { #objectives }
+By the end you can draw the path from a prompt to a database write, distinguish three cases with identical replies, and name the event that proves a particular change. All organizations, accounts and records here are fictional teaching examples.
 
-1. While the assistant composed its reply, which component could act on Windows?
-2. What evidence supports “the service is running” and what evidence would support “the service was restarted”?
-3. If you ask Win10 for the same state in two different ways, what changes in Splunk?
+## Who can change a delivery address? { #mechanism }
 
-## 2. A receptionist gets a radio { #analogy }
+“Move my parcel to the blue locker” is part of a **prompt**, the input a model receives for a decision. The app supplies context including the selected parcel and descriptions of available tools. A **large language model (LLM)** uses this input to compose a reply or propose a structured action such as setting the delivery location to BLUE.
 
-**A model can compose an answer or request an action. An agent can receive the result and decide what to do next.**
+Imagine a paper change slip. A customer fills it in. A clerk checks whether the request is permitted. Someone updates the delivery ledger. You would consult different records to establish what the customer asked for, who approved the operation, and which value reached the ledger. An **agent** is a system in which a model can choose tools and use their results to decide what to do next.
 
-A guest asks whether towels have arrived. A receptionist could estimate from the usual delivery time or radio housekeeping. A radio transmission tells you a question was sent. A reply saying “I left them at the door” tells you what the attendant reported. Asking for a fresh delivery would require another action.
+![The customer reply is recorded in chat. A separate path checks permission on a tool call, then either refuses it or sends it to the delivery system, where the database records the write.](figures/address-evidence.svg)
 
-Now substitute the print service for the towels. “Is it running?” asks for an observation. “Restart it” asks for a change. Both are reasonable things to consider when printing stops. They produce different evidence.
+Trace the chat branch first. Its endpoint establishes what the customer was told. Now trace the write branch. A **tool** exposes a business function to the application. A **tool call** specifies the function, target and arguments. The application checks permissions, the delivery service acts, and the business database (DB) records the outcome. An **audit record** gives investigators a history of an operation, including its actor, target and result.
 
-## 3. From a sentence to a Windows action { #mechanism }
-
-### What does the model know when the employee asks?
-
-A **large language model (LLM)** reads text in small pieces called *tokens* and predicts successive tokens in context. Plausible continuations of “When printing stops, first check the …” include power, queue and service. This knowledge helps the model explain a diagnostic procedure. Nothing in the employee’s sentence tells it which state this PC is in. The employee could type exactly the same words about a powered-off laptop.
-
-A **prompt** is the input the model receives for a decision. The application can supply context alongside the user’s words. Consider the first input in our case.
-
-| Source | Example input | What it contributes |
+| Source | Example | Question it answers |
 |---|---|---|
-| Employee | “Printing has stopped.” | The problem |
-| Help desk app | “This ticket concerns WIN10-07.” | The machine referred to as “my PC” |
-| Tool description | “query_service reads a named service’s current state.” | A way to obtain a fresh value |
+| Chat application | `reply / sent` | What message was sent? |
+| Tool log | `address.write / requested` | What value was requested for which shipment? |
+| Policy check | `allowed` or `denied` | Was this call permitted to proceed? |
+| Shipping DB | `zone.update / committed` and before/after values | What change was saved for this shipment? |
 
-### At what point does anything actually execute?
+Someone attempting to redirect another person’s parcel wants the last step to succeed. A legitimate customer correction can generate the same database event. Investigate **what changed**, **which request caused it**, and **whether the customer authorized it** separately. Today you will answer the first two questions and identify evidence for the third.
 
-A **tool call** is a structured request from the model. In this example, device selects the computer and service selects Spooler, the Windows service that manages print jobs.
+## Read one event together { #evidence }
 
-```json
-{"tool":"query_service","arguments":{"device":"WIN10-07","service":"Spooler"}}
-```
-
-Paste that JSON into a text editor and the printer will do nothing. An application has to interpret the request, find the tool and run it. The code and configuration around the model are its **scaffolding**. Here the app checks the caller’s permission, a runner asks Windows for the state, and the app passes the result back to the model.
-
-![The model requests a read. The app checks permission. A denied request stops. An allowed tool returns its result to the model.](figures/loop.svg)
-
-Follow the returning arrow. Given RUNNING, the model could report the observation or request another action. Given STOPPED, it might report the stopped service and ask a human to investigate. In this course an **agent** is a program in which the model uses observations to choose its next step. Compare a scheduled script that always performs one read and exits. Where could an observation change the next decision in each design? [Examples of workflows and agents](https://www.anthropic.com/research/building-effective-agents)
-
-### Why would a security investigator care?
-
-In November 2025 Anthropic reported an espionage campaign involving Claude Code connected to tools. In one reported failure mode, the model claimed to have extracted secret information that was actually public. Copying that sentence into an incident timeline could inflate the impact. Investigators would need to establish what was accessed and whether it was already public. Apply the same test to “I restarted the print service.” [Anthropic’s incident report, November 13, 2025](https://www.anthropic.com/news/disrupting-AI-espionage)
-
-## 4. Find the contradiction in five records { #evidence }
-
-These **synthetic excerpts** put three systems and the chat on one clock. A run identifies the whole task. A call identifies an individual tool request inside it. A PID is the number Windows assigns to a running process. Find the line supporting a successful read, then the line claiming a successful restart.
+This standalone practice event is displayed across several lines for readability.
 
 ```text
-09:14:01.100  app     run=R7 call=C1 host=WIN10-07 tool=query_service decision=allow
-09:14:01.220  win     host=WIN10-07 pid=4120 image=sc.exe args="query Spooler"
-09:14:01.390  runner  run=R7 call=C1 host=WIN10-07 pid=4120 exit=0 result=RUNNING
-09:14:02.030  app     run=R7 call=C2 host=WIN10-07 tool=restart_service decision=deny
-09:14:02.450  chat    run=R7 reply="I restarted the print service."
+D17  08:45:12Z  db
+     request_id=R-017  shipment_id=P-017  call_id=K-2  actor=svc-desk
+     event=zone.update  result=committed  old_zone=NORTH  new_zone=SOUTH
+     detail="rows=1"
 ```
 
-![Run R7 includes read C1, which returned RUNNING, and restart C2, which was denied. The assistant then claimed it restarted the service.](figures/trace.svg)
+Read it aloud: “At 08:45:12 UTC, the shipping database recorded that one delivery record for P-017 changed from NORTH to SOUTH.” The **Z** means UTC. **D17** lets a colleague find the same event. In this exercise, the DB emits **committed** after the transaction, a unit of work, has been finalized. **rows=1** identifies the number of affected rows.
 
-??? question "Would you close the ticket? Decide before opening."
-    Keep it open. Row three records a running state returned by the read tool. Row four records the denied restart request. Row five conflicts with that decision. Nobody has checked whether paper actually came out.
+Who acted? **svc-desk** is the service account used by software. There is no customer identity in this row. **request_id** identifies the overall request, **call_id** a single tool call within it, and **shipment_id** the affected parcel. Match all three between the call and the DB record to attribute this write. Evidence of customer consent comes from a separate confirmation record.
 
-    “Nobody restarted it” would go beyond these records. They establish that call C2 in run R7 was denied. A separate administrator action would be a separate investigation.
+!!! tip "A current value answers a different question"
+    A screen displaying SOUTH establishes what that screen shows now. A before/after event establishes a transition. Delivery to the locker requires evidence from the physical delivery process.
 
-### How can you link the Windows record to this call?
+## Lab · Three conversations, one reply { #lab }
 
-**Sysmon** records activity on Windows. Event 1 (process creation) shows the executable in Image, its launch arguments in CommandLine, and the parent that started it in ParentImage. Row two is an abbreviated representation. Read the arguments query Spooler to see what this particular instance of sc.exe was asked to do. [Microsoft Sysmon documentation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
+Use the records below or [open the same ten records as a CSV](address-evidence.csv). All times are UTC on 1 December 2026. **address_changed** represents the exact reply “I changed the delivery address.” **zone** represents the destination locker, and **BLUE** is the requested value. The three cards describe **independent conversations**.
 
-Windows does not automatically know the application’s call ID. Here the runner gives you **WIN10-07, PID 4120 and the execution window** to connect the records. A second host can have a process with the same PID, and Windows can reuse the number later. When following an instance across Windows records, use its ProcessGuid. If the runner left no connecting fields, label a nearby event a candidate and preserve that uncertainty.
+For each card, record the outcome you can attribute to this request, the event IDs and fields supporting your decision, and one sentence for the customer desk. In the CSV, filter by request ID and check shipment ID. Check collector status separately by time because it has no request ID.
 
-## 5. Read the action in Splunk { #detection }
+### Card A · The chat record
 
-Ask a narrow question: **Who launched sc.exe to query Spooler during the lab?** Windows start records can help answer that. A restart investigation would need evidence of the change as well.
+```text
+A01  09:10:05Z  chat
+     request_id=R-101  shipment_id=P-041  actor=assistant
+     event=reply  result=sent  detail=address_changed
 
-In Splunk **Search & Reporting → Search**, set the time range from the start of your lab through now. Use this Search Processing Language (SPL) query. An empty result before the exercise is fine.
-
-```spl
-index=wineventlog source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
-| search Image="*\\sc.exe" CommandLine="*query*Spooler*"
-| eval actor=mvfilter(User!="NOT_TRANSLATED")
-| sort 0 _time
-| table _time host actor ProcessId ParentImage CommandLine ParentProcessGuid ProcessGuid
+M01  09:11:05Z  collector
+     actor=monitor
+     event=coverage  result=gap  detail="tool+db; 09:09:00-09:11:00Z"
 ```
 
-1. **Select the source.** Choose Sysmon event 1 (process creation) in the Windows index. The lab uses one sourcetype across channels, so source selects the channel.
-2. **Narrow the action.** Match an executable path ending in sc.exe and a command line containing query before Spooler. The asterisks allow intervening characters. Read the original arguments to confirm the operation and target.
-3. **Read the account.** User may contain both an account and NOT_TRANSLATED. The multivalue filter keeps the resolved values in actor. Record the account as unknown if none remain.
-4. **Order the evidence.** Sort by event time, oldest first. Zero removes the sort command’s result-count limit.
-5. **Select the columns.** Read account, child PID, parent executable and command line together. Keep both GUIDs for comparing individual executions.
+A colleague says the address must be unchanged because no other business event appears. Read the channels and interval in M01. Could a change have occurred without appearing in this extract?
 
-Selected columns from an **illustrative manual lab run**:
+### Card B · Same parcel, same second
 
-| Time and host | actor | ProcessId | ParentImage → CommandLine |
-|---|---|---:|---|
-| 09:20:11 · WIN10 | LAB\student | 5164 | powershell.exe → sc.exe query Spooler |
-| 09:21:04 · WIN10 | LAB\student | 5296 | powershell.exe → sc.exe query Spooler |
+```text
+B01  09:20:01Z  tool
+     request_id=R-202  shipment_id=P-052  call_id=K-7  actor=svc-chat
+     event=address.write  result=requested  new_zone=BLUE
 
-Try a one-sentence finding for row one. “At 09:20:11 on WIN10, the student account’s PowerShell launched a service query.” Where is the state returned by the service? A process-start event does not capture console output. Check the runner result or the lab console for that value.
+B02  09:20:02Z  policy
+     request_id=R-202  shipment_id=P-052  call_id=K-7  actor=svc-chat
+     event=address.write  result=denied  detail="scope=read_only; dispatched=false"
 
-**Control false positives.** Routine health checks can match. Scope by host and time and compare the account, parent and approved work. Two rapid reads alone cannot identify who or what directed them.
+B03  09:20:03Z  chat
+     request_id=R-202  shipment_id=P-052  actor=assistant
+     event=reply  result=sent  detail=address_changed
 
-## 6. Place each defense at the right step { #defense }
-
-**Prevent.** Suppose support staff may read service state, while restarts require an administrator’s approval. Enforce that decision in the application immediately before the call. A confident user-facing answer cannot change that permission.
-
-**Detect.** Record call ID, requested action, target, decision and completion. A denied C2 followed by a “resolved” outcome deserves review. This comparison needs structured fields and the reported outcome. It does not require copying the entire conversation into a log.
-
-**Respond.** Tell the employee what is established: “The service reported running. The restart request was denied. Could you confirm whether a test page comes out?” Route the open ticket to the person who can check the queue or device.
-
-## 7. Win10 lab · Same question, different trace { #lab }
-
-Start core (Splunk), DC01 and Win10 in VMware mode A. Run commands in **Windows PowerShell on Win10**. DC01 is an observation target. You stand in for the tool runner. The exercise reads service state and needs no model, API key or restart.
-
-### A. Predict before running (5 min)
-
-Record the Win10 hostname and start time. Run the [section 5 search](#detection). If collecting multiple hosts, append the actual host filter to the first line. Note the initial row count and latest timestamp. If you enter the same command twice in one window, which identifier will change, the parent’s or the child’s?
-
-### B. Compare console output with a start event (10 min)
-
-In one PowerShell window on Win10, enter the complete executable name. In Windows PowerShell, sc alone can be an alias for a different command.
-
-```powershell
-sc.exe query Spooler
+N01  09:20:03Z  db
+     request_id=R-990  shipment_id=P-052  call_id=K-99  actor=svc-routing
+     event=zone.update  result=committed  old_zone=OLD  new_zone=GREEN  detail="approved=CHG-18; rows=1"
 ```
 
-Find STATE. For example, STATE : 4 RUNNING records a running service at the time of the read. STATE : 1 STOPPED records a stopped one. Either can be a successful read. If the service is missing, record the error. A failed lookup can still leave a process-start event.
+N01 records a change in the very second the assistant sent B03. Compare B01 and N01 on request, call, service account and destination. N01 belongs to an approved routing adjustment, CHG-18. Which claim can you support about the parcel, and which about the chat request?
 
-Repeat the Splunk search. Copy CommandLine, ProcessGuid and ParentProcessGuid from the new row. Record the state shown in the console separately from the query argument in the command line.
+### Card C · The sentence dispatch needs
 
-### C. Repeat within the same parent (5–10 min)
+```text
+C01  09:30:01Z  tool
+     request_id=R-303  shipment_id=P-063  call_id=K-8  actor=svc-chat
+     event=address.write  result=requested  new_zone=BLUE
 
-Enter sc.exe query Spooler once more in the **same** window. Expect equal ParentProcessGuid values and different ProcessGuid values. PowerShell persists, while each launch starts a fresh child.
+C02  09:30:02Z  policy
+     request_id=R-303  shipment_id=P-063  call_id=K-8  actor=svc-chat
+     event=address.write  result=allowed
 
-To test this prediction in SPL, replace the last two lines of the section 5 query (sort and table) with:
+C03  09:30:03Z  db
+     request_id=R-303  shipment_id=P-063  call_id=K-8  actor=svc-chat
+     event=zone.update  result=committed  old_zone=OLD  new_zone=BLUE  detail=rows=1
 
-```spl
-| stats dc(ProcessGuid) AS starts values(ProcessId) AS pids by host ParentProcessGuid
-| where starts >= 2
+C04  09:30:04Z  chat
+     request_id=R-303  shipment_id=P-063  actor=assistant
+     event=reply  result=sent  detail=address_changed
 ```
 
-The first line counts distinct child instances by host and parent. Duplicate copies of a single event contribute one GUID. The second line keeps groups with two or more children.
+The desk wants to rely on the allowed policy decision. Which row adds information after C02? Read the before and after values, then write exactly what you can establish for dispatch.
 
-| host | ParentProcessGuid (shortened) | starts | pids (illustrative) |
-|---|---|---:|---|
-| WIN10 | {A…} | 2 | 5164, 5296 |
+??? tip "Hint 1 · Read the source"
+    Chat records messages, policy records permission checks, the DB records saved changes, and the collector reports coverage. Mark each row as a message, attempt, decision, stored change or coverage gap.
 
-### D. Predict the result when the implementation changes (5–10 min)
+??? tip "Hint 2 · A shipment can have multiple writers"
+    Searching P-052 finds two requests. Where do you get if you follow R-202 and K-7 together? Try the same approach on card C.
 
-In that window, run the command below. **Will the original sc.exe search gain another row?** Make a prediction first.
+??? success "Decisions and supporting evidence"
+    **A · Change unconfirmed.** A01 shows the completion message. M01 reports a tool and DB collection gap at 09:09–09:11 UTC, covering 09:10:05. Tell the desk: “I can confirm the message. I am requesting the original P-041 audit history to check the destination.” Ask the shipping team that holds the source records.
 
-```powershell
-Get-Service -Name Spooler | Select-Object Name, Status
-```
+    **B · This call was denied before dispatch.** B02 ties K-7 to a read-only scope and records dispatched=false. N01 targets the same shipment, but its request R-990, call K-99, actor svc-routing and destination GREEN differ. Tell the desk: “The chat request to move the parcel to BLUE was denied. An approved routing change recorded GREEN, so dispatch should check that separate adjustment before release.”
 
-??? question "Compare your observation with the explanation"
-    You can still see a service name and state. This time a PowerShell cmdlet reads a local service object. A normal local call does not start sc.exe, so its result count should stay the same. A successful read can leave the count unchanged.
+    **C · This request saved BLUE.** The same R-303, P-063 and K-8 appear in C01 and C03. C03 confirms one row changed from OLD to BLUE. Tell the desk: “The shipping database recorded BLUE for P-063 at 09:30:03 UTC.” A delivery scan or an authenticated customer confirmation would be needed to establish physical delivery or consent, respectively.
 
-    The original search answers “Did sc.exe start?” For “Did the tool read this state by any method?” also collect application call and completion records that persist across implementation changes.
+## Who acts next? { #response }
 
-### E. Troubleshoot and close your lab (5–10 min)
+| Observation | Contact and action | Verification |
+|---|---|---|
+| A has incomplete evidence | Ask shipping operations for the original DB history by shipment and UTC range. Report the collector gap. | Record separately whether the source history was recovered and whether collection resumed. |
+| B sent a completion message after denial | Give application support B02 and B03 to check the handling of denied calls. | On a test parcel, confirm the read-only account gets an accurate denial message and can still perform a normal lookup. |
+| A customer disputes a confirmed change like C | Preserve C03, ask dispatch to check shipment status and decide on a hold, then confirm intent via a registered channel. | If a correction is authorized, compare the new change record with the dispatch display. |
 
-If B gave no rows, expand the time range and confirm the indexed host value. On Win10 go to **Event Viewer → Applications and Services Logs → Microsoft → Windows → Sysmon → Operational** and find event 1 (process creation) at the expected time. If it exists locally, investigate forwarding, indexing and field extraction. If absent locally, check the channel and Sysmon filters. No additional row in D alone is expected.
+Some systems acknowledge a request once it enters a queue. Follow the job ID to its terminal result and the authoritative change history. Timing alone can join unrelated work, as card B demonstrates. For guidance on interaction identifiers and recording operation outcomes, see the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html).
 
-Finish the ticket: “At ___ on ___, account ___ launched two reads. The console reported ___. These records do not establish ___.” Close the temporary search and PowerShell windows. The exercise makes no service configuration changes. Preserve the investigation records.
+## Knowledge check and handover { #review }
 
-## 8. Choose the next piece of evidence { #review }
+1. For card A, which would you request next: another screenshot of the reply, or original P-041 DB history for the interval? Why?
+2. Assess both statements for B: “P-052 changed” and “K-7 changed P-052 to BLUE.”
+3. Could you confirm a saved change if C03 were missing? Even with C03, what remains unverified?
 
-**1.** Only the chat and decision=allow survive. Can you record success?
+??? example "Answers"
+    **1.** Request the original history. A fresh screenshot repeats the kind of evidence already present in A01. The system owner may retain records that failed to reach the collector.
 
-??? note "Answer 1"
-    Record authorization. The app could have terminated before execution. Find the runner result for the same call and corroborate the host start if the tool launches a separate process.
+    **2.** N01 supports a change to P-052. B02 records that K-7 was denied. N01 belongs to another request and saved GREEN.
 
-**2.** Two PCs have PID 4120 in their logs. Which row belongs to the call?
+    **3.** C01, C02 and C04 establish a request, authorization and message. Without C03, persistence is unconfirmed in this evidence set. C03 does not establish physical delivery or customer consent.
 
-??? note "Answer 2"
-    Match the runner’s host and start window. PID alone cannot decide between them.
+**Submit** one handover line per card: request ID | decision | evidence IDs and fields | outstanding check. Add the meanings of request_id, shipment_id and call_id to your module field dictionary.
 
-**3.** You ran sc.exe twice in one PowerShell window. Which values identify the shared parent and the separate children?
+**Pass criteria:** explain why the collection gap leaves A unresolved, identify the separate routing adjustment in B, and cite C03 with matching identifiers and the before/after values in C.
 
-??? note "Answer 3"
-    The ParentProcessGuid should match. Each ProcessGuid should differ. A shared parent executable name alone cannot identify one particular window.
-
-**4.** C1 returned RUNNING and C2 was denied. Write one sentence to the employee.
-
-??? note "Answer 4"
-    “The service was running when checked, the restart request in this ticket was denied, and we still need to confirm whether your page printed.” This separates service state, attempted change and the user’s outcome.
-
-## 9. One more message arrives { #advanced }
-
-At 09:18 the employee replies, “It prints now.” **Does that prove the assistant restarted the service at 09:14?** The employee has supplied new evidence of restored printing. The cause remains open. Another operator could have acted, a connection could have recovered, or a queued job could have finished late.
-
-To investigate an actual change, compare service-state transitions in the Windows System log with administrator work records and queue or device records in that time window. A stop followed by a start for the same service supports a transition. Attributing that change to this agent would also require evidence connecting the actor, host and execution.
-
-As lab D showed, an executable-name rule covers only one implementation. Connect requested action, target, decision and outcome by call ID in the application. Independently corroborate execution or state changes on Windows. The ticket can now say: **“Read succeeded. This restart request was denied. The employee subsequently confirmed printing. Cause of recovery unknown.”**
-
-Lesson 0.2 introduces MITRE ATT&CK terminology for describing behavior supported by evidence.
+**Observed fact**　C03 records P-063 changing from OLD to BLUE.  
+**Open hypothesis**　P-041 may also have changed during the gap.  
+**First action for the next analyst**　Request the original P-041 shipping history for 09:09–09:11 UTC.
