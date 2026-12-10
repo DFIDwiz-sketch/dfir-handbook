@@ -274,7 +274,9 @@ http_port 3128 ssl-bump tls-cert=/etc/squid/ca/proxy-ca.pem generate-host-certif
 acl localnet src 10.10.0.0/16
 acl research src 10.10.6.0/24
 acl SSL_ports port 443
+acl Safe_ports port 80 21 443 1025-65535
 acl CONNECT method CONNECT
+http_access deny !Safe_ports
 http_access deny CONNECT !SSL_ports
 http_access allow localnet
 http_access deny all
@@ -290,6 +292,13 @@ ssl_bump bump all
 access_log daemon:/var/log/squid/access.log squid
 strip_query_terms off
 cache_dir ufs /var/spool/squid 51200 16 256
+
+# --- Content inspection hand-off (ICAP) ---
+icap_enable on
+adaptation_send_client_ip on
+icap_service av_resp respmod_precache icap://10.10.4.8:1344/avscan bypass=off
+adaptation_access av_resp allow all
+icap_log daemon:/var/log/squid/icap.log icap_squid
 ```
 
 Lines starting with `#` are comments, which Squid ignores. Let's read it a block at a time.
@@ -298,13 +307,17 @@ Lines starting with `#` are comments, which Squid ignores. Let's read it a block
 
 **Network presence: `http_port 3128 ...`** Squid waits for requests on **TCP port 3128**. 3128 is Squid's conventional default, but administrators often change it to something like 8080. Knowing this value lets you read other evidence: in firewall logs, "PC → 10.10.4.3:3128" is normal proxy use, while "PC → Internet:443" is a direct connection bypassing the proxy. On the same line, `ssl-bump` marks this port for TLS interception, `tls-cert=` is the internal CA certificate file used for interception, and `generate-host-certificates=on` means generate a certificate on the fly for each site visited. `dynamic_cert_mem_cache_size=4MB` keeps up to 4 MB of generated certificates in memory for reuse.
 
-**Access control: `acl` and `http_access`.** An `acl` (access control list) is a definition: "call requests matching this condition by this name". `acl localnet src 10.10.0.0/16` means "call requests with a source address from 10.10.0.0 to 10.10.255.255 `localnet`". `/16` is CIDR notation for an address range whose first 16 bits (10.10) are the same. `http_access` allows or denies using those conditions, and **the first matching line from the top applies**. So order matters. The config above ① denies `CONNECT` to any port other than 443 (stopping tunnels to arbitrary ports), ② allows internal addresses, ③ denies everything else. Besides addresses, conditions can use user authentication, User-Agent, day and time, URL regular expressions and more.
+**Access control: `acl` and `http_access`.** An `acl` (access control list) is a definition: "call requests matching this condition by this name". `acl localnet src 10.10.0.0/16` means "call requests with a source address from 10.10.0.0 to 10.10.255.255 `localnet`". `/16` is CIDR notation for an address range whose first 16 bits (10.10) are the same. `http_access` allows or denies using those conditions, and **the first matching line from the top applies**. So order matters. The config above ① denies requests to any port not in `Safe_ports` (stopping the proxy being abused to reach non-web services such as mail on port 25), ② denies `CONNECT` to any port other than 443 (stopping tunnels to arbitrary ports), ③ allows internal addresses, ④ denies everything else. ① and ② are the "recommended minimum" rules that ship, in the same order, in the default config file Squid installs (the default `Safe_ports` list is longer, down to ports hardly used today such as 70, 210 and 280). Besides addresses, conditions can use user authentication, User-Agent, day and time, URL regular expressions and more.
 
 This matters to the investigator because it lets you understand **which requests were denied** and **how denied requests appear in the log**. And a separately defined group like `research` is a hint that different rules or a separate log may apply to just that group.
 
 **TLS interception rules: `ssl_bump`.** Squid processes a TLS connection in several steps and decides at each step whether to look (peek), pass it through (splice) or intercept (bump). The config above ① peeks at the client's greeting (Client Hello) in the first step to learn the server name being requested (`peek step1`), ② passes through without interception if that name is one of the banking or healthcare example domains (`splice no_bump`), ③ intercepts everything else (`bump all`). If no rule matches, the default action is `splice` (pass through).
 
 For the investigator, ② is the key. Records for `.bank.example` and `.health.example` appear in the log only as `CONNECT` lines. You're confirming in the config itself section 5.2's point that "no URL may be due to the exception list".
+
+**Content inspection hand-off: `icap_*` and `adaptation_*`.** ICAP (Internet Content Adaptation Protocol) lets the proxy hand a request or response passing through it to **another inspection server** (antivirus, or a DLP product that stops data leaving) and ask, "OK to let this through?" `icap_enable on` switches the feature on, and `icap_service` defines the inspection server. The line above means "before caching a response from the server (`respmod_precache`), send it to the antivirus service on port 1344 (the ICAP default) at `10.10.4.8`". `bypass=off` means block the response if the inspection server is down (the default); with `on`, traffic is passed through unchecked. `adaptation_access` decides which requests go to that service, and `adaptation_send_client_ip on` tells the inspection server the original PC's address in an `X-Client-IP` header. Older example configs call that line `icap_send_client_ip`; I checked on Squid 6.14 and the old name is still accepted without error.
+
+For the investigator, this block is a sign that **there's one more place holding evidence**. The inspection server keeps its own logs (which file it judged malicious, which upload DLP blocked), and if `icap_log` is on, the proxy also writes a separate record of ICAP transactions (`icap_log` defaults to `none`, i.e. off). And if `bypass=on` was set, "nothing was inspected while the inspection server was down", so a gap in the inspection server's log means downloads in that window deserve a separate look. Bear in mind too that, combined with TLS interception, the inspection server sees **decrypted** content.
 
 **Logs and cache.** `access_log daemon:/var/log/squid/access.log squid` means write the access log to `/var/log/squid/access.log` in Squid's native format (`squid`). The `daemon:` prefix has a separate helper process write the file. If the format name isn't `squid` but a self-defined name, there will be a `logformat` line somewhere in the same config; find it to confirm the field order (lesson 1.3). `strip_query_terms off` means log the query string after `?` in URLs too. Squid's default is `on`, which **strips query strings** before logging. That default protects privacy, so switching it `off` needs agreement from the people with authority. `cache_dir ufs /var/spool/squid 51200 16 256` means keep a `ufs`-type disk cache in `/var/spool/squid` of up to 51,200 MB (50 GB), split into 16 first-level folders each with 256 second-level folders. That's why cache files appear two numbered folder levels down, like `/var/spool/squid/00/05/000005F4` (lesson 1.5).
 
@@ -333,6 +346,7 @@ Even in the same organisation, a small config difference greatly changes what th
 | `strip_query_terms` at default (`on`) | Query strings like `?id=8812` are stripped | Search terms, phishing link identifiers and C2 command parameters aren't in the log |
 | No `cache_dir` | Cache in memory only | Restart destroys cache evidence. Must acquire while running |
 | Two `access_log` lines | Logged to two files by condition | Looking at one file misses part |
+| `icap_enable on` with an `icap_service` | Responses and requests go via the inspection server; a separate ICAP log if `icap_log` is on | Secure the antivirus/DLP server's verdict logs too. With `bypass=on`, traffic passed unchecked while that server was down |
 | `http_port` in transparent mode (`intercept`) | Request lines in origin-form, no `CONNECT` | Section 3.2's "find HTTPS via CONNECT lines" doesn't work |
 
 ### 8.4 How to interpret it in a real investigation { #interpretation }
