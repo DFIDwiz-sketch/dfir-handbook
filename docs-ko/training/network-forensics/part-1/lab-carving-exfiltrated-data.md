@@ -14,6 +14,7 @@ tags:
     - 전체 패킷 pcap에서 **관련 있는 TCP 스트림**을 찾아 따로 떼어 낸다
     - 그 스트림에서 **올라간 내용(페이로드)**&#8203;을 꺼낸다: 두 가지 방법으로, 결과가 같은지 해시로 확인
     - 꺼낸 데이터를 **여러 단계로 풀어서**(멀티파트 → Base64 → ZIP) 원래 파일로 되돌린다
+    - 해석기가 나눈 폼 칸 하나만 저장하기(Export Packet Bytes), 꺼낸 파일의 메타데이터(ZIP 안 시각, Office 작성자) 읽기
     - "시험 삼아 올린 것"과 "진짜 올린 것"을 구별하고, 꺼낸 문서에서 무엇을 사실로 말할 수 있는지 정리한다
     - [주의] 재전송된 패킷이 있으면 패킷 내용을 그냥 이어 붙이는 방법은 틀린 파일을 만든다(직접 시험)
 
@@ -239,6 +240,17 @@ awk 'BEGIN{RS="\r\n"} /name="content"/{f=1;next} f==1&&/^$/{f=2;next} f==2&&/^--
 !!! warning "[주의] 이 awk는 이 파일에 맞춘 것이다"
     이 짧은 명령은 "`content` 칸이 하나이고, 값 안에 `--`로 시작하는 줄이 없다"는 이 파일의 사정에 기댑니다. Base64에는 `-`가 나오지 않으니 여기서는 안전하지만, 일반 텍스트나 바이너리 칸이라면 값 안에 그런 줄이 있을 수 있어요. 정확히 하려면 **실제 boundary 문자열**(`--` + 헤더의 `boundary=` 값)과 맞는 줄에서만 끝내야 합니다. 이런 칸 나누기는 파이썬의 `email` 모듈처럼 멀티파트를 제대로 해석하는 도구에 맡기는 편이 안전합니다. 어떤 방법이든 결과의 크기와 해시를 기록합니다.
 
+**[보충] 칸 나누기를 Wireshark 해석기에 맡기기.** Wireshark는 멀티파트 본문을 칸별로 이미 나눠 보여 줍니다. 화면에서는 스트림 3의 `POST` 패킷을 고르고, 패킷 상세 창에서 `MIME Multipart Media Encapsulation` → `Encapsulated multipart part:`(머리말이 `name="content"`인 것) 아래의 `Data (… bytes)` 줄을 선택한 뒤, **File → Export Packet Bytes…**(Ctrl+Shift+X)로 저장하면 그 칸의 값만 파일이 됩니다. 이 메뉴는 "지금 선택한 필드의 바이트"를 그대로 저장하는 기능이에요. 같은 일을 tshark로 하면 이렇습니다.
+
+```bash
+tshark -n -r exfil.pcap -Y 'tcp.stream == 3 && http.request' -T fields -e data.data \
+  | cut -d, -f1 | tr 'a-f' 'A-F' | tr -d '\n' | basenc --base16 -d > content-ws.b64
+```
+
+`data.data`는 각 칸의 값을 16진수로 내주고, 칸이 여러 개면 쉼표로 이어 붙입니다. `cut -d, -f1`로 첫 칸(`content`)만 남겼어요. 칸 순서는 요청마다 다를 수 있으니 `-e mime_multipart.header.content-disposition`을 함께 찍어 몇 번째가 `content`인지 먼저 확인하세요.
+
+**(직접 실행 결과)** 원래 `exfil.pcap`은 이번 보완 작업 때 남아 있지 않아서, 2절의 방법으로 같은 모양의 업로드(Base64로 바꾼 ZIP을 `content` 칸에, `expire` 칸 하나 더)를 다시 수집해 확인했습니다. tshark 4.2.2는 칸 값을 `Data (2760 bytes)`로 보여 줬고, 위 명령으로 꺼낸 파일은 올린 Base64 파일과 `cmp`로 바이트 하나까지 같았어요. 경계선 앞의 `\r\n`은 들어가지 않았습니다. 이 방법은 boundary를 해석기가 정확히 맞추니, 위 awk의 한계도 없습니다.
+
 ### 6.2 Base64 풀기, 그리고 파일 종류 확인 { #base64 }
 
 ```bash
@@ -292,6 +304,40 @@ Remaining files to follow after departure.
 
 !!! warning "[주의] 꺼낸 파일을 열 때"
     이번 파일은 텍스트라 바로 읽었지만, 꺼낸 파일은 **공격자가 만든 것일 수도** 있습니다. 문서나 실행 파일이라면 1.5강에서 본 것처럼 네트워크가 끊긴 분석용 환경에서, 가능하면 내용을 실행하지 않는 도구(`strings`, 형식별 분석 도구)로 먼저 봅니다. 문서가 열리며 외부 주소에 접속해 버리면, 조사하고 있다는 사실이 상대에게 알려질 수도 있어요(1.4강의 OPSEC).
+
+### 6.4 [보충] 꺼낸 파일의 메타데이터 보기 { #metadata }
+
+내용을 읽은 다음에는 **파일이 스스로 말하는 정보**(메타데이터)도 확인합니다. 누가, 언제 만들었는지에 대한 단서지만, 만든 쪽 프로그램과 시계가 적어 넣은 값이라 **주장**으로 다뤄야 해요.
+
+**ZIP 안의 시각.** `unzip -l`이 보여 준 `03:53`은 ZIP 기본 머리말의 DOS 형식 시각이라 시간대가 없습니다(7.2절). 다만 Info-ZIP `zip` 같은 도구는 UTC 기준 시각을 담은 확장 칸(UT)도 함께 씁니다. `zipinfo -v`로 둘 다 볼 수 있어요. 아래는 시간대를 `Australia/Sydney`로 둔 셸에서 `zip`으로 만든 파일을 UTC 셸에서 본 결과입니다.
+
+**(직접 실행 결과)**
+
+```text
+  file last modified on (DOS date/time):          2026 Dec 10 13:19:42
+  file last modified on (UT extra field modtime): 2026 Dec 10 02:19:42 local
+  file last modified on (UT extra field modtime): 2026 Dec 10 02:19:42 UTC
+```
+
+두 값의 차이 11시간은 만든 컴퓨터의 시간대(시드니 여름 시간, UTC+11)를 알려 주는 단서가 됩니다. 이 실습의 ZIP처럼 파이썬 `zipfile`로 만든 파일에는 UT 칸이 없어서(`length of extra field: 0 bytes`) DOS 시각만 있어요. `zipinfo -v`의 `local` 줄은 **분석하는 컴퓨터의** 시간대로 바꿔 보여 주는 값이니, UTC 줄을 기록하세요.
+
+**Office 문서.** `.docx`, `.xlsx`, `.pptx`도 속은 ZIP이라, 꺼낸 파일이 이런 문서라면 `docProps/core.xml`에 작성자와 시각이 들어 있습니다. 문서를 열지 않고 읽을 수 있어요(6.3절의 주의와 같은 이유).
+
+```bash
+unzip -p summary.docx docProps/core.xml \
+  | grep -oE '<(dc:creator|cp:lastModifiedBy|dcterms:created|dcterms:modified)[^<]*'
+```
+
+**(직접 실행 결과)** 실습용으로 만든 문서에서 얻은 값입니다.
+
+```text
+<dc:creator>h.park
+<cp:lastModifiedBy>h.park
+<dcterms:created xsi:type="dcterms:W3CDTF">2026-11-04T09:12:00Z
+<dcterms:modified xsi:type="dcterms:W3CDTF">2026-11-05T03:51:00Z
+```
+
+작성자(`creator`)와 마지막 수정자(`lastModifiedBy`)는 보통 그 컴퓨터의 Office 사용자 이름에서 오고, `Z`가 붙은 시각은 UTC입니다. 업로드 시각보다 몇 분 앞서 수정됐다면 "올리기 직전에 손본 문서"라는 가설을 세울 수 있어요. 하지만 이 값들은 누구나 쉽게 고칠 수 있으니(이 예시도 직접 적어 넣은 값입니다), 사람을 특정할 때는 계정·단말 기록 같은 다른 증거로 확인합니다. PDF라면 `pdfinfo`나 `exiftool`로 같은 종류의 정보를 볼 수 있습니다.
 
 ## 7. 5단계: 무엇을 말할 수 있나 { #interpret }
 
@@ -356,8 +402,9 @@ Wireshark는 43번의 순서 번호가 이미 받은 범위와 같다는 걸 보
 
 - 로그는 "올렸다"까지, 패킷은 "**무엇을** 올렸나"까지 말해 줍니다. 단, 평문일 때만입니다.
 - `http.request`를 표로 보고 `POST`, 크기, `Content-Type`으로 후보 스트림을 찾았습니다. 268바이트와 5,559바이트의 두 업로드 중 큰 쪽이 주인공이었습니다.
-- 꺼내는 방법은 두 가지였습니다. **HTTP 객체 내보내기**(`POST` 본문도 꺼낸다)와 **스트림 원시 바이트**(`-z follow,tcp,raw`). 두 결과의 해시가 같았습니다.
+- 꺼내는 방법은 두 가지였습니다. **HTTP 객체 내보내기**(`POST` 본문도 꺼낸다)와 **스트림 원시 바이트**(`-z follow,tcp,raw`). 두 결과의 해시가 같았습니다. 폼 칸 하나만 필요하면 Wireshark의 **Export Packet Bytes**(tshark의 `-e data.data`)로 해석기가 나눈 값을 바로 저장할 수 있습니다.
 - 포장은 세 겹이었습니다. **멀티파트 → Base64 → ZIP.** `UEsDB`는 Base64로 바꾼 ZIP의 흔한 시작이고, 파일 종류는 확장자가 아니라 매직 넘버로 판단합니다. 복원한 ZIP은 원본과 해시가 같았습니다.
+- ZIP 안 시각, Office 문서의 `docProps/core.xml` 같은 **메타데이터**는 단서지만 쉽게 고칠 수 있는 주장이라 다른 증거로 확인합니다.
 - 짧은 시험 업로드 뒤 실제 업로드가 이어진 순서와 메모의 내용은 의도를 보여 주는 정황이지만, 기기와 사람, 자료의 진위는 다른 증거로 확인합니다.
 - **[주의]** 재전송이 있으면 패킷 내용을 그냥 이어 붙인 결과가 11,372바이트로 부풀었습니다. 카빙은 TCP 순서 번호로 스트림을 맞추는 도구로 하고, 결과가 완전한지 확인합니다.
 
