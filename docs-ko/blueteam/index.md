@@ -38,7 +38,9 @@ tags:
 
     ---
 
-    AI의 답변과 도구 호출, 업무 시스템의 기록을 대조해 어떤 행동이 실제로 일어났는지 조사합니다.
+    AI 보조 피싱, 외부 정찰, 단말 행위와 에이전트 활동을 조사하고 기록을 근거로 탐지·대응·복구를 설계합니다.
+
+    [:octicons-arrow-right-24: 강의 개요와 전체 모듈](ai-defense/index.md)
 
     [:octicons-arrow-right-24: 모듈 0 · 준비 · 0.1 모델의 답과 도구의 실행](ai-defense/module-0/llm-and-agents.md)
 

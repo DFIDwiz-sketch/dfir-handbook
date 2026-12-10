@@ -38,7 +38,9 @@ The defender's side of the handbook: hands-on **packet and log investigations**,
 
     ---
 
-    Investigate what an AI-enabled service actually did by comparing replies, tool calls and business records.
+    Investigate AI-assisted phishing, external reconnaissance, endpoint behavior and agent activity. Use the evidence to design detections, response and recovery checks.
+
+    [:octicons-arrow-right-24: Course overview and modules](ai-defense/index.md)
 
     [:octicons-arrow-right-24: Module 0 · Foundations · 0.1 The model’s reply and the tool’s action](ai-defense/module-0/llm-and-agents.md)
 
