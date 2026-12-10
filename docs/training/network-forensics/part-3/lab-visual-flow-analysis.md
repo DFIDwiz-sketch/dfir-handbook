@@ -19,7 +19,7 @@ tags:
     - What to watch for when doing the same in Kibana, and the leads to hand on to the next lesson (3.5)
 
 !!! note "Lab environment and notation"
-    **(Actual output)** was produced in this environment (Ubuntu 24.04) on 2026-12-09, using nfdump and nfpcapd 1.7.3, **Elasticsearch 9.4.3** (single node, from the official Docker image) and the Python 3 standard library. **I couldn't run Kibana in this environment** (the request to download its image was refused). So the charts were drawn from ES|QL results with matplotlib 3.11, and the Kibana notes in section 9 are based on the official documentation (checked 2026-12-09). The practice data is a new week at a hypothetical company built for this lesson, and the whole scenario is **(Hypothetical)**.
+    **(Actual output)** was produced in this environment (Ubuntu 24.04) on 2026-12-09, using nfdump and nfpcapd 1.7.3, **Elasticsearch 9.4.3** (single node, from the official Docker image) and the Python 3 standard library. **I couldn't run Kibana in this environment** (the request to download its image was refused). So the charts were drawn from ES|QL results with matplotlib 3.11, and the Kibana notes in section 10 are based on the official documentation (checked 2026-12-09). The practice data is a new week at a hypothetical company built for this lesson, and the whole scenario is **(Hypothetical)**.
 
 ## 0. Lab overview { #overview }
 
@@ -455,6 +455,8 @@ Figure 2 draws this result in three panels, one per direction.
 - **Internal** (bottom): a bar of around 150 MB appears at 01:00 every night. It's the same time on all seven nights, so it looks like a scheduled job (a backup). Low bars continue through weekday daytime from file server use. But **at 02:00 and 03:00 on Thursday** there are two bars more than three times the size of the backup. That shape isn't part of the normal rhythm.
 - **Out** (middle): on weekdays the bars are so small they hug the baseline. Only one slot, **03:00 on Saturday**, shoots up past 500 MB.
 
+**[Caution] Log scales.** When amounts differ by several orders of magnitude, the vertical axis is sometimes drawn on a log scale (1, 10, 100, 1000…). Small bars become visible, but **a tenfold difference looks like one step**, so a big event can look ordinary and small wobbles can look large. When you read a dashboard someone else built, check first whether the axis is logarithmic, and when you put a chart in a report, state the axis scale.
+
 A chart only tells you where to look. Calling the 01:00 bars "the backup" is still a **hypothesis** too. In section 8 we'll confirm with a query who sent what to whom.
 
 ## 7. Finding always-on conversations { #always-on }
@@ -624,7 +626,112 @@ EOF
 
 The first and fourth lines are between the file server and the backup server on **all seven nights**, which fits the "backup" hypothesis from section 6 (final confirmation comes from the backup software's records). The other four lines appeared on **just one night**, and they tie three addresses together: 516.1 MB from the database server `10.10.1.50` to the admin PC `10.10.5.12`, 526.5 MB from the admin PC to the user PC `10.10.6.23`, and small reverse-direction records between both pairs. That user PC is **the same address** as the beacon candidate in section 7 and the source of Saturday's SSH.
 
-## 9. Doing the same in Kibana { #kibana }
+## 9. More questions: flags, long conversations, both directions for one address { #more-questions }
+
+**Goal:** up to section 8 we asked "when, where to and how much". Here we use other fields in the flows to ask three more things: **was the connection actually set up** (TCP flags), **how long did it last** (start and end times), and what do we see when we gather one address **in both directions**?
+
+**Filtering on TCP flags.** As we saw in lesson 3.3, section 6.1, a record with only SYN and no reply is the trace of a failed connection attempt (a port sweep, a host that's switched off), and a record with RST in it is the trace of a refusal or a forced close. `nf2es.py` loaded nfdump's flag string (eight characters like `...AP.SF`) straight into `tcp.flags`, so we compare it as text.
+
+```bash
+./q.sh <<'EOF'
+FROM flows-core
+| WHERE network.transport == "tcp"
+| EVAL syn_only = tcp.flags == "......S.", has_rst = tcp.flags LIKE "*R*"
+| STATS records = COUNT(*), syn_only = COUNT(CASE(syn_only, 1, null)), with_rst = COUNT(CASE(has_rst, 1, null))
+EOF
+```
+
+- `tcp.flags == "......S."`: records with **only** SYN set. This means the same as nfdump's `flags 0x02`. Writing `LIKE "*S*"` would catch every record that **contains** an S, so watch out (the same trap as lesson 3.3, section 6.1).
+- `COUNT(CASE(condition, 1, null))`: counts only the rows where the condition holds, because `COUNT` skips nulls.
+
+**(Actual output)**
+
+```text
+    records    |   syn_only    |   with_rst    
+---------------+---------------+---------------
+61266          |0              |0              
+```
+
+Among this week's 61,266 TCP records from the core switch there isn't **a single one** with only SYN or with RST. Running `flags 0x02` and `flags R` in nfdump also gave zero. That's because `mk34.py`, which built the practice data, was written so that every connection between segments is set up and closed cleanly. On a real company network this number would never be zero, thanks to connections to PCs that are switched off and connections a firewall cuts, so learn **the usual rate** first and then look for sources that stand out from it. In the same data, though, the user-segment sensor (`flows/user`) has a night when 253 SYN-only records are packed into 13 seconds. Lesson 3.5, section 9.1 finds them with exactly this condition. Looking only at the core switch, you'd have got zero.
+
+**Long conversations.** The gap between the start and end times (`DATE_DIFF`) gives the length of one record.
+
+```bash
+./q.sh <<'EOF'
+FROM flows-core
+| WHERE network.transport == "tcp" AND destination.port < 10000
+| EVAL secs = DATE_DIFF("seconds", @timestamp, event.end)
+| STATS records = COUNT(*), longest = MAX(secs), busy_min = ROUND(SUM(secs) / 60.0, 1),
+        first_seen = MIN(@timestamp), last_seen = MAX(event.end) BY source.ip, destination.ip, destination.port
+| WHERE longest >= 290
+| SORT busy_min DESC | LIMIT 5
+EOF
+```
+
+- `DATE_DIFF("seconds", @timestamp, event.end)`: how many seconds one record lasted.
+- `longest >= 290`: keep only pairs whose longest record is close to five minutes. Why five minutes, we'll see below.
+- `busy_min = SUM(secs)`: the lengths of all that pair's records added up, that is, the time the conversation was actually running. The gap between first and last (`first_seen` to `last_seen`) includes several sessions spread over days, so it doesn't work as a measure of length.
+- `destination.port < 10000`: look only at records going to the server-side port. The flows in this data are recorded **one direction at a time**, so the reverse direction of the same conversation (source port 3389, destination a high number) is a separate record.
+
+**(Actual output)**
+
+```text
+    records    |    longest    |   busy_min    |       first_seen       |       last_seen        |   source.ip   |destination.ip |destination.port
+---------------+---------------+---------------+------------------------+------------------------+---------------+---------------+----------------
+19             |312            |91.3           |2026-11-11T17:03:41.000Z|2026-11-11T18:35:41.003Z|10.10.6.23     |10.10.5.12     |3389            
+18             |312            |80.5           |2026-11-09T05:52:05.000Z|2026-11-13T05:23:05.003Z|10.10.5.12     |10.10.1.50     |3389            
+15             |309            |66.7           |2026-11-09T01:29:05.000Z|2026-11-13T00:27:05.003Z|10.10.5.11     |10.10.1.40     |3389            
+13             |311            |55.7           |2026-11-09T01:30:05.000Z|2026-11-13T08:08:05.003Z|10.10.5.11     |10.10.1.20     |3389            
+11             |310            |49.8           |2026-11-09T06:39:05.000Z|2026-11-12T01:49:05.003Z|10.10.5.12     |10.10.1.20     |3389            
+```
+
+**What to look for:** `longest` **stops at around 310 seconds** in every row, even though the remote desktop sessions ran for tens of minutes. That's the **active timeout** from lesson 3.1. By default the `nfpcapd` we used ends the record after 300 seconds and starts a new one, even if the connection carries on (a few more seconds pass before the record is closed, hence about 310). So **you can't find long connections by asking how many minutes one record lasts**; you have to look at how many records a pair has and the sum of their lengths. The value differs from device to device (1 minute, 30 minutes and so on), so check the collector's settings first.
+
+The top row is the lead. User PC `10.10.6.23` stayed connected to admin PC `10.10.5.12` on 3389 (RDP) from 17:03 UTC on the 11th, that is, **from 02:03 to 03:35 KST on Thursday, 92 minutes** in one go. The 19 records are one long session. The other rows are admin PCs logging into servers over RDP, split into several short sessions over a number of days, which is what routine admin work looks like. RDP from a user PC to an admin PC is unusual in its direction alone. Lesson 3.5 follows this session in detail.
+
+**Gathering one address in both directions.** Every query in section 8 was based on `source.ip` (the sending side). But what a machine **received** is in the records where it's the `destination.ip`. Filter on only one field and you miss half the conversation. Let's find beacon candidate `10.10.6.23` in both fields and group by peer.
+
+```bash
+./q.sh <<'EOF'
+FROM flows-core
+| WHERE source.ip == "10.10.6.23" OR destination.ip == "10.10.6.23"
+| EVAL out = source.ip == "10.10.6.23",
+       peer = CASE(out, TO_STRING(destination.ip), TO_STRING(source.ip)),
+       sent = CASE(out, network.bytes, 0::long), recv = CASE(out, 0::long, network.bytes)
+| STATS records = COUNT(*), packets = SUM(network.packets),
+        sent_MB = ROUND(SUM(sent) / 1000000.0, 1), recv_MB = ROUND(SUM(recv) / 1000000.0, 1) BY peer
+| EVAL KB_per_record = ROUND((sent_MB + recv_MB) * 1000.0 / records, 1)
+| SORT sent_MB + recv_MB DESC | LIMIT 5
+EOF
+```
+
+- `WHERE source.ip == … OR destination.ip == …`: fetches the address whichever side it's on. This means the same as nfdump's `host 10.10.6.23`.
+- `peer`, `sent`, `recv`: depending on direction, hold the other address and the bytes sent or received. `0::long` casts the number 0 to `long`, the same type as `network.bytes`. A plain `0` gives a type mismatch error (an error I ran into myself).
+- `KB_per_record`: the average number of KB carried per record.
+
+**(Actual output)**
+
+```text
+    records    |    packets    |    sent_MB    |    recv_MB    |     peer      | KB_per_record 
+---------------+---------------+---------------+---------------+---------------+---------------
+20             |532555         |529.5          |10.1           |198.51.100.150 |26980.0        
+48             |531276         |7.7            |526.5          |10.10.5.12     |11129.2        
+358            |32479          |3.3            |28.4           |10.10.1.20     |88.5           
+16058          |83227          |8.1            |11.5           |203.0.113.99   |1.2            
+72             |6292           |0.2            |6.0            |198.51.100.16  |86.1           
+```
+
+**What to look for:** this table holds **three numbers** together: records (how many connections), packets, and bytes (how much was carried). Look at only one of them and you'll miss things.
+
+- `198.51.100.150`: only 20 records (10 connections, one record per direction), yet 529.5 MB **sent**, about 27 MB per record. Sorted by record count, it would have been buried near the bottom of the 30 peers.
+- `10.10.5.12`: the reverse, 526.5 MB **received**. The same PC took in 0.5 GB inside the company and sent 0.5 GB out.
+- `203.0.113.99`: by far the most records, 16,058, but 1.2 KB each. Sorted by bytes alone, it would have dropped to fourth place and looked ordinary. The beacon from section 7 stands out in "how often"; the exfiltration stands out in "how much".
+
+So when you look at one address, look at **both directions**, and at **records, packets and bytes together**. The record counts being double those in section 8 (10) is also because both directions are included.
+
+**Attaching owners to addresses (ASN and GeoIP).** Once you have a list of external addresses, the next question is "who owns this address and which country is it in?" There are two ways. One is to add it before loading: have `nf2es.py` read the GeoIP database (mmdb) from [lesson 1.14](../part-1/working-environment-tips.md) and load fields such as `destination.as.number`, `destination.as.organization.name` and `destination.geo.country_iso_code` alongside. The other is to attach an `ip_location` (or `geoip`) processor to an Elasticsearch ingest pipeline so the fields are added as documents arrive. Either way, record **the date of the database you looked up**, because owners and locations change. The external addresses in this practice data are in ranges reserved for documentation (`198.51.100.0/24`, `203.0.113.0/24`), so no database returns anything for them and there's no output here. On real data, simply grouping by owner often makes the odd one out obvious: every usual destination belongs to a handful of big cloud providers, and this one address belongs to a small hosting company.
+
+## 10. Doing the same in Kibana { #kibana }
 
 I couldn't run Kibana in this environment, but the same index and the same queries work there too. Based on the official documentation (checked 2026-12-09), here are just the points to watch. For basic use of the interface, see lesson 2.13.
 
@@ -633,7 +740,7 @@ I couldn't run Kibana in this environment, but the same index and the same queri
 - **Charts with Lens.** You can build a bar chart directly from ES|QL results (Lens visualizations using ES|QL) and split it by a `BY` field, as in Figure 2. Always check whether the panels share a vertical scale. With a shared scale, the shape of a small panel gets flattened against the baseline; with separate scales, you mustn't compare amounts between panels.
 - **If you use SOF-ELK**, convert the nfcapd files with `nfdump2sof-elk.sh` and drop them in the `nfarch/` input directory to see them in the ready-made NetFlow dashboards (lesson 2.13). Field names and time zone handling follow that distribution's configuration, though, so start by checking the counts against the source, as in section 4.
 
-## 10. Lab results: leads to hand on to lesson 3.5 { #leads }
+## 11. Lab results: leads to hand on to lesson 3.5 { #leads }
 
 | Lead | Basis (this lesson) | Still unknown |
 | --- | --- | --- |
@@ -644,19 +751,20 @@ I couldn't run Kibana in this environment, but the same index and the same queri
 
 **Interpretation:** ① Observed facts: one user PC (`10.10.6.23`) appears in all three leads. It contacted the outside regularly from Tuesday, received about 0.5 GB in the early hours of Thursday that came from the database server side via an admin PC, and sent about 0.5 GB over SSH to a never-before-seen external address in the early hours of Saturday. ② Hypothesis: it could join up into a single story in which a PC infected on Tuesday was remotely controlled, used the admin PC as a stepping stone to gather data from the database, and exfiltrated it in the early hours of the weekend. ③ Conclusion that needs more evidence: this story is only **circumstantial, based on times and amounts lining up**. You need to know **which connections happened, in what order**, between that PC and the admin PC and between the admin PC and the servers in the early hours of Thursday (lesson 3.5), what happened inside the user segment (invisible to the core switch; lessons 3.5 and 3.6), and the authentication and process records from the endpoints and servers.
 
-## 11. 2026 supplement { #updates-2026 }
+## 12. 2026 supplement { #updates-2026 }
 
 - **[Supplement] Time zone settings in ES|QL** (checked: 2026-12-09). ES|QL date functions default to UTC and can be changed with `SET time_zone = "…";` at the start of the query or with the `time_zone` request parameter (`SET` takes precedence over the request parameter). In 9.4.3, both methods returned results stamped `+09:00` (run directly). Inside Kibana, the documentation advises following `dateFormat:tz` rather than using `SET`. [ES|QL SET directive](https://www.elastic.co/docs/reference/query-languages/esql/directives/set), [Use ES|QL in Kibana](https://www.elastic.co/docs/explore-analyze/query-filter/languages/esql-kibana).
 - **[Caution] `COUNT_DISTINCT` can be approximate** (checked: 2026-12-09). `COUNT_DISTINCT` uses an approximation algorithm called HyperLogLog++. The documentation says counts below the precision threshold (default 3,000, maximum 40,000) are expected to be close to accurate, but doesn't guarantee it. The hour counts in this lab (at most 168) are far below the threshold, but when you use values such as "number of distinct destinations" on large data as evidence, count them again another way (nfdump with `sort -u`, lesson 3.3). [ES|QL COUNT_DISTINCT](https://www.elastic.co/docs/reference/query-languages/esql/functions-operators/aggregation-functions/count_distinct).
 - **[Supplement] For live collection, Elastic's NetFlow integration** (checked: 2026-12-09). Elastic Agent's NetFlow Records integration (package 2.25.1) receives NetFlow v1, v5, v6, v7, v8 and v9 and IPFIX directly over UDP (default port 2055) and stores them with ECS fields. When investigating **archived nfcapd files**, as in this lab, you still need to extract them with nfdump and load them. [NetFlow Records Integration](https://www.elastic.co/docs/reference/integrations/netflow).
 
-## 12. Summary { #summary }
+## 13. Summary { #summary }
 
 - Before skimming charts, check against the source that **everything arrived** (count, totals, first and last times).
 - Addresses need the `ip` mapping for range conditions (`CIDR_MATCH`) to work, and conversion mistakes such as nfdump `-N` printing protocol numbers are caught by skimming the values after loading.
 - ES|QL buckets dates in UTC by default. Unless you decide "whose day it is" with `SET time_zone` (in Kibana, `dateFormat:tz`), events move to a different day.
 - Learn the normal shape first (the working-hours rhythm, the nightly backup), then look for the hours and conversations that depart from it.
 - Find "always-on conversations" by the number of hours they span (`COUNT_DISTINCT`) and how widely their intervals scatter, remembering that legitimate server activity can look the same.
+- A single record's length is capped by the active timeout (300 seconds here), so find long connections by a pair's record count and the sum of their lengths. Gather one address in both directions, and look at records, packets and bytes together.
 - First-seen destinations, ports used by only one device and internal movement on a single night make good leads. A lead isn't a conclusion; it's the next question.
 
 ## Review questions { #review }
@@ -691,7 +799,7 @@ I couldn't run Kibana in this environment, but the same index and the same queri
 ??? success "Answer and explanation"
     The panels have different scales (inbound up to 60 MB, outbound up to 600 MB), so you mustn't compare amounts between panels by bar height. Comparisons between panels are made **in numbers**, as in the daily table in section 5. Over the week, inbound is far larger in total (about 450 MB every weekday). Use the chart to see the shape within each panel (rhythm and spikes), and confirm comparisons of amounts in the table.
 
-**Question 7. (Following up the leads)** To confirm the "early Thursday internal movement" lead from the table in section 10 in lesson 3.5, are the core switch's flows enough on their own?
+**Question 7. (Following up the leads)** To confirm the "early Thursday internal movement" lead from the table in section 11 in lesson 3.5, are the core switch's flows enough on their own?
 
 ??? success "Answer and explanation"
     They may not be. The core switch only sees traffic **between segments** (lesson 3.2, section 2.1). Traffic between user PCs, that is, within `10.10.6.0/24`, isn't in the core flows. So if the attacker moved between PCs within the user segment, that part is missing. You need to look at the user-segment sensor's flows (`flows/user` in this lab), endpoint logon and process records, and server authentication logs together. Lesson 3.5 checks exactly this gap.

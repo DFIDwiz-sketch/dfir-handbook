@@ -205,6 +205,8 @@ tshark -r export_v5b.pcap -d udp.port==2055,cflow -T fields -e cflow.sequence -e
 
 One packet with sequence number 0 and 12 records. If this device sent another packet, its sequence number would have to be 0 + 12 = **12**. If the next packet that arrives says 42, then 30 flows **were lost on the way**. Collectors keep statistics on gaps like this, so get into the habit of checking them before you start an investigation. They separate "no traffic in this period" from "we lost the records for this period".
 
+**[Caution] What the sequence number counts depends on the format.** The calculation above is for **v5**. The v5 sequence number counts the **flows** sent so far, but the v9 sequence number counts the **export packets** sent by that device (strictly, by the export unit identified by its Source ID) (RFC 3954). So in v9 the next packet's number should go up by 1, and you can't tell how many records were in a missing packet. IPFIX goes back to counting **data records** (RFC 7011). When you read a collector's "sequence failure" statistics, or work it out yourself, check which format the number comes from first.
+
 ### 3.2 v5: a fixed 48 bytes { #v5 }
 
 **v5** is the most widespread of the older formats. Every record has **the same fields, the same sizes**: a 24-byte header followed by 1 to 30 records of 48 bytes each. Dissecting this lab's export packet with tshark:
@@ -247,6 +249,8 @@ In v5, start and end times are measured against **how long the device has been u
 This way of calculating means two things need care. First, **if the device's clock is wrong, every flow time is wrong with it.** Real devices should sync with NTP, and during an investigation you should verify flow times against an event whose time you know (for example, a deliberate test connection). Second, **three different times** are tangled up in every flow: when the flow happened, when the device exported it (the header), and when the collector received and stored it. Running softflowd without `-a` shows the difference nicely. The export packet's header time was **the moment of export (12-09 14:17)**, but when I received that packet with the collector `nfcapd`, the flow time it calculated from the uptime difference was **11-02 10:00:59.999**, matching the pcap (the 1 ms difference comes from unit conversion), and the file nfcapd saved was named after the time it received the data, `nfcapd.202612091424` (Actual output). When you look at export packets in a pcap, don't mistake the header time for the flow time, and don't assume the time in a file name is the flow time either (more on this in lesson 3.3).
 
 v5's limits are clear too. Because the fields are fixed, it **can't carry IPv6 addresses**, AS numbers are only 16 bits, and there's no room for new information (such as VLANs or application names).
+
+There is one field in the v5 header you should always look at, though. In the last two bytes (`sampling_interval`), the first 2 bits are the **sampling mode** and the remaining 14 bits are the **sampling interval**. If this value isn't 0, the device built its records from only some of the packets, not all of them. Sampled records have estimated byte and packet counts and can miss short connections entirely, so they don't suit an investigation that has to account for individual events (lesson 3.2, section 3.1). Check whether the records you received are sampled, from this field or from the device configuration, before anything else.
 
 ### 3.3 v9: templates { #v9 }
 
@@ -300,7 +304,7 @@ tshark -r v9_late.pcap -d udp.port==2055,cflow -V
 
 There are 420 bytes of data, but **with no template, nothing can be decoded.** It's rows of numbers without the column names. Where the analogy breaks: when sending over UDP, devices **resend templates periodically**, so if you wait you'll eventually be able to decode. But whether a collector throws away the data it received in the meantime or keeps it and decodes it later **depends on the implementation**. That's why records right after a collector is started or restarted may be missing.
 
-Cisco defined v9 and published it in 2004 as RFC 3954 (an informational document).
+The v9 header is similar to v5, but its time is in whole seconds only, and instead of the engine fields it has a **Source ID** (4 bytes) that identifies the export unit. Several engines in one device can each have their own templates and sequence numbers, so a collector treats "address + Source ID" as one source. Cisco defined v9 and published it in 2004 as RFC 3954 (an informational document).
 
 ### 3.4 IPFIX: v9 made a standard { #ipfix }
 
