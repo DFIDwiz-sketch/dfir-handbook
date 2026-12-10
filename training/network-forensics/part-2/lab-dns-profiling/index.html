@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -13632,6 +13634,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#resolver-surplus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11.5 The other way round: when the resolver asks more than the PCs you can see
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -14192,6 +14205,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16219,6 +16367,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#resolver-surplus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11.5 The other way round: when the resolver asks more than the PCs you can see
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -16348,7 +16507,7 @@
 <li>Finding anomalies: resolver bypass, NXDOMAIN surges and DGAs, TXT tunnelling, a C2 waking up from <code>127.0.0.1</code>, look-alike domains</li>
 <li>Separating them from <strong>everyday noise</strong>: the mail server's PTRs, typos, browsers' interception-detection queries</li>
 <li><strong>Scoping</strong>: starting from the names you found to locate other infected PCs and infection times</li>
-<li><strong>Pivoting from a single threat intel IP</strong>: IP → names whose answers contain it → PCs that asked → period per PC, and what the cache hides when the collection point is outside the resolver</li>
+<li><strong>Pivoting from a single threat intel IP</strong>: IP → names whose answers contain it → PCs that asked → period per PC, what the cache hides when the collection point is outside the resolver, and, the other way round, the PCs outside the sensor's view that show up when the resolver asks more</li>
 <li>Writing results up as facts, hypotheses, evidence still needed and observation limits</li>
 </ul>
 </div>
@@ -16780,6 +16939,26 @@
 <li>Queries <strong>outside the evidence window</strong> obviously aren't there. If the infection began before the data (like <code>10.10.3.15</code>), request earlier records (lesson 2.4, section 7.1).</li>
 <li>A DNS answer is the address <strong>at that time</strong>. Check that query times overlap the period the report says the address was malicious.</li>
 </ul>
+<h3 id="resolver-surplus">11.5 The other way round: when the resolver asks more than the PCs you can see<a class="headerlink" href="#resolver-surplus" title="Permanent link">¶</a></h3>
+<p>Section 11.4 was about names looking <strong>rarer</strong> outside because of the cache. The opposite case happens too. Suppose the inside sensor covers only part of the office (another floor, the wireless network or VPN users don't pass it), but you also have the record outside the resolver, or the resolver's own log. If <strong>the resolver asks upstream more often than the queries of the PCs you can see would explain</strong>, some PC the sensor can't see is asking for that name.</p>
+<p><code>update-check.example.org</code> is a good name to test this on. Its query interval (20 minutes) is longer than its TTL (300 seconds), so, as section 11.4 showed, each query inside led to exactly one query outside (85 inside, 85 outside). For a name the cache doesn't merge like this, you can line up the two records hour by hour and compare counts.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-46-1"><a id="__codelineno-46-1" name="__codelineno-46-1" href="#__codelineno-46-1"></a><span class="k">for</span><span class="w"> </span>f<span class="w"> </span><span class="k">in</span><span class="w"> </span>inside/dns.log<span class="w"> </span>outside/dns.log<span class="p">;</span><span class="w"> </span><span class="k">do</span>
+</span><span id="__span-46-2"><a id="__codelineno-46-2" name="__codelineno-46-2" href="#__codelineno-46-2"></a><span class="w">  </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"== </span><span class="nv">$f</span><span class="s2">"</span>
+</span><span id="__span-46-3"><a id="__codelineno-46-3" name="__codelineno-46-3" href="#__codelineno-46-3"></a><span class="w">  </span>jq<span class="w"> </span>-r<span class="w"> </span><span class="s1">'select(.query=="update-check.example.org") | .ts | strftime("%H")'</span><span class="w"> </span><span class="s2">"</span><span class="nv">$f</span><span class="s2">"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c
+</span><span id="__span-46-4"><a id="__codelineno-46-4" name="__codelineno-46-4" href="#__codelineno-46-4"></a><span class="k">done</span>
+</span></code></pre></div>
+<ul>
+<li><code>strftime("%H")</code>: keeps only the hour (UTC) of each query, so you count queries per hour.</li>
+<li>Run the same command on both locations' <code>dns.log</code> and compare the lines for the same hour.</li>
+</ul>
+<p><strong>(Hypothetical example, not this lab's data)</strong> If one hour shows 6 inside and 9 outside, 3 queries came from clients the inside sensor didn't see. And if the last visible PC stopped asking at 23:52 inside, but outside the same name keeps being asked every 20 minutes into the next day, <strong>some PC somewhere is still asking</strong>. To confirm, find the real client addresses in the resolver's own query log (the analytic log on a Windows DNS server, lesson 2.7).</p>
+<p>Keep in mind when this comparison works, and its traps.</p>
+<ul>
+<li><strong>It's hard to use on names the cache merges.</strong> If a name is asked more often than its TTL, the outside count is far lower than the inside count anyway (like <code>recipes.example.net</code> in section 11.4), so a "surplus" is hard to measure. Compare instead <strong>the first query after each cache expiry</strong>: if an upstream query went out at a time when no visible PC asked, it's the same signal.</li>
+<li><strong>Resolvers also ask on their own.</strong> Refreshing a record just before it expires (prefetch), DNSSEC validation queries and forwarder settings can all make the resolver query upstream with no PC behind it. If the surplus queries sit regularly just before TTL expiry, suspect this first and check the resolver's configuration.</li>
+<li><strong>Both records need the same time base.</strong> Clock skew or a time zone mismatch will throw off an hour-by-hour comparison (lesson 2.14, step 2).</li>
+</ul>
+<p><strong>What this means for investigations:</strong> don't assume the sensor sees every PC. If you have even one record from the resolver's side, simply counting whether anything is left over that the visible PCs' queries can't explain gives you a lead on <strong>infected PCs outside the sensor's view</strong>.</p>
 <h2 id="report">12. Writing it up<a class="headerlink" href="#report" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>Observations (facts):</strong><ul>
@@ -16829,6 +17008,7 @@
 <li>TTLs separate fresh answers (original value) from cached ones (counted down), which lets you state the <strong>window</strong> in which a record changed.</li>
 <li>From a single threat intel IP, I pivoted <strong>answer → name → PC → period</strong>. <code>answers</code> includes CNAMEs, so names reached via an alias were caught too, and periods grouped by (PC, name) separated infected PCs, a likely infection vector, a PC that may not have run anything yet, and shared-hosting noise.</li>
 <li>Outside the resolver, every source appears as the resolver, and names asked more often than their TTL showed up only once per TTL because of caching (20 → 2). Names asked less often than their TTL showed up in full.</li>
+<li>Conversely, if the resolver queries upstream more often than the visible PCs' queries explain, or keeps going after they stop, there are <strong>PCs the sensor can't see</strong>. It's easiest to compare on names the cache doesn't merge (interval &gt; TTL), after filtering out the resolver's own queries (prefetch and the like).</li>
 <li>Results were written up as facts, hypotheses, evidence needed and limits.</li>
 </ul>
 <h2 id="review">Review questions<a class="headerlink" href="#review" title="Permanent link">¶</a></h2>
@@ -16886,6 +17066,11 @@
 <details class="success">
 <summary>Answer and explanation</summary>
 <p>Even with two PCs asking every 20 minutes, the resolver would only ask outside once an hour, so over roughly 18 hours from 06:12 to 23:52 it would appear <strong>about 18 times</strong> (versus 85 inside). And when the second PC starts asking at 13:41, the outside rhythm <strong>doesn't change at all</strong>, because the cache merges both PCs' queries into one. From the outside record alone you'd read "one PC, hourly" and miss the second infection (13:41). You need the inside record or the resolver's query log to know how many PCs and when a new infection started.</p>
+</details>
+<p><strong>Question 12. (Interpretation)</strong> In the inside sensor's record, the last PC to ask for <code>update-check.example.org</code> stopped at 23:52. But in the record outside the resolver, queries for the same name continue every 20 minutes until 02:00 the next day. What do you suspect, and how do you confirm it?</p>
+<details class="success">
+<summary>Answer and explanation</summary>
+<p>This name's query interval (20 minutes) is longer than its TTL (300 seconds), so each client query leads to one upstream query (section 11.4). The upstream queries after 23:52 therefore most likely mean <strong>a client the inside sensor can't see</strong> is still asking every 20 minutes (section 11.5), and the unchanged 20-minute rhythm suggests the same malware. To confirm: ① find the real client address at those times in the resolver's own query log; ② check whether that address lies outside the sensor's segment (another floor, wireless, VPN, etc.); ③ rule out the resolver asking on its own (prefetch just before expiry and the like) from its configuration and rhythm — prefetch would sit just before TTL expiry, not on a 20-minute beat. Assume the sensor's view equals the scope of infection and you'll miss PCs like this.</p>
 </details>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">¶</a></h2>
 <ul>

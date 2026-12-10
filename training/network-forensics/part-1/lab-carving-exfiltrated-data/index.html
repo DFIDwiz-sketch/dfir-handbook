@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -13205,6 +13207,17 @@
     <span class="md-ellipsis">
       
         6.3 Unzip
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 [Supplement] Checking the extracted files' metadata
       
     </span>
   </a>
@@ -14204,6 +14217,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16193,6 +16341,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#metadata" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6.4 [Supplement] Checking the extracted files' metadata
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -16371,6 +16530,7 @@
 <li>Find <strong>the relevant TCP stream</strong> in a full-packet pcap and isolate it</li>
 <li>Extract <strong>the uploaded content (payload)</strong> from that stream, two different ways, and confirm with hashes that the results match</li>
 <li><strong>Unwrap the extracted data in several steps</strong> (multipart → Base64 → ZIP) back to the original files</li>
+<li>Save a single form field the dissector has split out (Export Packet Bytes), and read the extracted files' metadata (times inside the ZIP, the Office author)</li>
 <li>Tell the "test upload" from the "real upload", and decide what you can state as fact about the recovered document</li>
 <li>[Caution] if packets were retransmitted, simply concatenating packet contents produces the wrong file (tested directly)</li>
 </ul>
@@ -16534,41 +16694,67 @@
 <p class="admonition-title">[Caution] This awk fits this file</p>
 <p>This short command relies on this file's particulars: "there's one <code>content</code> field, and no line inside the value starts with <code>--</code>". Base64 contains no <code>-</code>, so it's safe here, but in plain-text or binary fields the value could contain such a line. To be exact, stop only at the line that matches <strong>the actual boundary string</strong> (<code>--</code> plus the <code>boundary=</code> value from the header). Splitting fields like this is safer left to a tool that properly parses multipart, such as Python's <code>email</code> module. Whatever the method, record the result's size and hash.</p>
 </div>
+<p><strong>[Supplement] Let Wireshark's dissector split the fields.</strong> Wireshark already shows a multipart body split into its fields. In the GUI, pick stream 3's <code>POST</code> packet, and in the packet details pane select the <code>Data (… bytes)</code> line under <code>MIME Multipart Media Encapsulation</code> → <code>Encapsulated multipart part:</code> (the one whose header says <code>name="content"</code>). Then <strong>File → Export Packet Bytes…</strong> (Ctrl+Shift+X) saves just that field's value to a file. That menu item saves "the bytes of the field you've selected", as they are. Here's the same thing with tshark:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>exfil.pcap<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'tcp.stream == 3 &amp;&amp; http.request'</span><span class="w"> </span>-T<span class="w"> </span>fields<span class="w"> </span>-e<span class="w"> </span>data.data<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-d,<span class="w"> </span>-f1<span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span><span class="s1">'a-f'</span><span class="w"> </span><span class="s1">'A-F'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>tr<span class="w"> </span>-d<span class="w"> </span><span class="s1">'\n'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>basenc<span class="w"> </span>--base16<span class="w"> </span>-d<span class="w"> </span>&gt;<span class="w"> </span>content-ws.b64
+</span></code></pre></div>
+<p><code>data.data</code> gives each field's value in hex, joined with commas when there are several fields. <code>cut -d, -f1</code> keeps the first (<code>content</code>). Field order can differ between requests, so print <code>-e mime_multipart.header.content-disposition</code> alongside first to see which position <code>content</code> is in.</p>
+<p><strong>(Actual output)</strong> The original <code>exfil.pcap</code> was no longer around when this was added, so I captured an upload of the same shape again using the method in section 2 (a Base64-encoded ZIP in the <code>content</code> field, plus an <code>expire</code> field) and checked it on that. tshark 4.2.2 showed the field value as <code>Data (2760 bytes)</code>, and the file extracted with the command above matched the uploaded Base64 file byte for byte under <code>cmp</code>. The <code>\r\n</code> before the boundary wasn't included. Because the dissector matches the boundary properly, this method doesn't share the awk one-liner's limitation.</p>
 <h3 id="base64">6.2 Decode Base64, then check the file type<a class="headerlink" href="#base64" title="Permanent link">¶</a></h3>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>base64<span class="w"> </span>-d<span class="w"> </span>content.b64<span class="w"> </span>&gt;<span class="w"> </span>recovered.bin
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>file<span class="w"> </span>recovered.bin
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>sha256sum<span class="w"> </span>recovered.bin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>base64<span class="w"> </span>-d<span class="w"> </span>content.b64<span class="w"> </span>&gt;<span class="w"> </span>recovered.bin
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>file<span class="w"> </span>recovered.bin
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>sha256sum<span class="w"> </span>recovered.bin
 </span></code></pre></div>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>recovered.bin: Zip archive data, at least v2.0 to extract, compression method=deflate
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>41d9c6322e7093ee9feae6e44ae6fe24f2f3adbb196ba0eba0d99db3a56eb747  recovered.bin
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>recovered.bin: Zip archive data, at least v2.0 to extract, compression method=deflate
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>41d9c6322e7093ee9feae6e44ae6fe24f2f3adbb196ba0eba0d99db3a56eb747  recovered.bin
 </span></code></pre></div>
 <p>As hypothesised in section 4, it's <strong>a ZIP file</strong>. It matters that this was judged by the content's magic number, not by an extension (lessons 1.6 and 1.11, section 3.1).</p>
 <p>In this lab we hold the uploader's original ZIP, so we could compare: its SHA-256 was also <code>41d9c632…b56eb747</code>, <strong>not a single byte different</strong>. In real cases you often have nothing to compare against. Then you check <strong>integrity</strong> instead by whether it decompresses without error (section 6.3) and whether the format's own checks (ZIP CRCs) pass.</p>
 <h3 id="unzip">6.3 Unzip<a class="headerlink" href="#unzip" title="Permanent link">¶</a></h3>
 <p>Before unzipping, <strong>list the contents first</strong>. An archive may contain executables, or odd paths (<code>../</code>) that try to write into other folders as they extract.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>unzip<span class="w"> </span>-l<span class="w"> </span>recovered.bin
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>unzip<span class="w"> </span>-l<span class="w"> </span>recovered.bin
 </span></code></pre></div>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>Archive:  recovered.bin
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>  Length      Date    Time    Name
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>---------  ---------- -----   ----
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>      165  2026-11-05 03:53   memo.txt
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>     9239  2026-11-05 03:53   orchid-b7-results.csv
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>---------                     -------
-</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a>     9404                     2 files
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>Archive:  recovered.bin
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>  Length      Date    Time    Name
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>---------  ---------- -----   ----
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>      165  2026-11-05 03:53   memo.txt
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>     9239  2026-11-05 03:53   orchid-b7-results.csv
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>---------                     -------
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>     9404                     2 files
 </span></code></pre></div>
 <p>Two text files, so the risk looks low. Extract into a separate folder (<code>unzip -q recovered.bin -d unz</code>). Running a CRC test with <code>unzip -t</code> too is a good idea.</p>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>ORCHID alloy programme - batch 7 results (copy)
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>Buyer contact: see separate channel. Payment on delivery of full dataset.
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>Remaining files to follow after departure.
+<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>ORCHID alloy programme - batch 7 results (copy)
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>Buyer contact: see separate channel. Payment on delivery of full dataset.
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>Remaining files to follow after departure.
 </span></code></pre></div>
 <p>That's the content of <code>memo.txt</code>. <code>orchid-b7-results.csv</code> was a 401-line table: one header line and measurements for 400 samples (<code>sample,temp_c,tensile_mpa,elong_pct</code>).</p>
 <div class="admonition warning">
 <p class="admonition-title">[Caution] Opening extracted files</p>
 <p>These were text files, so we read them directly, but extracted files <strong>may have been crafted by an attacker</strong>. For documents or executables, as in lesson 1.5, look first in an analysis environment cut off from the network, preferably with tools that don't execute the content (<code>strings</code>, format-specific analysers). If a document reaches out to an external address when opened, it can tip off the other side that you're investigating (the OPSEC point from lesson 1.4).</p>
 </div>
+<h3 id="metadata">6.4 [Supplement] Checking the extracted files' metadata<a class="headerlink" href="#metadata" title="Permanent link">¶</a></h3>
+<p>Once you've read the content, also check <strong>what the file says about itself</strong> (its metadata). It's a lead on who made it and when, but the values were written by the creating program and clock, so treat them as <strong>claims</strong>.</p>
+<p><strong>Times inside the ZIP.</strong> The <code>03:53</code> that <code>unzip -l</code> showed is the DOS-format time in the basic ZIP header, so it has no time zone (section 7.2). Tools such as Info-ZIP <code>zip</code>, however, also write an extra field (UT) holding a UTC-based time. <code>zipinfo -v</code> shows both. Below is a file made with <code>zip</code> in a shell set to <code>Australia/Sydney</code>, viewed from a UTC shell.</p>
+<p><strong>(Actual output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>  file last modified on (DOS date/time):          2026 Dec 10 13:19:42
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>  file last modified on (UT extra field modtime): 2026 Dec 10 02:19:42 local
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>  file last modified on (UT extra field modtime): 2026 Dec 10 02:19:42 UTC
+</span></code></pre></div>
+<p>The 11-hour gap between the two is a lead on the creating computer's time zone (Sydney daylight time, UTC+11). Files made with Python's <code>zipfile</code>, like this lab's ZIP, have no UT field (<code>length of extra field: 0 bytes</code>), so only the DOS time is there. The <code>local</code> line from <code>zipinfo -v</code> is converted to <strong>the analysis machine's</strong> time zone, so record the UTC line.</p>
+<p><strong>Office documents.</strong> <code>.docx</code>, <code>.xlsx</code> and <code>.pptx</code> files are ZIPs inside too, so if an extracted file is one of these, <code>docProps/core.xml</code> holds the author and times. You can read it without opening the document (for the same reason as the caution in section 6.3).</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>unzip<span class="w"> </span>-p<span class="w"> </span>summary.docx<span class="w"> </span>docProps/core.xml<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a><span class="w">  </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-oE<span class="w"> </span><span class="s1">'&lt;(dc:creator|cp:lastModifiedBy|dcterms:created|dcterms:modified)[^&lt;]*'</span>
+</span></code></pre></div>
+<p><strong>(Actual output)</strong> Values from a document made for this exercise.</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>&lt;dc:creator&gt;h.park
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>&lt;cp:lastModifiedBy&gt;h.park
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>&lt;dcterms:created xsi:type="dcterms:W3CDTF"&gt;2026-11-04T09:12:00Z
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>&lt;dcterms:modified xsi:type="dcterms:W3CDTF"&gt;2026-11-05T03:51:00Z
+</span></code></pre></div>
+<p>The author (<code>creator</code>) and last editor (<code>lastModifiedBy</code>) usually come from the Office user name on that computer, and times ending in <code>Z</code> are UTC. If the document was modified a few minutes before the upload, you can form the hypothesis that it "was touched up just before being uploaded". But anyone can change these values easily (the ones in this example were typed in by hand), so to identify a person, confirm with other evidence such as account and device records. For a PDF, <code>pdfinfo</code> or <code>exiftool</code> shows the same kind of information.</p>
 <h2 id="interpret">7. Step 5: what can you say?<a class="headerlink" href="#interpret" title="Permanent link">¶</a></h2>
 <h3 id="test-vs-real">7.1 The test upload and the real one<a class="headerlink" href="#test-vs-real" title="Permanent link">¶</a></h3>
 <p>Opening stream 2 (268 bytes) the same way, the <code>content</code> field's value was <code>test 1 2 3</code> and the <code>expire</code> field was <code>10m</code> <strong>(actual output)</strong>. Side by side:</p>
@@ -16615,10 +16801,10 @@
 <h2 id="retransmission">8. [Caution] With retransmissions, simple concatenation is wrong<a class="headerlink" href="#retransmission" title="Permanent link">¶</a></h2>
 <p>On real networks, packets are often lost or delayed and <strong>the same content is sent again (retransmitted)</strong>. Depending on the capture point, both the original and the retransmission may be recorded. To test this, I made <code>exfil-retrans.pcap</code> by inserting packet 42 of <code>exfil.pcap</code> (the 5,559-byte body) once more, 0.2 seconds later.</p>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>40  254     POST /post HTTP/1.1  [TCP segment of a reassembled PDU]
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>42  5559        POST /post HTTP/1.1
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>43  5559    1   [TCP Retransmission] 44158 → 8099 [PSH, ACK] Seq=255 Ack=1 Win=65536 Len=5559
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>45  135     HTTP/1.0 302 Found
+<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>40  254     POST /post HTTP/1.1  [TCP segment of a reassembled PDU]
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>42  5559        POST /post HTTP/1.1
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>43  5559    1   [TCP Retransmission] 44158 → 8099 [PSH, ACK] Seq=255 Ack=1 Win=65536 Len=5559
+</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>45  135     HTTP/1.0 302 Found
 </span></code></pre></div>
 <p>Wireshark saw that packet 43's sequence numbers covered a range already received and flagged it <code>tcp.analysis.retransmission</code>. Now collect the client-side bytes three ways.</p>
 <table>
@@ -16659,8 +16845,9 @@
 <ul>
 <li>Logs tell you "something was uploaded"; packets tell you "<strong>what</strong> was uploaded", but only when it's plaintext.</li>
 <li>Tabulating <code>http.request</code> and looking at <code>POST</code>, size and <code>Content-Type</code> found the candidate streams. Of the two uploads, 268 and 5,559 bytes, the larger was our focus.</li>
-<li>There were two ways to extract: <strong>HTTP object export</strong> (which also exports <code>POST</code> bodies) and <strong>raw stream bytes</strong> (<code>-z follow,tcp,raw</code>). Their results had the same hash.</li>
+<li>There were two ways to extract: <strong>HTTP object export</strong> (which also exports <code>POST</code> bodies) and <strong>raw stream bytes</strong> (<code>-z follow,tcp,raw</code>). Their results had the same hash. If you need just one form field, Wireshark's <strong>Export Packet Bytes</strong> (tshark's <code>-e data.data</code>) saves the value the dissector has already split out.</li>
 <li>There were three layers: <strong>multipart → Base64 → ZIP</strong>. <code>UEsDB</code> is the usual start of a Base64-encoded ZIP, and file types are judged by magic number, not extension. The recovered ZIP's hash matched the original.</li>
+<li><strong>Metadata</strong> such as the times inside a ZIP or an Office document's <code>docProps/core.xml</code> is a lead, but it's an easily altered claim, so confirm it with other evidence.</li>
 <li>A short test upload followed by the real one, plus the memo's content, is circumstantial evidence of intent; the device, the person and the authenticity of the data are confirmed with other evidence.</li>
 <li><strong>[Caution]</strong> With a retransmission present, simply concatenating packet contents bloated the result to 11,372 bytes. Carve with tools that reassemble streams by TCP sequence number, and check that the result is complete.</li>
 </ul>

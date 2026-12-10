@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -14020,10 +14022,21 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#time-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Checking for time gaps and consolidating by time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#manifest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8.3 Notes to hand over with it
+        8.4 Notes to hand over with it
       
     </span>
   </a>
@@ -14187,6 +14200,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16199,10 +16347,21 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#time-gaps" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Checking for time gaps and consolidating by time
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#manifest" class="md-nav__link">
     <span class="md-ellipsis">
       
-        8.3 Notes to hand over with it
+        8.4 Notes to hand over with it
       
     </span>
   </a>
@@ -16637,22 +16796,98 @@
 </span><span id="__span-29-3"><a id="__codelineno-29-3" name="__codelineno-29-3" href="#__codelineno-29-3"></a>7c493ab3c39cf828
 </span></code></pre></div>
 <p><strong>Result.</strong> The two files' <strong>content hashes match</strong>: the creation times in the headers differ, but the records inside are identical. Yet export the same file in a different time zone and the content hash changes, because the printed times change. So a content hash is only meaningful alongside <strong>which nfdump version, which output format and which time zone</strong> were used to export it. Fix the time zone to UTC, whatever the incident's location, and the recipient gets the same value wherever they are.</p>
-<h3 id="manifest">8.3 Notes to hand over with it<a class="headerlink" href="#manifest" title="Permanent link">¶</a></h3>
+<h3 id="time-gaps">8.3 Checking for time gaps and consolidating by time<a class="headerlink" href="#time-gaps" title="Permanent link">¶</a></h3>
+<p><strong>Goal.</strong> Before handing over, do two more things: check whether there are <strong>times with no records</strong> in the originals, and consolidate into <strong>one file per day</strong> so the recipient can work with it easily.</p>
+<p><strong>Finding empty times.</strong> A collector creates one file per interval (five minutes here), so wherever the times in the file names don't run on continuously, there's an empty stretch. The script below reads only the file names and finds the missing slots.</p>
+<details class="note">
+<summary>gaps.py (finding empty times from nfcapd file names)</summary>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a><span class="c1"># Find missing 5-minute slots from nfcapd file names (nfcapd.YYYYMMDDhhmm) and group them into runs. Usage: python3 gaps.py &lt;folder&gt; [minutes]</span>
+</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">sys</span>
+</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
+</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a><span class="n">root</span><span class="p">,</span> <span class="n">step</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="nb">int</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">])</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">2</span> <span class="k">else</span> <span class="mi">5</span>
+</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a><span class="n">names</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">f</span> <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">fs</span> <span class="ow">in</span> <span class="n">os</span><span class="o">.</span><span class="n">walk</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">fs</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s1">'nfcapd.'</span><span class="p">)</span> <span class="ow">and</span> <span class="n">f</span><span class="p">[</span><span class="mi">7</span><span class="p">:]</span><span class="o">.</span><span class="n">isdigit</span><span class="p">())</span>
+</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a><span class="n">ts</span> <span class="o">=</span> <span class="p">[</span><span class="n">datetime</span><span class="o">.</span><span class="n">strptime</span><span class="p">(</span><span class="n">n</span><span class="p">[</span><span class="mi">7</span><span class="p">:],</span> <span class="s1">'%Y%m</span><span class="si">%d</span><span class="s1">%H%M'</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'files: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span><span class="si">}</span><span class="s1">  first: </span><span class="si">{</span><span class="n">ts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s1">%Y-%m-%d %H:%M</span><span class="si">}</span><span class="s1">  last: </span><span class="si">{</span><span class="n">ts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="si">:</span><span class="s1">%Y-%m-%d %H:%M</span><span class="si">}</span><span class="s1">  (file-name time, UTC)'</span><span class="p">)</span>
+</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a><span class="n">d</span> <span class="o">=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">minutes</span><span class="o">=</span><span class="n">step</span><span class="p">)</span>
+</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a><span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ts</span><span class="p">,</span> <span class="n">ts</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>    <span class="k">if</span> <span class="n">b</span> <span class="o">-</span> <span class="n">a</span> <span class="o">&gt;</span> <span class="n">d</span><span class="p">:</span>
+</span><span id="__span-30-11"><a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>        <span class="n">n</span> <span class="o">=</span> <span class="nb">int</span><span class="p">((</span><span class="n">b</span> <span class="o">-</span> <span class="n">a</span><span class="p">)</span> <span class="o">/</span> <span class="n">d</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+</span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'gap: </span><span class="si">{</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">d</span><span class="si">:</span><span class="s1">%Y-%m-%d %H:%M</span><span class="si">}</span><span class="s1"> .. </span><span class="si">{</span><span class="n">b</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">d</span><span class="si">:</span><span class="s1">%Y-%m-%d %H:%M</span><span class="si">}</span><span class="s1">  (</span><span class="si">{</span><span class="n">n</span><span class="si">}</span><span class="s1"> files missing)'</span><span class="p">)</span>
+</span></code></pre></div>
+</details>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-31-1"><a id="__codelineno-31-1" name="__codelineno-31-1" href="#__codelineno-31-1"></a>python3<span class="w"> </span>gaps.py<span class="w"> </span>flows/core<span class="w"> </span>&gt;<span class="w"> </span><span class="k">case</span>/gaps.txt
+</span><span id="__span-31-2"><a id="__codelineno-31-2" name="__codelineno-31-2" href="#__codelineno-31-2"></a>head<span class="w"> </span>-4<span class="w"> </span><span class="k">case</span>/gaps.txt<span class="p">;</span><span class="w"> </span>tail<span class="w"> </span>-2<span class="w"> </span><span class="k">case</span>/gaps.txt<span class="p">;</span><span class="w"> </span>grep<span class="w"> </span>-c<span class="w"> </span>gap<span class="w"> </span><span class="k">case</span>/gaps.txt
+</span></code></pre></div>
+<p><strong>(Actual output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-32-1"><a id="__codelineno-32-1" name="__codelineno-32-1" href="#__codelineno-32-1"></a>files: 1899  first: 2026-11-08 15:00  last: 2026-11-15 14:55  (file-name time, UTC)
+</span><span id="__span-32-2"><a id="__codelineno-32-2" name="__codelineno-32-2" href="#__codelineno-32-2"></a>gap: 2026-11-08 15:05 .. 2026-11-08 15:05  (1 files missing)
+</span><span id="__span-32-3"><a id="__codelineno-32-3" name="__codelineno-32-3" href="#__codelineno-32-3"></a>gap: 2026-11-08 15:15 .. 2026-11-08 15:15  (1 files missing)
+</span><span id="__span-32-4"><a id="__codelineno-32-4" name="__codelineno-32-4" href="#__codelineno-32-4"></a>gap: 2026-11-08 15:25 .. 2026-11-08 15:25  (1 files missing)
+</span><span id="__span-32-5"><a id="__codelineno-32-5" name="__codelineno-32-5" href="#__codelineno-32-5"></a>…
+</span><span id="__span-32-6"><a id="__codelineno-32-6" name="__codelineno-32-6" href="#__codelineno-32-6"></a>gap: 2026-11-09 22:45 .. 2026-11-09 22:45  (1 files missing)
+</span><span id="__span-32-7"><a id="__codelineno-32-7" name="__codelineno-32-7" href="#__codelineno-32-7"></a>gap: 2026-11-09 23:10 .. 2026-11-09 23:10  (1 files missing)
+</span><span id="__span-32-8"><a id="__codelineno-32-8" name="__codelineno-32-8" href="#__codelineno-32-8"></a>68
+</span></code></pre></div>
+<p>A week should have 2,016 five-minute files, but there are 1,899: <strong>117 slots are empty</strong>, in 68 runs. The file names are UTC; converted to KST, every empty slot falls <strong>between 00:05 and 08:30 on Monday or between 18:45 on Monday and 08:25 on Tuesday</strong>, that is, only in the nights and early mornings of the first two days. From 10:14 on Tuesday there are none at all. That's because the beacon from lesson 3.4 started making a connection every 60 seconds, so every five-minute slot got records. It's an example of how even the pattern of empty times can be a trace of the incident.</p>
+<p><strong>An empty file isn't the same as a missing file.</strong> These originals were made by converting a pcap with <code>nfpcapd</code>, so <strong>no file was created for five minutes with no packets</strong>. A live <code>nfcapd</code> behaves differently, though. When I ran one for just over three minutes at one-minute intervals (<code>-t 60</code>) without sending it anything, it dutifully created a <strong>file with zero flows</strong> (209 bytes) every minute (actual output). So in a live collector's folder, a slot where <strong>the file itself is missing</strong> is more likely to mean <strong>"the collector wasn't running"</strong> than "there was no traffic at that time". When I killed that collector with <code>timeout</code>, the last slot was left behind under the name <code>nfcapd.current.&lt;process ID&gt;</code>. A file like that is also a clue that the collector didn't shut down cleanly. To sum up:</p>
+<table>
+<thead>
+<tr>
+<th>What the folder shows</th>
+<th>Live <code>nfcapd</code></th>
+<th><code>nfpcapd</code> converting a pcap</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A file with zero flows</td>
+<td>The collector ran but received nothing (the device didn't send, or the path was broken)</td>
+<td>Not created</td>
+</tr>
+<tr>
+<td>No file</td>
+<td>The collector may have stopped</td>
+<td>No packets in the pcap at that time (check the sensor's records to see whether capture itself stopped)</td>
+</tr>
+</tbody>
+</table>
+<p>Either way, the recipient needs to know about empty times. Note them in the record in section 8.4.</p>
+<p><strong>Consolidating by day.</strong> One file per day is easier to work with than thousands of five-minute files. But remember that the collector's date folders are <strong>in UTC</strong>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-33-1"><a id="__codelineno-33-1" name="__codelineno-33-1" href="#__codelineno-33-1"></a>nfdump<span class="w"> </span>-R<span class="w"> </span>flows/core<span class="w"> </span>-t<span class="w"> </span><span class="m">2026</span>/11/12.00:00:00-2026/11/13.00:00:00<span class="w"> </span>-w<span class="w"> </span><span class="k">case</span>/core-20261112-kst.nf
+</span><span id="__span-33-2"><a id="__codelineno-33-2" name="__codelineno-33-2" href="#__codelineno-33-2"></a>nfdump<span class="w"> </span>-r<span class="w"> </span><span class="k">case</span>/core-20261112-kst.nf<span class="w"> </span>-I<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^(Flows|First|Last):'</span>
+</span><span id="__span-33-3"><a id="__codelineno-33-3" name="__codelineno-33-3" href="#__codelineno-33-3"></a>nfdump<span class="w"> </span>-R<span class="w"> </span>flows/core/2026/11/12<span class="w"> </span>-I<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-E<span class="w"> </span><span class="s1">'^(Flows|First|Last):'</span>
+</span></code></pre></div>
+<ul>
+<li>First line: with <code>TZ=Asia/Seoul</code> (section 1), <code>-t</code> means <strong>Thursday in KST</strong>. The records in that window are written to one new file.</li>
+<li>Third line: for comparison, summarises the collector's <code>2026/11/12</code> folder, that is, <strong>the 12th in UTC</strong>.</li>
+</ul>
+<p><strong>(Actual output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-34-1"><a id="__codelineno-34-1" name="__codelineno-34-1" href="#__codelineno-34-1"></a>Flows: 20047
+</span><span id="__span-34-2"><a id="__codelineno-34-2" name="__codelineno-34-2" href="#__codelineno-34-2"></a>First: 1794409200
+</span><span id="__span-34-3"><a id="__codelineno-34-3" name="__codelineno-34-3" href="#__codelineno-34-3"></a>Last: 1794495600
+</span><span id="__span-34-4"><a id="__codelineno-34-4" name="__codelineno-34-4" href="#__codelineno-34-4"></a>Flows: 20078
+</span><span id="__span-34-5"><a id="__codelineno-34-5" name="__codelineno-34-5" href="#__codelineno-34-5"></a>First: 1794441540
+</span><span id="__span-34-6"><a id="__codelineno-34-6" name="__codelineno-34-6" href="#__codelineno-34-6"></a>Last: 1794527984
+</span></code></pre></div>
+<p>Both are "12 November", yet the record counts differ and the start times are nearly nine hours (32,400 seconds) apart. Hand over the folder as it is and the recipient misses 00:00 to 09:00 on Thursday KST and gets 00:00 to 09:00 on Friday instead. Early Thursday was exactly the heart of this incident (lesson 3.5). So when consolidating, cut with <code>-t</code> by <strong>the local day at the incident site</strong>, and put the time zone in the file name (<code>-kst</code>). And as we saw in lesson 3.3, <code>-t</code> keeps only records that <strong>start and end inside</strong> the window, so a long connection that spans midnight may not end up in any day's file. If long connections matter to the incident, make a separate file with a generous window either side.</p>
+<h3 id="manifest">8.4 Notes to hand over with it<a class="headerlink" href="#manifest" title="Permanent link">¶</a></h3>
 <p>Hand over only the file and the recipient can't tell "what this is part of". Send a text file containing the following along with it. The values are the ones from this run.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-30-1"><a id="__codelineno-30-1" name="__codelineno-30-1" href="#__codelineno-30-1"></a>Incident flow set (hypothetical case)
-</span><span id="__span-30-2"><a id="__codelineno-30-2" name="__codelineno-30-2" href="#__codelineno-30-2"></a>- File: incident-lz4.nf (nfcapd format version 2, lz4 compressed, structure checked with nfdump -v)
-</span><span id="__span-30-3"><a id="__codelineno-30-3" name="__codelineno-30-3" href="#__codelineno-30-3"></a>- Sources: flows/core (core switch, converted with nfpcapd, file names in UTC)
-</span><span id="__span-30-4"><a id="__codelineno-30-4" name="__codelineno-30-4" href="#__codelineno-30-4"></a>           flows/user (user-segment sensor), only records with both addresses in 10.10.6.0/24
-</span><span id="__span-30-5"><a id="__codelineno-30-5" name="__codelineno-30-5" href="#__codelineno-30-5"></a>- Provenance rule: records crossing segments from core only; within the user segment from user only (section 6)
-</span><span id="__span-30-6"><a id="__codelineno-30-6" name="__codelineno-30-6" href="#__codelineno-30-6"></a>- Filter: host 10.10.6.23 or host 10.10.5.12 or host 10.10.1.50
-</span><span id="__span-30-7"><a id="__codelineno-30-7" name="__codelineno-30-7" href="#__codelineno-30-7"></a>          or host 203.0.113.99 or host 198.51.100.150 (no time limit)
-</span><span id="__span-30-8"><a id="__codelineno-30-8" name="__codelineno-30-8" href="#__codelineno-30-8"></a>- Counts: 22,279 flows / 1,953,576 packets / 1,886,679,369 bytes
-</span><span id="__span-30-9"><a id="__codelineno-30-9" name="__codelineno-30-9" href="#__codelineno-30-9"></a>- Period: 2026-11-09 08:45:00 to 2026-11-15 23:59:38 KST
-</span><span id="__span-30-10"><a id="__codelineno-30-10" name="__codelineno-30-10" href="#__codelineno-30-10"></a>- Tool: nfdump 1.7.3 (Ubuntu 24.04 package)
-</span><span id="__span-30-11"><a id="__codelineno-30-11" name="__codelineno-30-11" href="#__codelineno-30-11"></a>- File SHA-256: d96e75a6e270d546... (changes if the file is rebuilt)
-</span><span id="__span-30-12"><a id="__codelineno-30-12" name="__codelineno-30-12" href="#__codelineno-30-12"></a>- Content SHA-256: a8e738c8b9de0055... (TZ=UTC, -q -N,
-</span><span id="__span-30-13"><a id="__codelineno-30-13" name="__codelineno-30-13" href="#__codelineno-30-13"></a>  fmt:%ts|%te|%pr|%sa|%sp|%da|%dp|%flg|%pkt|%byt)
-</span><span id="__span-30-14"><a id="__codelineno-30-14" name="__codelineno-30-14" href="#__codelineno-30-14"></a>- Known gaps: connections within any segment other than the user segment (e.g. server to server) are seen by neither point
+<div class="language-text highlight"><pre><span></span><code><span id="__span-35-1"><a id="__codelineno-35-1" name="__codelineno-35-1" href="#__codelineno-35-1"></a>Incident flow set (hypothetical case)
+</span><span id="__span-35-2"><a id="__codelineno-35-2" name="__codelineno-35-2" href="#__codelineno-35-2"></a>- File: incident-lz4.nf (nfcapd format version 2, lz4 compressed, structure checked with nfdump -v)
+</span><span id="__span-35-3"><a id="__codelineno-35-3" name="__codelineno-35-3" href="#__codelineno-35-3"></a>- Sources: flows/core (core switch, converted with nfpcapd, file names in UTC)
+</span><span id="__span-35-4"><a id="__codelineno-35-4" name="__codelineno-35-4" href="#__codelineno-35-4"></a>           flows/user (user-segment sensor), only records with both addresses in 10.10.6.0/24
+</span><span id="__span-35-5"><a id="__codelineno-35-5" name="__codelineno-35-5" href="#__codelineno-35-5"></a>- Provenance rule: records crossing segments from core only; within the user segment from user only (section 6)
+</span><span id="__span-35-6"><a id="__codelineno-35-6" name="__codelineno-35-6" href="#__codelineno-35-6"></a>- Filter: host 10.10.6.23 or host 10.10.5.12 or host 10.10.1.50
+</span><span id="__span-35-7"><a id="__codelineno-35-7" name="__codelineno-35-7" href="#__codelineno-35-7"></a>          or host 203.0.113.99 or host 198.51.100.150 (no time limit)
+</span><span id="__span-35-8"><a id="__codelineno-35-8" name="__codelineno-35-8" href="#__codelineno-35-8"></a>- Counts: 22,279 flows / 1,953,576 packets / 1,886,679,369 bytes
+</span><span id="__span-35-9"><a id="__codelineno-35-9" name="__codelineno-35-9" href="#__codelineno-35-9"></a>- Period: 2026-11-09 08:45:00 to 2026-11-15 23:59:38 KST
+</span><span id="__span-35-10"><a id="__codelineno-35-10" name="__codelineno-35-10" href="#__codelineno-35-10"></a>- Tool: nfdump 1.7.3 (Ubuntu 24.04 package)
+</span><span id="__span-35-11"><a id="__codelineno-35-11" name="__codelineno-35-11" href="#__codelineno-35-11"></a>- File SHA-256: d96e75a6e270d546... (changes if the file is rebuilt)
+</span><span id="__span-35-12"><a id="__codelineno-35-12" name="__codelineno-35-12" href="#__codelineno-35-12"></a>- Content SHA-256: a8e738c8b9de0055... (TZ=UTC, -q -N,
+</span><span id="__span-35-13"><a id="__codelineno-35-13" name="__codelineno-35-13" href="#__codelineno-35-13"></a>  fmt:%ts|%te|%pr|%sa|%sp|%da|%dp|%flg|%pkt|%byt)
+</span><span id="__span-35-14"><a id="__codelineno-35-14" name="__codelineno-35-14" href="#__codelineno-35-14"></a>- Known gaps: connections within any segment other than the user segment (e.g. server to server) are seen by neither point
+</span><span id="__span-35-15"><a id="__codelineno-35-15" name="__codelineno-35-15" href="#__codelineno-35-15"></a>- Empty times: 1,899 of 2,016 five-minute core files. The 117 missing slots are Mon 00:05-08:30 and Mon 18:45-Tue 08:25 (KST)
+</span><span id="__span-35-16"><a id="__codelineno-35-16" name="__codelineno-35-16" href="#__codelineno-35-16"></a>  pcap conversion, so this means no packets at those times (whether capture stopped needs checking in the sensor's records, section 8.3)
 </span></code></pre></div>
 <ul>
 <li><strong>Sources and provenance rule</strong>: say how the numbers were counted, so the recipient doesn't hit the doubling problem again when comparing with other data.</li>
@@ -16665,7 +16900,7 @@
 <li><strong>[Caution] Opening flow files from someone else</strong> (checked: 2026-12-09). nfdump 1.7.9, released in September 2026, fixed security problems not only in the collectors but in <strong>the code that reads files</strong>: out-of-bounds reads when parsing legacy (v1) file headers, and a malformed block causing an endless loop that floods the log, among others. nfcapd files from another organisation or a client are untrusted input, so open them with a fixed version (in practice 1.7.10) or in an isolated analysis environment. The Ubuntu 24.04 package in this working environment is 1.7.3. <a href="https://github.com/phaag/nfdump/releases">nfdump Releases</a>, <a href="https://github.com/phaag/nfdump/blob/master/ChangeLog">ChangeLog</a>.</li>
 <li><strong>[Supplement] zstd compression and the recipient's build</strong> (checked: 2026-12-09). nfdump gained zstd compression (<code>-z=zstd</code>) in 2023, and the latest manual lets you pick a compression level (<code>:level</code>) for lz4 and zstd. But in this working environment's 1.7.3 package, <code>-z=zstd</code> was rejected with "ZSTD compression not enabled" (run directly). Support depends on how it was built, so write files you hand over <strong>in a format the recipient can definitely unpack</strong> (lz4 or bz2, as in this lab), and note the compression method. <a href="https://github.com/phaag/nfdump/blob/master/man/nfdump.1">nfdump(1) manual</a>.</li>
 <li><strong>[Changed] <code>-M</code> folder lists can be abbreviated with <code>@</code></strong> (checked: 2026-12-09). From 1.7.4, ending a path with <code>@</code>, as in <code>-M /flows/sites@</code>, expands to every subfolder under it. Handy with many sites, but <strong>newly created folders are pulled in automatically</strong>, so record which folders were read. The manual still classes <code>-M</code> as a legacy feature. <a href="https://github.com/phaag/nfdump/blob/master/man/nfdump.1">nfdump(1) manual</a>, <a href="https://github.com/phaag/nfdump/blob/master/ChangeLog">ChangeLog</a>.</li>
-<li><strong>[Supplement] Handing over to people who don't use nfdump</strong> (checked: 2026-12-09). From 1.7.5 there's csv output with selectable fields and ndjson (JSON with one record per line), which makes handing data to spreadsheets or other analysis tools easier. But as we saw in <a href="../nfcapd-nfdump/#updates-2026">lesson 3.3</a>, csv and json times carry no time zone, so be sure to note in the section 8.3 notes <strong>which time zone they were exported in</strong>.</li>
+<li><strong>[Supplement] Handing over to people who don't use nfdump</strong> (checked: 2026-12-09). From 1.7.5 there's csv output with selectable fields and ndjson (JSON with one record per line), which makes handing data to spreadsheets or other analysis tools easier. But as we saw in <a href="../nfcapd-nfdump/#updates-2026">lesson 3.3</a>, csv and json times carry no time zone, so be sure to note in the section 8.4 notes <strong>which time zone they were exported in</strong>.</li>
 </ul>
 <h2 id="summary">10. Summary<a class="headerlink" href="#summary" title="Permanent link">¶</a></h2>
 <ul>
@@ -16674,6 +16909,7 @@
 <li>Duplicate records from real devices aren't identical, so deleting identical lines won't remove them. <strong>Set a provenance rule based on what each point sees</strong>, then cut out the matching parts with <code>-w</code> and merge those.</li>
 <li>Merged records may carry no trace of where they came from (<code>%ra</code> was <code>0.0.0.0</code>). Keep provenance through folders, file names and notes.</li>
 <li>Reduce by <strong>filtering</strong> (a subset of the original records). Files summarised with <code>-a</code>/<code>-A</code> don't shrink as much as you'd expect, report a <code>-I</code> count that differs from the number of records, and show values in ungrouped fields as if they were facts.</li>
+<li>Find empty times from the times in the file names (in a live collector, a missing file suggests the collector stopped), and when consolidating by day, cut with <code>-t</code> by the local day at the incident site rather than by the UTC date folders.</li>
 <li>When handing over, check with <code>-v</code>, record both a <strong>file hash</strong> (unchanged in transit) and a <strong>UTC-fixed content hash</strong> (same records), and note the sources, provenance rule, filter, counts, period, tool version and gaps.</li>
 </ul>
 <h2 id="review">Review questions<a class="headerlink" href="#review" title="Permanent link">¶</a></h2>
@@ -16702,7 +16938,7 @@
 <summary>Answer and explanation</summary>
 <p>You can't tell from that alone. The header of an nfcapd-format file contains information such as the creation time, so <strong>the file hash changes every time</strong>, even with the same input and command (checked directly in section 8.2). Check two things. First, does the hash of the file they received match the <strong>file hash</strong> you recorded when handing it over (it didn't change in transit)? Second, do the two files' <strong>content hashes</strong>, computed under the same conditions (<code>TZ=UTC</code>, the same <code>-o</code> format, the same nfdump version), match (they hold the same records)? If both match, the evidence hasn't changed.</p>
 </details>
-<p><strong>Question 6. (Recording gaps)</strong> The notes in section 8.3 include "Known gaps: connections within any segment other than the user segment are seen by neither point". Why is that line needed? Explain with reference to the case in lesson 3.5.</p>
+<p><strong>Question 6. (Recording gaps)</strong> The notes in section 8.4 include "Known gaps: connections within any segment other than the user segment are seen by neither point". Why is that line needed? Explain with reference to the case in lesson 3.5.</p>
 <details class="success">
 <summary>Answer and explanation</summary>
 <p>It stops the recipient reading "not in this set" as "didn't happen". In lesson 3.5, the sweep and the access to a neighbouring PC inside the user segment were completely absent from the core flows, and we only found them because there was a sensor. Likewise, this company has no sensor watching inside the server segment <code>10.10.1.0/24</code>, so if data had moved from the database to the intranet web server, for example, it wouldn't appear anywhere in this set. Recording the gap makes it clear that that part <strong>has to be checked with other evidence</strong>, such as the servers' logs.</p>

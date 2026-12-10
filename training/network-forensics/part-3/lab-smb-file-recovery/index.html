@@ -15,7 +15,7 @@
         <link rel="prev" href="../smb/">
       
       
-        <link rel="next" href="../../../oscp/">
+        <link rel="next" href="../../part-4/">
       
       
         
@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -14161,6 +14163,141 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -16596,6 +16733,13 @@
 </span></code></pre></div>
 <p><strong>Interpretation.</strong> Only the first piece is recognised as 7-Zip; the rest are <code>data</code> (for the same reason as <code>mime_type</code> in section 6). Trying to open the listing fails with "encrypted archive". The headers are encrypted as well, so <strong>not even the names of the files inside</strong> are visible.</p>
 <p>What the network evidence can say stops at "a password-protected, split 7-Zip archive, five pieces totalling 13,547,411 bytes". Knowing the contents takes other evidence. If the <strong>process creation records</strong> (Security log 4688 or Sysmon event 1) on the machine that built the archive (the database server in this re-enactment) captured the <code>7z.exe</code> command line, the password (<code>-p…</code>) and the source path may be sitting right there. Originals or temporary files left on the database server, and database query logs from that time, are other candidates. <strong>Guessing the password to open the archive</strong> comes only after you've confirmed the scope and authority of the investigation.</p>
+<p><strong>If it hadn't been an archive.</strong> If the extracted file is a document, an image or an executable, there are a few more things to check.</p>
+<ul>
+<li><strong>Metadata.</strong> <code>exiftool file</code> shows fields such as a document's author, company name, the program that created it, created and modified times, and an image's camera and location. That helps you judge "which department did this document come from?" or see the compile time of a tool the attacker brought in. But these fields are easy to change, so treat them as leads only.</li>
+<li><strong>Hash reputation.</strong> <strong>Search</strong> for the SHA-256 from section 9 in threat intelligence services or the company's malware lists. If it's a known attack tool, its name and behaviour come straight up. <strong>Don't upload the file itself</strong>, though. Anyone can download files uploaded to public services, so if the file holds company data, uploading it becomes another leak. And no result doesn't mean "safe"; it means "not known".</li>
+<li><strong>Alternate data streams (ADS).</strong> A file on NTFS can carry hidden data under its name plus <code>:streamname</code>. The best-known example is <code>Zone.Identifier</code>, a small note Windows attaches to files downloaded from the internet saying which zone (and sometimes which address) they came from. SMB handles these streams too, so if a CREATE shows a file name <strong>with a colon in it</strong>, like <code>report.docx:Zone.Identifier</code>, that stream was read or written (lesson 3.9, section 4.2). If there's a READ or WRITE carrying its content, you may even learn the address it was originally downloaded from. Conversely, writing a stream with an unfamiliar name onto an ordinary file can be a way of hiding data.</li>
+</ul>
+<p><strong>Small files can be pulled from a single packet.</strong> A file smaller than the maximum read size in the negotiate response (<code>smb2.max_read_size</code>) usually arrives whole in <strong>one READ response</strong>. Then, even if the tool doesn't recognise it as an object, you just need that response's data field. For example, <code>tshark -r capture.pcap -Y 'smb2.cmd == 8 &amp;&amp; smb2.flags.response == 1 &amp;&amp; frame.number == N' -T fields -e smb2.read_data</code> gives you the hex; turn it into bytes with Python's <code>binascii.unhexlify</code> as in <a href="../ftp/#active-mode-trap">lesson 3.7, section 5</a> and check that it matches the End Of File size in the CREATE response. If the same FileId has several READs, they have to be joined in offset order, so the tools from sections 7 and 8 are the safer choice.</p>
 <h2 id="gap">11. Conditioned example: when the capture has a gap<a class="headerlink" href="#gap" title="Permanent link">¶</a></h2>
 <p><strong>Condition.</strong> Real capture boxes drop packets when they're busy. To mimic that, I made a copy with five server → user PC data packets removed from the middle of the user PC's download of <code>stage.7z.002</code>.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-25-1"><a id="__codelineno-25-1" name="__codelineno-25-1" href="#__codelineno-25-1"></a>editcap<span class="w"> </span>stage.pcap<span class="w"> </span>lossy.pcap<span class="w"> </span><span class="m">870</span><span class="w"> </span><span class="m">872</span><span class="w"> </span><span class="m">874</span><span class="w"> </span><span class="m">876</span><span class="w"> </span><span class="m">878</span>
@@ -16771,13 +16915,13 @@
         
         
           
-          <a href="../../../oscp/" class="md-footer__link md-footer__link--next" aria-label="Next: OSCP+">
+          <a href="../../part-4/" class="md-footer__link md-footer__link--next" aria-label="Next: Part 4 — Analysis Tools, Wireless &amp; Full-Packet Hunting">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                OSCP+
+                Part 4 — Analysis Tools, Wireless &amp; Full-Packet Hunting
               </div>
             </div>
             <div class="md-footer__button md-icon">

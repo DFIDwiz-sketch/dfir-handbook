@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -14276,6 +14278,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -17099,6 +17236,7 @@
 <h3 id="where-you-look">8.2 What you see depends on where you look<a class="headerlink" href="#where-you-look" title="Permanent link">¶</a></h3>
 <p>Capture on the internal LAN and you'll see HTTPS between Outlook and Exchange, a lot of LDAP and Kerberos between the Exchange servers and the domain controllers (Exchange queries AD a great deal), and connections between Exchange servers. Capture at the internet edge or in the DMZ and you'll see SMTP (port 25) with outside mail servers, plus HTTPS coming in from OWA, ActiveSync and Outlook outside. In a company on Microsoft 365, clients' mail traffic goes straight out to Microsoft without touching the company's servers at all.</p>
 <p>A quick word on the mail protocols themselves. Servers talk to each other over SMTP on 25; clients send mail on 587 (starting encryption with STARTTLS) or 465 (TLS from the start), and receive over IMAP 143/993 or POP3 110/995. STARTTLS is often configured to <strong>carry on without encryption</strong> if the other side doesn't support it, so at the edge you can come across plaintext mail and plaintext authentication (<code>AUTH LOGIN</code> and <code>AUTH PLAIN</code> are just Base64). And mail clients' "Secure Password Authentication (SPA)" uses <strong>NTLM</strong> inside SMTP, IMAP or POP, so on an unencrypted connection the NTLM messages from section 4.2 (user, domain and computer names) are visible inside the mail protocol.</p>
+<p><strong>Where do VPN users show up?</strong> Staff working from home or travelling come in over the VPN and use the domain controllers, file servers and Exchange. At the internet boundary this traffic shows up only as <strong>one encrypted tunnel to the VPN appliance</strong> (lesson 3.2, section 6.1); you see the individual Kerberos, LDAP, SMB and HTTPS connections only <strong>inside the VPN appliance</strong>, where the tunnel ends. And the source then isn't the user's home address but an address from the <strong>internal pool</strong> the VPN appliance hands out. So when an address from the VPN pool shows up in the Kerberos records from section 4.1 or the events in section 7, you need the VPN appliance's connection logs (who came in, when, from which outside address, and which internal address they were given) to link <strong>the person and the outside address</strong>. Leave the inside of the VPN appliance out when you design collection points, and remote users' domain activity won't be recorded anywhere.</p>
 <p><strong>[Caution] Outlook can look like a beacon.</strong> Outlook and mobile mail apps keep repeating long-held requests to the server so they hear about new mail. In flows, that shows up as <strong>connections to the same server at regular intervals</strong> all day. If you run beacon detection (<a href="../../../../network/beaconing-c2/">Beaconing &amp; C2 Detection</a>), it's normal for Exchange or Microsoft 365 to come out near the top, so classify regular connections to known mail servers separately.</p>
 <h3 id="exchange-logs">8.3 Telling the counters apart with server logs<a class="headerlink" href="#exchange-logs" title="Permanent link">¶</a></h3>
 <p>On the network it's all 443, but inside the Exchange server there are per-counter records. First, the <strong>IIS logs</strong> (W3C format) record the URL path, user name, client address, User-Agent and status code for every request. Second, under <code>Logging\HttpProxy\</code> in the Exchange installation folder, there are <strong>per-protocol folders</strong> (Mapi, OWA, EWS, EAS, RpcHttp, Autodiscover and so on) recording where the front end passed each request. Third, the record of mail going back and forth is in the <strong>message tracking logs</strong>.</p>
@@ -17121,6 +17259,7 @@
 <li>Gather connections that used NTLM separately, and work out why they weren't Kerberos (connection by IP address, local accounts and so on).</li>
 <li>For LDAP, look at the size and number of responses rather than content; for RPC, the operation names (if visible). Escalate replication requests from anything that isn't a domain controller straight away.</li>
 <li>Use the timings and accounts seen on the network to find the matching events on the domain controllers and target servers (4768, 4769, 4771, 4776, 4624, 5140) and check them against each other.</li>
+<li><strong>Don't forget internal websites.</strong> Document-sharing sites such as SharePoint, internal wikis and business systems often log in with domain accounts. If such a site is served over plain HTTP or uses Basic authentication (which is only Base64), accounts and passwords cross the network as they are; if it uses NTLM, the NTLM messages from section 4.2 travel inside an HTTP header (<code>Authorization: NTLM …</code>) and become material for offline guessing. Attackers also search internal documents for words like "password" or "login details" to harvest credentials written in them. So check the requests the suspect source sent to internal web servers (proxy logs in Part 1, HTTP analysis and web server logs in Part 2) for <strong>search terms and downloaded documents</strong>.</li>
 </ol>
 <h2 id="updates-2026">10. 2026 supplement<a class="headerlink" href="#updates-2026" title="Permanent link">¶</a></h2>
 <ul>

@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -14187,6 +14189,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16519,6 +16656,7 @@
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>0   12
 </span></code></pre></div>
 <p>One packet with sequence number 0 and 12 records. If this device sent another packet, its sequence number would have to be 0 + 12 = <strong>12</strong>. If the next packet that arrives says 42, then 30 flows <strong>were lost on the way</strong>. Collectors keep statistics on gaps like this, so get into the habit of checking them before you start an investigation. They separate "no traffic in this period" from "we lost the records for this period".</p>
+<p><strong>[Caution] What the sequence number counts depends on the format.</strong> The calculation above is for <strong>v5</strong>. The v5 sequence number counts the <strong>flows</strong> sent so far, but the v9 sequence number counts the <strong>export packets</strong> sent by that device (strictly, by the export unit identified by its Source ID) (RFC 3954). So in v9 the next packet's number should go up by 1, and you can't tell how many records were in a missing packet. IPFIX goes back to counting <strong>data records</strong> (RFC 7011). When you read a collector's "sequence failure" statistics, or work it out yourself, check which format the number comes from first.</p>
 <h3 id="v5">3.2 v5: a fixed 48 bytes<a class="headerlink" href="#v5" title="Permanent link">¶</a></h3>
 <p><strong>v5</strong> is the most widespread of the older formats. Every record has <strong>the same fields, the same sizes</strong>: a 24-byte header followed by 1 to 30 records of 48 bytes each. Dissecting this lab's export packet with tshark:</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>tshark<span class="w"> </span>-r<span class="w"> </span>export_v5b.pcap<span class="w"> </span>-d<span class="w"> </span>udp.port<span class="o">==</span><span class="m">2055</span>,cflow<span class="w"> </span>-V
@@ -16551,6 +16689,7 @@
 <p>In v5, start and end times are measured against <strong>how long the device has been up (SysUptime)</strong>. The collector works out the real time from the header. When the header's <code>Timestamp</code> (by the device's clock) was 12:01:01.031, the device's uptime was 7,261.031 seconds, so the moment its uptime was 60 seconds was 12:01:01.031 − (7,261.031 − 60) seconds = <strong>10:01:00</strong>. That matches when the connection started in the pcap.</p>
 <p>This way of calculating means two things need care. First, <strong>if the device's clock is wrong, every flow time is wrong with it.</strong> Real devices should sync with NTP, and during an investigation you should verify flow times against an event whose time you know (for example, a deliberate test connection). Second, <strong>three different times</strong> are tangled up in every flow: when the flow happened, when the device exported it (the header), and when the collector received and stored it. Running softflowd without <code>-a</code> shows the difference nicely. The export packet's header time was <strong>the moment of export (12-09 14:17)</strong>, but when I received that packet with the collector <code>nfcapd</code>, the flow time it calculated from the uptime difference was <strong>11-02 10:00:59.999</strong>, matching the pcap (the 1 ms difference comes from unit conversion), and the file nfcapd saved was named after the time it received the data, <code>nfcapd.202612091424</code> (Actual output). When you look at export packets in a pcap, don't mistake the header time for the flow time, and don't assume the time in a file name is the flow time either (more on this in lesson 3.3).</p>
 <p>v5's limits are clear too. Because the fields are fixed, it <strong>can't carry IPv6 addresses</strong>, AS numbers are only 16 bits, and there's no room for new information (such as VLANs or application names).</p>
+<p>There is one field in the v5 header you should always look at, though. In the last two bytes (<code>sampling_interval</code>), the first 2 bits are the <strong>sampling mode</strong> and the remaining 14 bits are the <strong>sampling interval</strong>. If this value isn't 0, the device built its records from only some of the packets, not all of them. Sampled records have estimated byte and packet counts and can miss short connections entirely, so they don't suit an investigation that has to account for individual events (lesson 3.2, section 3.1). Check whether the records you received are sampled, from this field or from the device configuration, before anything else.</p>
 <h3 id="v9">3.3 v9: templates<a class="headerlink" href="#v9" title="Permanent link">¶</a></h3>
 <p><strong>v9</strong> solved this with <strong>templates</strong>. The device first sends a <strong>template</strong> saying "the records I'm about to send contain these fields, in this order and of these sizes", and from then on sends <strong>data records</strong> containing only the numbers, tagged with the template number. Sets carrying templates have FlowSet ID 0; a data set's FlowSet ID is its template number (256 or above).</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>softflowd<span class="w"> </span>-r<span class="w"> </span>demo.pcap<span class="w"> </span>-n<span class="w"> </span><span class="m">127</span>.0.0.1:2055<span class="w"> </span>-v<span class="w"> </span><span class="m">9</span><span class="w"> </span>-t<span class="w"> </span><span class="nv">maxlife</span><span class="o">=</span><span class="m">1800</span><span class="w"> </span>-d
@@ -16590,7 +16729,7 @@
 </span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>            [Expert Info (Warning/Malformed): Data (420 bytes), no template found]
 </span></code></pre></div>
 <p>There are 420 bytes of data, but <strong>with no template, nothing can be decoded.</strong> It's rows of numbers without the column names. Where the analogy breaks: when sending over UDP, devices <strong>resend templates periodically</strong>, so if you wait you'll eventually be able to decode. But whether a collector throws away the data it received in the meantime or keeps it and decodes it later <strong>depends on the implementation</strong>. That's why records right after a collector is started or restarted may be missing.</p>
-<p>Cisco defined v9 and published it in 2004 as RFC 3954 (an informational document).</p>
+<p>The v9 header is similar to v5, but its time is in whole seconds only, and instead of the engine fields it has a <strong>Source ID</strong> (4 bytes) that identifies the export unit. Several engines in one device can each have their own templates and sequence numbers, so a collector treats "address + Source ID" as one source. Cisco defined v9 and published it in 2004 as RFC 3954 (an informational document).</p>
 <h3 id="ipfix">3.4 IPFIX: v9 made a standard<a class="headerlink" href="#ipfix" title="Permanent link">¶</a></h3>
 <p><strong>IPFIX (IP Flow Information Export)</strong> is the IETF <strong>standard</strong> built on v9. The header's version field is <strong>10</strong>, so it's sometimes called "NetFlow v10". Here's this lab's IPFIX export:</p>
 <p><strong>(Actual output)</strong> (trimmed)</p>

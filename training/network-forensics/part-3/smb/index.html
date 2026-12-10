@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -14020,6 +14022,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#negotiate-upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 When the negotiation happens twice, and the times in the response
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -14304,6 +14317,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16232,6 +16380,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#negotiate-upgrade" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 When the negotiation happens twice, and the times in the response
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -16639,6 +16798,10 @@
 <li><strong>Encryption.</strong> Available from 3.0, and in 3.1.1 the cipher is also chosen here. Whether encryption is actually switched on depends on server settings (server-wide or per share) or on the client requiring it, so a cipher being agreed doesn't mean the traffic will be encrypted.</li>
 </ul>
 <p><strong>What it means for an investigation.</strong> One negotiate response pair tells you <strong>what you'll be able to see</strong> on that connection. Below 3.0 there's no encryption, so everything is visible. On 3.x with encryption on, you see up to the session setup and then it's an opaque blob (section 6.1). Make that call first, before diving into detail, and you'll waste less effort.</p>
+<h3 id="negotiate-upgrade">3.4 When the negotiation happens twice, and the times in the response<a class="headerlink" href="#negotiate-upgrade" title="Permanent link">¶</a></h3>
+<p>Open a capture and you'll often find connections where the negotiation goes back and forth <strong>twice</strong>. A client that can still speak SMB1 starts with a single <strong>SMB1-format negotiate request</strong> listing names such as <code>NT LM 0.12</code>, <code>SMB 2.002</code> and <code>SMB 2.???</code> together. A server that knows SMB2 answers with an SMB2 negotiate response whose dialect field is <code>0x02FF</code>. <code>0x02FF</code> isn't a real version. It's a <strong>wildcard</strong> meaning "let's negotiate again in SMB2 or later". The client then sends an SMB2-format NEGOTIATE, and the <strong>second response</strong> carries the version that will actually be used. So if you see <code>0x02FF</code> in the first response and write down "connected with 2.x", you've got it wrong. On the other hand, if the server answers the first request with an SMB1 response (<code>NT LM 0.12</code>), the connection really is SMB1. Modern Windows clients with SMB1 removed send an SMB2 NEGOTIATE straight away, so this step doesn't appear.</p>
+<p>The version agreed is <strong>the highest one both sides know</strong>, so the older side decides the outcome. A Windows 7 client talking to Server 2016 ends up on 2.1, and Windows 10 talking to Server 2012 R2 ends up on 3.0.2. Turn that around and the <strong>dialect list</strong> in the negotiate request becomes a clue to what the client is. Each generation of Windows sends a set list, so if the list's make-up or order doesn't match Windows, it may be a <strong>non-Windows implementation</strong> such as Samba, the Linux kernel SMB client, a NAS, a multifunction printer or an attack tool. Read it alongside the workstation name field and the OS version field (if present) in the NTLM authentication messages and your call gets firmer.</p>
+<p>The negotiate <strong>response</strong> also carries two timestamps. <strong>SystemTime</strong> is <strong>the server's clock</strong> at the moment it sent the response, and <strong>ServerStartTime</strong> is when the server's SMB service started (both in Windows FILETIME format). Wireshark shows them as <code>Current Time</code> (<code>smb2.current_time</code>) and <code>Boot Time</code> (<code>smb2.boot_time</code>). The gap between SystemTime and the capture time tells you how far off the server's clock is, which gives you a correction when you line that server's event log times up with the network timeline. ServerStartTime can hint at when the server last rebooted, but many implementations (including modern Windows and Samba) send <code>0</code> in this field, so only use it when there's a value.</p>
 <h2 id="session-flow">4. The layers of a session: connection, session, tree, file<a class="headerlink" href="#session-flow" title="Permanent link">¶</a></h2>
 <p><strong>Analogy: a library.</strong> You walk into the library building (TCP connection) and first agree at the front desk which language you'll speak (NEGOTIATE). You show your membership card and get a <strong>visitor pass number</strong> (SESSION_SETUP, SessionId). With that pass you enter a particular <strong>reading room</strong> and get a reading-room ticket (TREE_CONNECT, TreeId). When you take a book off the shelf, it gets a <strong>loan number</strong> (CREATE, FileId). From then on you speak only in numbers, like "I'll read loan number 7 from page 30" (READ, WRITE). When you're done you return the book (CLOSE), leave the reading room (TREE_DISCONNECT) and hand back your pass (LOGOFF).</p>
 <p><strong>Where the analogy breaks down.</strong> First, these numbers only mean something <strong>within that connection and session</strong>. TreeId <code>0x1</code> in another session can be a completely different share, and once a file is closed its FileId can be reused. So files have to be tracked by <strong>the name in the CREATE request</strong>, not by number. Second, unlike a library, "taking a book off the shelf" (CREATE) also covers opening, creating, overwriting and even <strong>scheduling a delete for when the file is closed</strong> (section 4.2). Third, a single pass can get you into several reading rooms at once, a single connection can carry several sessions, and several requests can be bundled into one packet.</p>
@@ -16791,7 +16954,9 @@
 <li><strong>Create Action.</strong> <code>1</code> means an existing file was opened, <code>2</code> means it was newly created and <code>3</code> means it was overwritten. The answer to "did this file first appear in this session?" lives here.</li>
 <li><strong>Four timestamps.</strong> Created (Create), last accessed (Last Access), last written (Last Write) and last changed (Last Change, a metadata change). The same MACB times you know from disk forensics are visible <strong>on the network</strong>.</li>
 <li><strong>Size</strong> (End Of File) and <strong>FileId</strong>. Every READ, WRITE and CLOSE that follows refers to this file by that FileId.</li>
+<li><strong>MaximalAccess</strong> (when the request includes that context). The server tells you the <strong>maximum rights this account could have</strong> on the file. It's what the account was able to do, not what it did, so use it to judge questions like "could this account delete or change files on this share?"</li>
 </ul>
+<p><strong>[Caution] Follow TCP Stream won't rebuild the file.</strong> Unlike HTTP, SMB carries file contents in pieces across many READ and WRITE messages, and every piece has an SMB2 header (64 bytes) and command structure wrapped around it. The order of the pieces is set by the file offset (the Offset field), not by the order of the byte stream. Save the whole TCP stream and you get a useless lump with headers mixed in. To get files out you need a tool that understands SMB (Wireshark's Export Objects → SMB, or Zeek's file extraction), which is covered in <a href="../lab-smb-file-recovery/">Lesson 3.10</a>.</p>
 <h2 id="small-example">5. A small example: an ordinary session on a file server<a class="headerlink" href="#small-example" title="Permanent link">¶</a></h2>
 <h3 id="lab-setup">5.1 The lab and the session<a class="headerlink" href="#lab-setup" title="Permanent link">¶</a></h3>
 <p><strong>Goal.</strong> User <code>jkim</code> opens the <code>projects</code> share on the file server from their own PC (<code>pc15</code>), downloads one file, uploads another and renames it, and deletes a third. We create and capture that session. You need to know what ordinary work looks like in packets before you can pick out anything odd later.</p>
@@ -17067,7 +17232,7 @@
 </span><span id="__span-22-13"><a id="__codelineno-22-13" name="__codelineno-22-13" href="#__codelineno-22-13"></a>            [Authenticated in Frame: 134]
 </span><span id="__span-22-14"><a id="__codelineno-22-14" name="__codelineno-22-14" href="#__codelineno-22-14"></a>    Encrypted SMB3 data
 </span></code></pre></div>
-<p>The transform header carries the <strong>SessionId</strong> and the <strong>ciphertext size</strong> (Message size) in plain text. The account, domain and computer name in square brackets aren't values from the header; Wireshark remembered the session setup with the same SessionId (frame 134) and added them. In short, even on an encrypted share you can still see <strong>who (session setup), which share (TREE_CONNECT), when, and how much was exchanged (sizes and times)</strong>. If encryption is applied to the whole server rather than per share, everything from TREE_CONNECT onwards is encrypted, the share name disappears too, and only the account is left.</p>
+<p>The transform header carries the <strong>SessionId</strong> and the <strong>ciphertext size</strong> (Message size) in plain text. The account, domain and computer name in square brackets aren't values from the header; Wireshark remembered the session setup with the same SessionId (frame 134) and added them. Bracketed fields like these aren't in the packet, but display filters still match on them. For example, <code>smb2.acct == "jkim"</code> shows every packet in that account's sessions, encrypted ones included. In a capture where Wireshark never saw the session setup (one that starts mid-session), these fields are empty. In short, even on an encrypted share you can still see <strong>who (session setup), which share (TREE_CONNECT), when, and how much was exchanged (sizes and times)</strong>. If encryption is applied to the whole server rather than per share, everything from TREE_CONNECT onwards is encrypted, the share name disappears too, and only the account is left.</p>
 <h3 id="smb1-refused">6.2 Trying to connect with SMB1<a class="headerlink" href="#smb1-refused" title="Permanent link">¶</a></h3>
 <p><strong>Condition.</strong> The client was forced to use only SMB1 and tried to connect to the same server. Old devices and old tools look like this.</p>
 <div class="language-bash highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a>smbclient<span class="w"> </span>//fs01.corp.example/projects<span class="w"> </span>-U<span class="w"> </span><span class="s1">'jkim%Practice-Only-2'</span><span class="w"> </span>--use-kerberos<span class="o">=</span>disabled<span class="w"> </span><span class="se">\</span>
@@ -17109,6 +17274,8 @@
 <li><strong>Repeated failures.</strong> <code>STATUS_LOGON_FAILURE</code> (authentication failure), <code>STATUS_ACCESS_DENIED</code> (no permission) and <code>STATUS_BAD_NETWORK_NAME</code> (no such share) repeating across many accounts or share names point to guessing and exploration.</li>
 <li><strong>Mass reads, mass writes and renames.</strong> Reading lots of files in one session outside business hours suggests collection. Reading a file (READ), writing it back at the same size (WRITE) and changing its extension (SET_INFO), thousands of times over, should make you suspect <strong>ransomware encryption</strong>.</li>
 <li><strong>Odd accounts.</strong> An account that doesn't normally use that server, a local account whose NTLM domain field is a <strong>computer name</strong> rather than the domain name, or interactive use of a service account.</li>
+<li><strong>An account turning up on the wrong machine.</strong> NTLM authentication messages carry a <strong>workstation name</strong> alongside the account. If an account that normally only connects from its owner's PC appears with another PC's or a server's name (or source IP), suspect <strong>pass-the-hash</strong>, where a stolen password hash is used to authenticate. The same goes for an admin account showing up from several sources in a short time. Check it against 4624 (logon type 9 and others) or 4648 records on the source machine.</li>
+<li><strong>A client walking an entire share.</strong> If one session runs QUERY_DIRECTORY folder after folder and hundreds or thousands of FileIds are opened and closed, that's the shape of someone looking around (reconnaissance) or copying a whole share. Antivirus scans of network drives, backups and indexing services look exactly the same, though, so check first whether that account and source belong to such a service.</li>
 </ul>
 <h3 id="server-events">7.3 Server-side records<a class="headerlink" href="#server-events" title="Permanent link">¶</a></h3>
 <p>Check what you saw on the network against the server's event logs. As in lesson 3.8, they're only there if the audit policy is switched on.</p>

@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -13964,6 +13966,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#capture-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Capture filters: by port or by address?
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -14254,6 +14267,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16182,6 +16330,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#capture-filter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3.4 Capture filters: by port or by address?
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -16587,6 +16746,16 @@
     S-&gt;&gt;C: File contents (on data connection)
     S--&gt;&gt;C: 226 transfer complete</code></pre>
 <p><strong>What to look for:</strong> The data connection's arrow points <strong>from the server to the client</strong>. If you only see that connection in firewall logs or flows, it looks like "the server connected to the user's PC first", which would normally be a suspicious direction. Once you know it's FTP active mode, it's perfectly natural. Turn that around, though: before you wave off an inbound connection from an outside server to an internal PC as "probably active FTP", check whether the PC sent a <code>PORT</code> to port 21 on that server just beforehand. We'll see for ourselves in section 5 that the server's source port isn't necessarily 20.</p>
+<p><strong>Why is the <code>PORT</code> port 1024 or above?</strong> In active mode, the port the client announces is almost always 1024 or higher (like 35259 in Figure 2). There are two reasons. First, on Unix-like systems ports below 1024 are <strong>privileged ports</strong> that need administrator rights to open, so an ordinary FTP client waits on a high ephemeral port handed out by the operating system. Second, servers block it too. <code>PORT</code> is a request to "connect to this port at this address", so by writing another machine's address and port you can use the FTP server as <strong>a stepping stone that connects on your behalf</strong> (the FTP bounce attack). That's why the FTP security recommendations (RFC 2577) advise servers not to open data connections to ports below 1024. Turn that around: if a <code>PORT</code> in a capture names an address that isn't the client itself, or a well-known port like <code>25</code>, <code>80</code> or <code>445</code>, suspect <strong>an attempt to use the server as a stepping stone</strong> rather than a normal transfer.</p>
+<h3 id="capture-filter">3.4 Capture filters: by port or by address?<a class="headerlink" href="#capture-filter" title="Permanent link">¶</a></h3>
+<p>The difference between the two modes shows up as soon as you choose a capture filter (BPF, <a href="../../part-1/bpf/">lesson 1.7</a>) for FTP.</p>
+<ul>
+<li><strong>With only <code>tcp port 21</code></strong> you keep just the control connection. Commands, file names and the account are visible, but <strong>none of the file contents</strong> survive.</li>
+<li><strong><code>tcp port 21 or tcp port 20</code></strong> only works when active-mode data comes from the server's port 20, the RFC 959 default. Passive-mode data connections go to the server's high ports (50000 to 50010 on this practice server), so they're all lost. Working through the connection list in section 5, the only things this filter would catch in this capture are the two control connections (streams 0 and 4). The practice server opened its active-mode connections from ports other than 20 as well (40123 and 55019), so all five data connections would be lost.</li>
+<li><strong>Capturing by the server's address (<code>host 10.10.1.30</code>)</strong> is the most reliable. That's what section 4.1 did. Every connection to or from that server survives, whatever the port or mode. If you don't know the server, or there are several, capturing by the suspect client's address works too.</li>
+<li>If the volume is too high and you need to narrow it down, you can combine <strong>the control port with the server's passive port range</strong> (<code>tcp port 21 or tcp portrange 50000-50010</code>). But you need to know the server's configuration, and you can still miss active mode, so it's safer to add an address condition.</li>
+</ul>
+<p>In short, capture FTP <strong>by address, not by port</strong>, because the data connection's port is settled on the fly in the conversation inside the control connection.</p>
 <h2 id="small-example">4. Small example: capturing a session with a practice server<a class="headerlink" href="#small-example" title="Permanent link">¶</a></h2>
 <h3 id="capture">4.1 Setting up and capturing<a class="headerlink" href="#capture" title="Permanent link">¶</a></h3>
 <p><strong>Goal.</strong> Build a session of the same shape as the situation in section 1 and capture it as packets. We'll open two sessions. The first uses passive mode: it gets the password wrong once, then logs in, lists the folder, downloads the drawing and uploads a report. The second uses active mode: it lists the folder and downloads the same drawing.</p>

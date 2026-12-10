@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -14182,6 +14184,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16584,6 +16721,16 @@
 <p class="admonition-title">[Changed] Network inputs listed on the current wiki</p>
 <p>The official wiki's input page (checked 2026-11-05) lists only <strong>NetFlow v5, v9 and IPFIX (UDP 9995)</strong> as a network input, noting that the firewall port must be opened first. Whether those syslog, HTTPD and RELP ports still exist in the current release isn't confirmed by that page; check the introduction dashboard and documentation of the release you're using.</p>
 </div>
+<div class="admonition info">
+<p class="admonition-title">[Supplement] Ports confirmed from the current release's configuration files (checked 2026-12-10)</p>
+<p>I downloaded the Logstash input files directly from the configuration branch the v20260706 release uses (<code>public/v20260706</code>) in the official repository.</p>
+<ul>
+<li><code>0004-input-syslog.conf</code>: the syslog input listens on <strong>TCP and UDP 5514</strong>, and the RELP input on <strong>TCP 5516</strong>. The older ports above are still there in the current release.</li>
+<li><code>0000-input-beats.conf</code>: the Beats input is on <strong>TCP 5044</strong>. Going by its comments and tag (<code>process_archive</code>), it's less a live entry point from outside and more the path the VM's own Filebeat uses to hand over files from the ingest directories. So it differs from older material's "Filebeat on 5516".</li>
+<li>I couldn't find an input file for HTTPD logs on 5515. I couldn't list the files, so I searched by guessing names; I won't claim it's gone.</li>
+</ul>
+<p>In practice, the surest check is inside the VM: see which ports Logstash actually has open, for example with <code>sudo ss -tulpn | grep java</code>.</p>
+</div>
 <h3 id="sof-elk-dashboards">4.3 Built-in dashboards<a class="headerlink" href="#sof-elk-dashboards" title="Permanent link">¶</a></h3>
 <p>Because SOF-ELK's data loading and parsing are predictable, it ships with default dashboards.</p>
 <ul>
@@ -16608,7 +16755,7 @@
 <li>grok turns human-readable logs into fields; the SSH pattern above worked as is. <strong>[Caution]</strong> <code>COMBINEDAPACHELOG</code> truncated a User-Agent containing an escaped quote without a failure tag, and put Ubuntu's <code>%O</code> under a "body bytes" name. <strong>[Changed]</strong> Field names are ECS.</li>
 <li>Year-less syslog got the current year in Logstash too and landed in the future; taking the year from the path, as SOF-ELK does, fixed it.</li>
 <li>I filtered with KQL and aggregated with ES|QL's <code>KQL()</code> and <code>STATS</code>. <strong>[Correction]</strong> The default analyzer splits on <code>/</code>, <code>-</code> and whitespace, but not on <code>.</code> between letters, so <code>host:lab</code> returned zero. Kibana's default time range is the last 15 minutes.</li>
-<li>SOF-ELK is an investigation-oriented Elastic Stack with parsers and dashboards. <strong>[Changed]</strong> Release v20260706 (Ubuntu 26.04, Elastic 9.4.3, x86 and ARM), more input types, Filebeat 9's 1,024-byte rule, and the wiki now lists NetFlow (UDP 9995) as the network input.</li>
+<li>SOF-ELK is an investigation-oriented Elastic Stack with parsers and dashboards. <strong>[Changed]</strong> Release v20260706 (Ubuntu 26.04, Elastic 9.4.3, x86 and ARM), more input types, Filebeat 9's 1,024-byte rule, and the wiki now lists NetFlow (UDP 9995) as the network input. <strong>[Supplement]</strong> The configuration files show syslog 5514 and RELP 5516 are still in the current release, and Beats uses 5044.</li>
 </ul>
 <h2 id="review">Review questions<a class="headerlink" href="#review" title="Permanent link">¶</a></h2>
 <p><strong>Question 1. (Basics)</strong> Say what each of the Elastic Stack's three parts does, and for each, one thing to suspect when an investigator feels "the search results are odd".</p>
@@ -16652,6 +16799,7 @@
 <li>Elastic, <a href="https://www.elastic.co/docs/reference/logstash">Logstash documentation</a> (inputs, filters, outputs, grok, date, ECS compatibility), <a href="https://www.elastic.co/docs/explore-analyze/query-filter/languages/kql">Kibana Query Language</a>, <a href="https://www.elastic.co/docs/explore-analyze/query-filter/languages/esql">ES|QL</a>, <a href="https://www.elastic.co/docs/reference/ecs">Elastic Common Schema</a>, <a href="https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer">the standard analyzer and <code>_analyze</code> API</a>, <a href="https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream">Filebeat filestream input (fingerprint)</a>.</li>
 <li>Unicode, <a href="https://www.unicode.org/reports/tr29/">UAX #29: Unicode Text Segmentation</a> (word-boundary rules).</li>
 <li>Wiki pages "Virtual Machine README" and "Inputs and Preprocessing" in the official SOF-ELK repository (checked 2026-11-05: release v20260706, Ubuntu 26.04, Elastic 9.4.3, ingest directories, Filebeat 9 caveats, NetFlow input).</li>
+<li><code>configfiles/0004-input-syslog.conf</code> and <code>configfiles/0000-input-beats.conf</code> on the <code>public/v20260706</code> branch of the official SOF-ELK repository (checked 2026-12-10: syslog 5514, RELP 5516, Beats 5044).</li>
 <li>MaxMind, <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data">GeoLite2</a>.</li>
 </ul>
 <div class="admonition note">

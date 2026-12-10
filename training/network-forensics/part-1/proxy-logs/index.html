@@ -12527,6 +12527,8 @@
       
         
       
+        
+      
     
     
     
@@ -14243,6 +14245,141 @@
     
   
     3.10 — Lab guide: SMB session analysis and file recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_14_4_5">
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../part-4/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_14_4_5" id="__nav_14_4_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_14_4_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_14_4_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Part 4 · Tools · Wireless · Hunting
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/email-path-and-headers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.1 — How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../part-4/smtp-dialogue/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4.2 — Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS
   
 
     
@@ -16597,13 +16734,20 @@
 </tr>
 <tr>
 <td><code>NONE</code> family</td>
-<td>Ended before processing, e.g. by an error</td>
-<td>Malformed request, connection failure, etc.</td>
+<td>No ordinary cache handling took place</td>
+<td>Malformed requests and connection failures, but also the <strong>normal</strong> <code>CONNECT</code> line of a TLS-intercepting proxy (see below)</td>
 </tr>
 </tbody>
 </table>
 <p>Statuses sometimes carry a suffix such as <code>_ABORTED</code> (cut off midway) or <code>_TIMEDOUT</code>. For example, <code>TCP_MISS_ABORTED/200</code> means "was fetching from the server and got cut off", so the size may not be the whole file.</p>
 <p><strong>[Changed]</strong> Older example logs often show <code>TCP_REFRESH_HIT/304</code>. That name isn't in Squid 7's status name list; the same case is logged as <code>TCP_REFRESH_UNMODIFIED</code> (checked 2026-11-05 in Squid 7 source <code>src/LogTags.cc</code>). When reading logs from older servers, recognise both the old and current names. Also, depending on the Squid version, <code>CONNECT</code> lines appear as <code>TCP_MISS/200</code> or <code>TCP_TUNNEL/200</code>, so when looking for <code>CONNECT</code> it's safer to filter on <strong>the method field (field 6)</strong> than on the status name.</p>
+<p><strong>[Supplement] What <code>CONNECT</code> lines look like on a TLS-intercepting proxy.</strong> I ran Squid 6.14 with lesson 1.2's <code>peek</code> → <code>splice</code> exception → <code>bump</code> rules and sent one request to an intercepted site and one to an excepted site (actual output, hypothetical names):</p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>1796868808.914     11 127.0.0.1 NONE_NONE/200 0 CONNECT files.lab.example:8443 - HIER_DIRECT/127.0.0.1 -
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>1796868808.915      0 127.0.0.1 TCP_MISS/200 5311 GET https://files.lab.example:8443/ - HIER_DIRECT/127.0.0.1 text/html
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>1796868808.921      1 127.0.0.1 NONE_NONE/200 0 CONNECT bank.lab.example:8443 - HIER_NONE/- -
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>1796868808.923      2 127.0.0.1 TCP_TUNNEL/200 7106 CONNECT bank.lab.example:8443 - HIER_DIRECT/127.0.0.1 -
+</span></code></pre></div>
+<p>The intercepted site left a <code>NONE_NONE/200 0 CONNECT</code> line followed by the decrypted <code>https://</code> request. The excepted site left <strong>two</strong> <code>CONNECT</code> lines: <code>NONE_NONE/200 0</code> when Squid peeked at the TLS greeting, then <code>TCP_TUNNEL/200</code> with the bytes relayed once it spliced. So on a proxy like this, <code>NONE_NONE/200</code> with 0 bytes is not an error; it's the normal record of a CONNECT being handled. Don't count it as a failed connection, and don't add the two lines together as two visits. Exact shapes can differ by version and configuration, so check against a few known requests on the proxy under investigation.</p>
 <p>Common HTTP status codes only; see the <a href="../../../../basics/http-status-codes/">HTTP status codes reference</a> for the full list.</p>
 <table>
 <thead>
@@ -16658,19 +16802,19 @@
 </table>
 <h3 id="small-example">3.4 A small example: same site, three lines<a class="headerlink" href="#small-example" title="Permanent link">¶</a></h3>
 <p>Look at the first three lines of the sample log (the sample log as written):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>1760230869.433    531 10.10.7.11 TCP_MISS/200 17746 GET http://news.example/ - HIER_DIRECT/203.0.113.20 text/html
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>1760230895.705    246 10.10.7.11 TCP_REFRESH_UNMODIFIED/304 303 GET http://news.example/ - HIER_DIRECT/203.0.113.20 -
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>1760230901.112     12 10.10.7.11 TCP_MEM_HIT/200 5120 GET http://news.example/static/logo.png - HIER_NONE/- image/png
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>1760230869.433    531 10.10.7.11 TCP_MISS/200 17746 GET http://news.example/ - HIER_DIRECT/203.0.113.20 text/html
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>1760230895.705    246 10.10.7.11 TCP_REFRESH_UNMODIFIED/304 303 GET http://news.example/ - HIER_DIRECT/203.0.113.20 -
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>1760230901.112     12 10.10.7.11 TCP_MEM_HIT/200 5120 GET http://news.example/static/logo.png - HIER_NONE/- image/png
 </span></code></pre></div>
 <p>The first line is the PC requesting the news front page for the first time, which the proxy fetched from the server (MISS, 200, about 17 KB). The second line, about 26 seconds later, is the same page requested again. This time the browser asked "is my copy still valid?", the proxy checked with the server and learned it hadn't changed (<code>TCP_REFRESH_UNMODIFIED</code>), and returned only a short 303-byte "use what you have" (304). The logo image in the third line came straight from memory cache, so the server IP is <code>-</code> and the response took only 12 ms.</p>
 <p>This gives an interpretation useful in investigations. The 303 bytes in the second line are not "the size of the page this PC received". The page the PC actually displayed was the copy in its browser cache, the roughly 17 KB from the first line. Judging "it received a small response" from the size field alone is wrong.</p>
 <h3 id="conditions">3.5 Examples with changed conditions: denial, authentication and repetition<a class="headerlink" href="#conditions" title="Permanent link">¶</a></h3>
 <p>Other lines from the sample log:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>1760231141.920      0 10.10.7.15 TCP_DENIED/403 3870 GET http://c2.example.net/gate - HIER_NONE/- text/html
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>1760231260.002      1 10.10.5.25 TCP_DENIED/407 3995 GET http://news.example/ - HIER_NONE/- text/html
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>1760231300.551    174 10.10.7.11 TCP_MISS/200 2211 POST http://api-telemetry-sync.example/gate - HIER_DIRECT/203.0.113.77 text/html
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>1760231600.549    169 10.10.7.11 TCP_MISS/200 2211 POST http://api-telemetry-sync.example/gate - HIER_DIRECT/203.0.113.77 text/html
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>1760231900.553    171 10.10.7.11 TCP_MISS/200 2211 POST http://api-telemetry-sync.example/gate - HIER_DIRECT/203.0.113.77 text/html
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>1760231141.920      0 10.10.7.15 TCP_DENIED/403 3870 GET http://c2.example.net/gate - HIER_NONE/- text/html
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>1760231260.002      1 10.10.5.25 TCP_DENIED/407 3995 GET http://news.example/ - HIER_NONE/- text/html
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>1760231300.551    174 10.10.7.11 TCP_MISS/200 2211 POST http://api-telemetry-sync.example/gate - HIER_DIRECT/203.0.113.77 text/html
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>1760231600.549    169 10.10.7.11 TCP_MISS/200 2211 POST http://api-telemetry-sync.example/gate - HIER_DIRECT/203.0.113.77 text/html
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>1760231900.553    171 10.10.7.11 TCP_MISS/200 2211 POST http://api-telemetry-sync.example/gate - HIER_DIRECT/203.0.113.77 text/html
 </span></code></pre></div>
 <ul>
 <li><strong>The 403 line:</strong> <code>10.10.7.15</code> requested <code>c2.example.net</code> but the proxy blocked it. The 3,870-byte reply is the size of the proxy's "blocked" page, and the server IP is <code>-</code>, so there was no external communication. <strong>Observed fact:</strong> that PC sent a request to a blocked domain. <strong>Hypothesis:</strong> something on that PC is trying to reach the C2. This is the very PC that fetched <code>update.bin</code> two seconds earlier (section 1). Linking the two lines strengthens the hypothesis, but to conclude you need to check which process on the endpoint made the request.</li>
@@ -16685,8 +16829,8 @@
 <p><strong>The time isn't human-readable.</strong> The first field is Unix time, which is hard to read directly. Section 6 shows how to convert it.</p>
 <h2 id="logformat">5. Building a custom format with <code>logformat</code><a class="headerlink" href="#logformat" title="Permanent link">¶</a></h2>
 <p>To fill these gaps, Squid lets administrators define the log format themselves, using the <code>logformat</code> directive. Squid 7 already defines several common formats, and using <code>combined</code> adds User-Agent, Referer and readable time all at once.</p>
-<div class="language-squid highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>logformat<span class="w"> </span>combined<span class="w">   </span>%&gt;a<span class="w"> </span>-<span class="w"> </span>%[un<span class="w"> </span>[%tl]<span class="w"> </span>"%rm<span class="w"> </span>%ru<span class="w"> </span>HTTP/%rv"<span class="w"> </span>%&gt;Hs<span class="w"> </span>%&lt;st<span class="w"> </span>"%{Referer}&gt;h"<span class="w"> </span>"%{User-Agent}&gt;h"<span class="w"> </span>%Ss:%Sh
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="k">access_log</span><span class="w"> </span>daemon:/var/log/squid/access.log<span class="w"> </span>logformat=combined
+<div class="language-squid highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>logformat<span class="w"> </span>combined<span class="w">   </span>%&gt;a<span class="w"> </span>-<span class="w"> </span>%[un<span class="w"> </span>[%tl]<span class="w"> </span>"%rm<span class="w"> </span>%ru<span class="w"> </span>HTTP/%rv"<span class="w"> </span>%&gt;Hs<span class="w"> </span>%&lt;st<span class="w"> </span>"%{Referer}&gt;h"<span class="w"> </span>"%{User-Agent}&gt;h"<span class="w"> </span>%Ss:%Sh
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="k">access_log</span><span class="w"> </span>daemon:/var/log/squid/access.log<span class="w"> </span>logformat=combined
 </span></code></pre></div>
 <p>The first line is a definition <strong>already built into</strong> Squid 7, so you don't need to write it; just name it as in the second line. The new format codes mean:</p>
 <table>
@@ -16724,16 +16868,16 @@
 </tbody>
 </table>
 <p>A line in this format looks like this (illustrative output):</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>10.10.6.11 - - [12/Oct/2025:01:06:43 +0000] "GET http://parcel-redelivery.example/dl/label.zip HTTP/1.1" 200 98211 "http://parcel-redelivery.example/track" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:144.0) Gecko/20100101 Firefox/144.0" TCP_MISS:HIER_DIRECT
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>10.10.6.11 - - [12/Oct/2025:01:06:43 +0000] "GET http://parcel-redelivery.example/dl/label.zip HTTP/1.1" 200 98211 "http://parcel-redelivery.example/track" "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:144.0) Gecko/20100101 Firefox/144.0" TCP_MISS:HIER_DIRECT
 </span></code></pre></div>
 <p>Now you can read "the user downloaded this ZIP with Firefox via the <code>track</code> page", information the default format couldn't give.</p>
 <p><strong>[Caution] <code>%tl</code> is the server's local time.</strong> The example you usually see shows <code>+0000</code>, so it looks like "human-readable UTC", but that's only because that server's time zone was UTC. If the server is in Sydney time, the same moment is written <code>[12/Oct/2025:12:06:43 +1100]</code>. Always read the trailing <code>+1100</code> (11 hours ahead of UTC) and convert to UTC to align with other evidence. If you want UTC from the start, <code>%tg</code> is safer.</p>
 <p><strong>[Changed] The old custom format won't even start in Squid 7.</strong> A once-common configuration defines <code>combined</code> itself with <code>%[ui</code> (the user name obtained via the ident protocol) in the second field. Squid 7 <strong>removed ident support entirely</strong>, and configurations containing the <code>%ui</code> format code are rejected, so Squid fails to start. Instead, the built-in <code>common</code> and <code>combined</code> formats always put a <code>-</code> in that position (checked 2026-11-05 in the Squid 7 release notes). For investigators this means two things. First, that field always being <code>-</code> in Squid 7 logs is normal. Second, if that field has a value in an older server's logs, it's a name obtained through ident, an <strong>untrustworthy</strong> mechanism. Ident simply accepts a value reported from the client side, so don't use that name as evidence of a user's identity.</p>
 <h3 id="multiple-logs">5.1 Splitting logs into several files<a class="headerlink" href="#multiple-logs" title="Permanent link">¶</a></h3>
 <p>Squid can have several <code>access_log</code> lines, each with its own format and condition (ACL). That's very useful in network forensics. During a response, you can agree with the proxy administrator to log <strong>only requests matching known-malicious patterns</strong> separately, in a more detailed format (example config):</p>
-<div class="language-squid highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">acl</span><span class="w"> </span>suspect_dst<span class="w"> </span><span class="k">dstdomain</span><span class="w"> </span>.c2.example.net<span class="w"> </span>.api-telemetry-sync.example
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="k">access_log</span><span class="w"> </span>daemon:/var/log/squid/access.log<span class="w"> </span>logformat=squid
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="k">access_log</span><span class="w"> </span>daemon:/var/log/squid/suspect.log<span class="w"> </span>logformat=combined<span class="w"> </span>suspect_dst
+<div class="language-squid highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="k">acl</span><span class="w"> </span>suspect_dst<span class="w"> </span><span class="k">dstdomain</span><span class="w"> </span>.c2.example.net<span class="w"> </span>.api-telemetry-sync.example
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="k">access_log</span><span class="w"> </span>daemon:/var/log/squid/access.log<span class="w"> </span>logformat=squid
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">access_log</span><span class="w"> </span>daemon:/var/log/squid/suspect.log<span class="w"> </span>logformat=combined<span class="w"> </span>suspect_dst
 </span></code></pre></div>
 <p><code>dstdomain</code> is an ACL that matches on destination domain, and the leading dot (<code>.</code>) includes subdomains. Because the third line ends with the ACL name, only requests matching that condition are additionally written to <code>suspect.log</code> in <code>combined</code> format. The original log on the second line still records every request. Turned around: <strong>if the server under investigation already has a line like this</strong>, there's another log file someone else created. This is exactly lesson 1.2's "read the config first to find evidence you'd otherwise miss".</p>
 <h2 id="unix-time">6. Reading Unix time<a class="headerlink" href="#unix-time" title="Permanent link">¶</a></h2>
@@ -16741,24 +16885,24 @@
 <p><strong>Unix time</strong> (epoch time) is the number of seconds elapsed since 00:00:00 UTC on 1 January 1970. It just counts seconds, with no time zones or daylight saving, so it's very convenient for computers to store and calculate with. The difference between two times is a single subtraction. Section 3.5's POST interval came straight out as 1760231600.549 − 1760231300.551 ≈ 300 seconds. People, though, need it converted.</p>
 <h3 id="date-command">6.2 One line at a time: <code>date</code><a class="headerlink" href="#date-command" title="Permanent link">¶</a></h3>
 <p>The Linux <code>date</code> command converts it directly (actual output):</p>
-<div class="language-console highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="gp">$ </span>date<span class="w"> </span>-d<span class="w"> </span>@1760230869.433
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="go">Sun Oct 12 01:01:09 UTC 2025</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="gp">$ </span>date<span class="w"> </span>-u<span class="w"> </span>-d<span class="w"> </span>@1760230869.433
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="go">Sun Oct 12 01:01:09 UTC 2025</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="gp">$ </span><span class="nv">TZ</span><span class="o">=</span>Australia/Sydney<span class="w"> </span>date<span class="w"> </span>-d<span class="w"> </span>@1760230869.433
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="go">Sun Oct 12 12:01:09 AEDT 2025</span>
+<div class="language-console highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="gp">$ </span>date<span class="w"> </span>-d<span class="w"> </span>@1760230869.433
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="go">Sun Oct 12 01:01:09 UTC 2025</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="gp">$ </span>date<span class="w"> </span>-u<span class="w"> </span>-d<span class="w"> </span>@1760230869.433
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="go">Sun Oct 12 01:01:09 UTC 2025</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="gp">$ </span><span class="nv">TZ</span><span class="o">=</span>Australia/Sydney<span class="w"> </span>date<span class="w"> </span>-d<span class="w"> </span>@1760230869.433
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="go">Sun Oct 12 12:01:09 AEDT 2025</span>
 </span></code></pre></div>
 <p><code>-d</code> means "show this time", and the <code>@</code> before the number marks it as Unix time. <code>-u</code> shows it in UTC. The first two lines match above only because this work environment's time zone is already UTC. On an analysis PC in another time zone, the result without <code>-u</code> comes out in that PC's local time. The third line temporarily changes the time zone with the <code>TZ=</code> environment variable, showing the same moment is 12:01 midday in Sydney (AEDT, daylight saving applied). <strong>Get into the habit of always adding <code>-u</code> to standardise on UTC when analysing</strong>, so you can align with other evidence straight away.</p>
 <p><code>date -d @</code> is a feature of the GNU version used on Linux. macOS's <code>date</code> has different syntax and doesn't accept a decimal point, so give it only the integer part:</p>
-<div class="language-console highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="gp">$ </span>date<span class="w"> </span>-j<span class="w"> </span>-u<span class="w"> </span>-r<span class="w"> </span><span class="m">1760230869</span>
+<div class="language-console highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="gp">$ </span>date<span class="w"> </span>-j<span class="w"> </span>-u<span class="w"> </span>-r<span class="w"> </span><span class="m">1760230869</span>
 </span></code></pre></div>
 <p>Other tools do the same. In Python, <code>datetime.fromtimestamp(1760230869.433, tz=timezone.utc)</code> gave <code>2025-10-12T01:01:09.433000+00:00</code> (actual output), and in PowerShell you can convert at millisecond precision with something like <code>[DateTimeOffset]::FromUnixTimeMilliseconds(1760230869433).UtcDateTime</code>.</p>
 <h3 id="awk-convert">6.3 All at once: <code>awk</code><a class="headerlink" href="#awk-convert" title="Permanent link">¶</a></h3>
 <p>Converting one line at a time is a neat trick, but useless for tens of thousands of lines. Use <code>awk</code> to change only the first field and leave the rest (actual output):</p>
-<div class="language-console highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{$1=strftime("%F %T", $1, 1); print $0}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-3
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="go">2025-10-12 01:01:09 531 10.10.7.11 TCP_MISS/200 17746 GET http://news.example/ - HIER_DIRECT/203.0.113.20 text/html</span>
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="go">2025-10-12 01:01:35 246 10.10.7.11 TCP_REFRESH_UNMODIFIED/304 303 GET http://news.example/ - HIER_DIRECT/203.0.113.20 -</span>
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="go">2025-10-12 01:01:41 12 10.10.7.11 TCP_MEM_HIT/200 5120 GET http://news.example/static/logo.png - HIER_NONE/- image/png</span>
+<div class="language-console highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{$1=strftime("%F %T", $1, 1); print $0}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-3
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="go">2025-10-12 01:01:09 531 10.10.7.11 TCP_MISS/200 17746 GET http://news.example/ - HIER_DIRECT/203.0.113.20 text/html</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="go">2025-10-12 01:01:35 246 10.10.7.11 TCP_REFRESH_UNMODIFIED/304 303 GET http://news.example/ - HIER_DIRECT/203.0.113.20 -</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="go">2025-10-12 01:01:41 12 10.10.7.11 TCP_MEM_HIT/200 5120 GET http://news.example/static/logo.png - HIER_NONE/- image/png</span>
 </span></code></pre></div>
 <p>Breaking the command down:</p>
 <ul>
@@ -16772,9 +16916,9 @@
 <ol>
 <li>
 <p><strong>Milliseconds disappear.</strong> <code>strftime</code> only goes to whole seconds. If event order matters down to milliseconds, append the decimal part like this (actual output):</p>
-<div class="language-console highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{ms=substr($1, index($1,".")); $1=strftime("%F %T", int($1), 1) ms; print}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-2
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="go">2025-10-12 01:01:09.433 531 10.10.7.11 TCP_MISS/200 17746 GET http://news.example/ - HIER_DIRECT/203.0.113.20 text/html</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="go">2025-10-12 01:01:35.705 246 10.10.7.11 TCP_REFRESH_UNMODIFIED/304 303 GET http://news.example/ - HIER_DIRECT/203.0.113.20 -</span>
+<div class="language-console highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{ms=substr($1, index($1,".")); $1=strftime("%F %T", int($1), 1) ms; print}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-2
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="go">2025-10-12 01:01:09.433 531 10.10.7.11 TCP_MISS/200 17746 GET http://news.example/ - HIER_DIRECT/203.0.113.20 text/html</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="go">2025-10-12 01:01:35.705 246 10.10.7.11 TCP_REFRESH_UNMODIFIED/304 303 GET http://news.example/ - HIER_DIRECT/203.0.113.20 -</span>
 </span></code></pre></div>
 <p><code>index($1,".")</code> finds the position of the dot, <code>substr</code> takes from the dot to the end (<code>.433</code>), and that's appended after the converted time.</p>
 </li>
@@ -16784,7 +16928,7 @@
 <li><strong>Some awks lack <code>strftime</code>.</strong> <code>strftime</code> started as a GNU awk (gawk) extension. In this work environment the default awk, mawk 1.3.4, ran the commands above, but older versions such as mawk 1.3.3 don't have it. If you get an error like "function strftime never defined", run it with <code>gawk</code>.</li>
 </ol>
 <p>You can chain this with other commands such as <code>grep</code>, e.g. <code>grep -F 'c2.example.net' access.log | awk '{$1=strftime("%F %T", $1, 1); print}'</code>: filter first, then convert. If you use it often, a shell alias is handy:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="nb">alias</span><span class="w"> </span><span class="nv">squidtime</span><span class="o">=</span><span class="s1">'awk '</span><span class="se">\'</span><span class="s1">'{$1=strftime("%F %T", $1, 1); print}'</span><span class="se">\'</span><span class="s1">''</span>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="nb">alias</span><span class="w"> </span><span class="nv">squidtime</span><span class="o">=</span><span class="s1">'awk '</span><span class="se">\'</span><span class="s1">'{$1=strftime("%F %T", $1, 1); print}'</span><span class="se">\'</span><span class="s1">''</span>
 </span></code></pre></div>
 <p>To put single quotes inside single quotes, it uses <code>'\''</code> (close the quote, one escaped quote, reopen). With this you can write <code>grep -F 'c2.example.net' access.log | squidtime</code> (tested in this work environment).</p>
 <h2 id="analysis">7. Analysis tools and direct analysis<a class="headerlink" href="#analysis" title="Permanent link">¶</a></h2>
@@ -16800,12 +16944,12 @@
 <p><strong>How to read the diagram:</strong> it stacks from bottom to top. On top of the plain-text log are line tools (grep, awk, etc.), and above them the scripting languages and structuring tools that combine them. The "meaning" at the top isn't a tool; it's what <strong>a person</strong> gets by interpreting. Grok is a pattern language that splits a log line into named fields; it comes back in Part 2's log aggregation.</p>
 <p>Automated tools and shell commands reduce vast data so <strong>outliers</strong> are easy to find. The machine points "look here", and the person looks there to find the data that answers the questions. A few examples run directly against the sample log (actual output):</p>
 <p><strong>Which sites got the most requests?</strong></p>
-<div class="language-console highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'$6!="CONNECT"{print $7}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span>-F/<span class="w"> </span><span class="s1">'{print $3}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="go">      4 news.example</span>
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="go">      3 api-telemetry-sync.example</span>
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="go">      2 parcel-redelivery.example</span>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="go">      1 files.example.net</span>
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="go">      1 c2.example.net</span>
+<div class="language-console highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'$6!="CONNECT"{print $7}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>awk<span class="w"> </span>-F/<span class="w"> </span><span class="s1">'{print $3}'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="go">      4 news.example</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="go">      3 api-telemetry-sync.example</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="go">      2 parcel-redelivery.example</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="go">      1 files.example.net</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="go">      1 c2.example.net</span>
 </span></code></pre></div>
 <ul>
 <li><code>awk '$6!="CONNECT"{print $7}'</code>: keeps only lines whose sixth field (method) isn't <code>CONNECT</code>, and prints the seventh field (URL). <code>CONNECT</code> lines have <code>host:443</code> in the URL field, which doesn't fit the next step, so they're excluded.</li>
@@ -16814,22 +16958,22 @@
 <li><code>sort -rn</code>: sorts by the count (<code>-n</code>), largest first (<code>-r</code>).</li>
 </ul>
 <p><strong>What were the results?</strong></p>
-<div class="language-console highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{print $4}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="go">      6 TCP_MISS/200</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="go">      1 TCP_TUNNEL/200</span>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="go">      1 TCP_REFRESH_UNMODIFIED/304</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="go">      1 TCP_MISS/302</span>
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="go">      1 TCP_MEM_HIT/200</span>
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="go">      1 TCP_DENIED/407</span>
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="go">      1 TCP_DENIED/403</span>
+<div class="language-console highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{print $4}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="go">      6 TCP_MISS/200</span>
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="go">      1 TCP_TUNNEL/200</span>
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="go">      1 TCP_REFRESH_UNMODIFIED/304</span>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="go">      1 TCP_MISS/302</span>
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="go">      1 TCP_MEM_HIT/200</span>
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a><span class="go">      1 TCP_DENIED/407</span>
+</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a><span class="go">      1 TCP_DENIED/403</span>
 </span></code></pre></div>
 <p><strong>Which PC received the most?</strong></p>
-<div class="language-console highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{b[$3]+=$5} END{for(c in b) print b[c], c}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="go">1847070 10.10.7.15</span>
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="go">98823 10.10.6.11</span>
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="go">48213 10.10.6.14</span>
-</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="go">29802 10.10.7.11</span>
-</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a><span class="go">3995 10.10.5.25</span>
+<div class="language-console highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="gp">$ </span>awk<span class="w"> </span><span class="s1">'{b[$3]+=$5} END{for(c in b) print b[c], c}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="go">1847070 10.10.7.15</span>
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="go">98823 10.10.6.11</span>
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="go">48213 10.10.6.14</span>
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="go">29802 10.10.7.11</span>
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="go">3995 10.10.5.25</span>
 </span></code></pre></div>
 <p><code>b[$3]+=$5</code> means "keep adding the reply size (field 5) per client address (field 3)", and <code>END{...}</code> means print the accumulated totals after reading the whole file.</p>
 <p>Taking the three results together gives an interpretation. <code>10.10.7.15</code> received by far the most because of the single <code>update.bin</code> file, and the same PC also requested the blocked C2 domain. <code>10.10.7.11</code> received little but has regular POSTs. The key point is that <strong>receiving little doesn't mean safe</strong>. Beacons are small by nature. So "which PC received the most" and "which PC sends regularly" are different questions, and you must ask both. These numbers are only a starting point, though; conclusions come after cross-checking endpoint, DNS and firewall records in the order from lesson 1.1.</p>
@@ -16847,7 +16991,7 @@
 <li>A proxy log line is a form with information in set fields, and which fields appear and in what order is set by the config's <code>logformat</code>.</li>
 <li>The ten fields of Squid's default format are time, response time, client IP, cache status/HTTP code, size, method, URL, user name, hierarchy status/server IP and MIME type.</li>
 <li>The time is UTC Unix time when the request <strong>finished</strong>; estimate the start as "time − response time".</li>
-<li>The HTTP status code tells you "what happened", and the cache status tells you whether there was real external communication. In Squid 7, <code>TCP_REFRESH_UNMODIFIED</code> replaces <code>TCP_REFRESH_HIT</code>, and <code>CONNECT</code> is logged as <code>TCP_TUNNEL</code>.</li>
+<li>The HTTP status code tells you "what happened", and the cache status tells you whether there was real external communication. In Squid 7, <code>TCP_REFRESH_UNMODIFIED</code> replaces <code>TCP_REFRESH_HIT</code>, and the status name on <code>CONNECT</code> lines depends on the version and on TLS interception (<code>TCP_TUNNEL</code>, <code>NONE_NONE</code> and so on), so filter <code>CONNECT</code> by the method field.</li>
 <li>The default format lacks User-Agent, Referer and readable time. The built-in <code>combined</code> format fills them in, but <code>%tl</code> is server local time. Squid 7 removed ident (<code>%ui</code>).</li>
 <li>Convert Unix time one line at a time with <code>date -u -d @number</code>, or all at once with awk's <code>strftime</code>. Leave the original untouched and save results to a new file.</li>
 <li>Automated tools and shell commands only point at outliers; a person finds the meaning by aligning them with other evidence.</li>
@@ -16855,7 +16999,7 @@
 <p>In the next lesson (1.4) we use all of these skills to reconstruct one employee's day from proxy logs alone.</p>
 <h2 id="review">Review questions<a class="headerlink" href="#review" title="Permanent link">¶</a></h2>
 <p><strong>Question 1.</strong> Put this default-format log line into words, with the time in UTC.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>1760231203.910    455 10.10.6.11 TCP_MISS/200 98211 GET http://parcel-redelivery.example/dl/label.zip - HIER_DIRECT/198.51.100.77 application/zip
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>1760231203.910    455 10.10.6.11 TCP_MISS/200 98211 GET http://parcel-redelivery.example/dl/label.zip - HIER_DIRECT/198.51.100.77 application/zip
 </span></code></pre></div>
 <details class="success">
 <summary>Answer and explanation</summary>
@@ -16877,7 +17021,7 @@
 <p><code>+1100</code> means 11 hours ahead of UTC, so in UTC it's 12:06:43 − 11 h = <strong>2025-10-12 01:06:43</strong>. The default format's first field is Unix time, independent of time zone, so it's <strong>1760231203.xxx</strong>, the same as question 1 (the milliseconds are unknown because the combined format doesn't carry them). Unix time not changing with the server's time zone is a strength of the default format; with <code>%tl</code> formats you must read the trailing zone. Logging with <code>%tg</code> (GMT) from the start avoids this conversion.</p>
 </details>
 <p><strong>Question 5. (Reading a command)</strong> Explain step by step what this command does, and how the result changes if you remove the first <code>sort</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>awk<span class="w"> </span><span class="s1">'{print $3}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-5
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>awk<span class="w"> </span><span class="s1">'{print $3}'</span><span class="w"> </span>access.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span><span class="p">|</span><span class="w"> </span>uniq<span class="w"> </span>-c<span class="w"> </span><span class="p">|</span><span class="w"> </span>sort<span class="w"> </span>-rn<span class="w"> </span><span class="p">|</span><span class="w"> </span>head<span class="w"> </span>-5
 </span></code></pre></div>
 <details class="success">
 <summary>Answer and explanation</summary>
