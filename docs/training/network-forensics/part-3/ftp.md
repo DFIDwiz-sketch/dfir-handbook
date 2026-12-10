@@ -111,6 +111,19 @@ sequenceDiagram
 
 **What to look for:** The data connection's arrow points **from the server to the client**. If you only see that connection in firewall logs or flows, it looks like "the server connected to the user's PC first", which would normally be a suspicious direction. Once you know it's FTP active mode, it's perfectly natural. Turn that around, though: before you wave off an inbound connection from an outside server to an internal PC as "probably active FTP", check whether the PC sent a `PORT` to port 21 on that server just beforehand. We'll see for ourselves in section 5 that the server's source port isn't necessarily 20.
 
+**Why is the `PORT` port 1024 or above?** In active mode, the port the client announces is almost always 1024 or higher (like 35259 in Figure 2). There are two reasons. First, on Unix-like systems ports below 1024 are **privileged ports** that need administrator rights to open, so an ordinary FTP client waits on a high ephemeral port handed out by the operating system. Second, servers block it too. `PORT` is a request to "connect to this port at this address", so by writing another machine's address and port you can use the FTP server as **a stepping stone that connects on your behalf** (the FTP bounce attack). That's why the FTP security recommendations (RFC 2577) advise servers not to open data connections to ports below 1024. Turn that around: if a `PORT` in a capture names an address that isn't the client itself, or a well-known port like `25`, `80` or `445`, suspect **an attempt to use the server as a stepping stone** rather than a normal transfer.
+
+### 3.4 Capture filters: by port or by address? { #capture-filter }
+
+The difference between the two modes shows up as soon as you choose a capture filter (BPF, [lesson 1.7](../part-1/bpf.md)) for FTP.
+
+- **With only `tcp port 21`** you keep just the control connection. Commands, file names and the account are visible, but **none of the file contents** survive.
+- **`tcp port 21 or tcp port 20`** only works when active-mode data comes from the server's port 20, the RFC 959 default. Passive-mode data connections go to the server's high ports (50000 to 50010 on this practice server), so they're all lost. Working through the connection list in section 5, the only things this filter would catch in this capture are the two control connections (streams 0 and 4). The practice server opened its active-mode connections from ports other than 20 as well (40123 and 55019), so all five data connections would be lost.
+- **Capturing by the server's address (`host 10.10.1.30`)** is the most reliable. That's what section 4.1 did. Every connection to or from that server survives, whatever the port or mode. If you don't know the server, or there are several, capturing by the suspect client's address works too.
+- If the volume is too high and you need to narrow it down, you can combine **the control port with the server's passive port range** (`tcp port 21 or tcp portrange 50000-50010`). But you need to know the server's configuration, and you can still miss active mode, so it's safer to add an address condition.
+
+In short, capture FTP **by address, not by port**, because the data connection's port is settled on the fly in the conversation inside the control connection.
+
 ## 4. Small example: capturing a session with a practice server { #small-example }
 
 ### 4.1 Setting up and capturing { #capture }
