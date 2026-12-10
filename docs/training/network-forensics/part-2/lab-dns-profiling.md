@@ -15,7 +15,7 @@ tags:
     - Finding anomalies: resolver bypass, NXDOMAIN surges and DGAs, TXT tunnelling, a C2 waking up from `127.0.0.1`, look-alike domains
     - Separating them from **everyday noise**: the mail server's PTRs, typos, browsers' interception-detection queries
     - **Scoping**: starting from the names you found to locate other infected PCs and infection times
-    - **Pivoting from a single threat intel IP**: IP → names whose answers contain it → PCs that asked → period per PC, and what the cache hides when the collection point is outside the resolver
+    - **Pivoting from a single threat intel IP**: IP → names whose answers contain it → PCs that asked → period per PC, what the cache hides when the collection point is outside the resolver, and, the other way round, the PCs outside the sensor's view that show up when the resolver asks more
     - Writing results up as facts, hypotheses, evidence still needed and observation limits
 
 !!! note "Lab environment and notation"
@@ -636,6 +636,32 @@ On the first query (03:06:15), the resolver asked outside, got an answer with a 
 - Queries **outside the evidence window** obviously aren't there. If the infection began before the data (like `10.10.3.15`), request earlier records (lesson 2.4, section 7.1).
 - A DNS answer is the address **at that time**. Check that query times overlap the period the report says the address was malicious.
 
+### 11.5 The other way round: when the resolver asks more than the PCs you can see { #resolver-surplus }
+
+Section 11.4 was about names looking **rarer** outside because of the cache. The opposite case happens too. Suppose the inside sensor covers only part of the office (another floor, the wireless network or VPN users don't pass it), but you also have the record outside the resolver, or the resolver's own log. If **the resolver asks upstream more often than the queries of the PCs you can see would explain**, some PC the sensor can't see is asking for that name.
+
+`update-check.example.org` is a good name to test this on. Its query interval (20 minutes) is longer than its TTL (300 seconds), so, as section 11.4 showed, each query inside led to exactly one query outside (85 inside, 85 outside). For a name the cache doesn't merge like this, you can line up the two records hour by hour and compare counts.
+
+```bash
+for f in inside/dns.log outside/dns.log; do
+  echo "== $f"
+  jq -r 'select(.query=="update-check.example.org") | .ts | strftime("%H")' "$f" | sort | uniq -c
+done
+```
+
+- `strftime("%H")`: keeps only the hour (UTC) of each query, so you count queries per hour.
+- Run the same command on both locations' `dns.log` and compare the lines for the same hour.
+
+**(Hypothetical example, not this lab's data)** If one hour shows 6 inside and 9 outside, 3 queries came from clients the inside sensor didn't see. And if the last visible PC stopped asking at 23:52 inside, but outside the same name keeps being asked every 20 minutes into the next day, **some PC somewhere is still asking**. To confirm, find the real client addresses in the resolver's own query log (the analytic log on a Windows DNS server, lesson 2.7).
+
+Keep in mind when this comparison works, and its traps.
+
+- **It's hard to use on names the cache merges.** If a name is asked more often than its TTL, the outside count is far lower than the inside count anyway (like `recipes.example.net` in section 11.4), so a "surplus" is hard to measure. Compare instead **the first query after each cache expiry**: if an upstream query went out at a time when no visible PC asked, it's the same signal.
+- **Resolvers also ask on their own.** Refreshing a record just before it expires (prefetch), DNSSEC validation queries and forwarder settings can all make the resolver query upstream with no PC behind it. If the surplus queries sit regularly just before TTL expiry, suspect this first and check the resolver's configuration.
+- **Both records need the same time base.** Clock skew or a time zone mismatch will throw off an hour-by-hour comparison (lesson 2.14, step 2).
+
+**What this means for investigations:** don't assume the sensor sees every PC. If you have even one record from the resolver's side, simply counting whether anything is left over that the visible PCs' queries can't explain gives you a lead on **infected PCs outside the sensor's view**.
+
 ## 12. Writing it up { #report }
 
 - **Observations (facts):**
@@ -677,6 +703,7 @@ On the first query (03:06:15), the resolver asked outside, got an answer with a 
 - TTLs separate fresh answers (original value) from cached ones (counted down), which lets you state the **window** in which a record changed.
 - From a single threat intel IP, I pivoted **answer → name → PC → period**. `answers` includes CNAMEs, so names reached via an alias were caught too, and periods grouped by (PC, name) separated infected PCs, a likely infection vector, a PC that may not have run anything yet, and shared-hosting noise.
 - Outside the resolver, every source appears as the resolver, and names asked more often than their TTL showed up only once per TTL because of caching (20 → 2). Names asked less often than their TTL showed up in full.
+- Conversely, if the resolver queries upstream more often than the visible PCs' queries explain, or keeps going after they stop, there are **PCs the sensor can't see**. It's easiest to compare on names the cache doesn't merge (interval > TTL), after filtering out the resolver's own queries (prefetch and the like).
 - Results were written up as facts, hypotheses, evidence needed and limits.
 
 ## Review questions { #review }
@@ -735,6 +762,11 @@ On the first query (03:06:15), the resolver asked outside, got an answer with a 
 
 ??? success "Answer and explanation"
     Even with two PCs asking every 20 minutes, the resolver would only ask outside once an hour, so over roughly 18 hours from 06:12 to 23:52 it would appear **about 18 times** (versus 85 inside). And when the second PC starts asking at 13:41, the outside rhythm **doesn't change at all**, because the cache merges both PCs' queries into one. From the outside record alone you'd read "one PC, hourly" and miss the second infection (13:41). You need the inside record or the resolver's query log to know how many PCs and when a new infection started.
+
+**Question 12. (Interpretation)** In the inside sensor's record, the last PC to ask for `update-check.example.org` stopped at 23:52. But in the record outside the resolver, queries for the same name continue every 20 minutes until 02:00 the next day. What do you suspect, and how do you confirm it?
+
+??? success "Answer and explanation"
+    This name's query interval (20 minutes) is longer than its TTL (300 seconds), so each client query leads to one upstream query (section 11.4). The upstream queries after 23:52 therefore most likely mean **a client the inside sensor can't see** is still asking every 20 minutes (section 11.5), and the unchanged 20-minute rhythm suggests the same malware. To confirm: ① find the real client address at those times in the resolver's own query log; ② check whether that address lies outside the sensor's segment (another floor, wireless, VPN, etc.); ③ rule out the resolver asking on its own (prefetch just before expiry and the like) from its configuration and rhythm — prefetch would sit just before TTL expiry, not on a 20-minute beat. Assume the sensor's view equals the scope of infection and you'll miss PCs like this.
 
 ## References { #references }
 
