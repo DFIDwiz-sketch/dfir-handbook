@@ -1,0 +1,32 @@
+---
+title: "Part 4 — Analysis Tools, Wireless & Full-Packet Hunting"
+tags:
+  - training
+  - network-forensics
+---
+
+# Part 4 — Analysis Tools, Wireless & Full-Packet Hunting { #part-4 }
+
+!!! abstract "What Part 4 covers"
+    It starts with **email (SMTP)**, the last leg of almost every phishing attack. After learning how to read the path a message takes and its headers, the SMTP dialogue, attachments (MIME), authentication and encryption, you'll use tools that automatically pull files and messages out of a capture to hunt down phishing mail. Next comes **wireless networking** (802.11): its structure, its frames and the traces attacks leave. Then you'll use command-line tools to slice up big captures and recover files. Finally, you'll index full packets with **Arkime** and hunt through them, and process lots of pcap files in one go with a script.
+
+## Lessons { #lessons }
+
+| Lesson | Topic | Status |
+| --- | --- | --- |
+| [4.1](email-path-and-headers.md) | How email gets delivered: MUA, MSA, MTA, MX, MDA, and reading Received headers | Published |
+| [4.2](smtp-dialogue.md) | Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS | Published |
+| 4.3 | Automated extraction tools: NetworkMiner and CapLoader | In preparation |
+| 4.4 | Lab guide: finding phishing mail and risky attachments in a mail capture | In preparation |
+| 4.5 | Wireless basics: BSS, ESS, IBSS, monitor mode and capture hardware | In preparation |
+| 4.6 | Reading 802.11 frames: management, control and data frames, four addresses and ToDS/FromDS | In preparation |
+| 4.7 | Wireless attacks and their traces: deauthentication, rogue APs, key reinstallation and detection | In preparation |
+| 4.8 | A command-line toolkit: tcpflow, ngrep, editcap, tcpxtract, scapy and more | In preparation |
+| 4.9 | Lab guide: analysing an intrusion pcap with command-line tools | In preparation |
+| 4.10 | Arkime: architecture, loading pcaps, query syntax, Hunt and Connections | In preparation |
+| 4.11 | Lab guide: full-packet hunting with Arkime | In preparation |
+| 4.12 | Lab guide: processing many pcap files in a loop | In preparation |
+
+## Back to the series { #back }
+
+[Network Forensics home](../index.md)

@@ -56,9 +56,9 @@ flowchart TD
 
     ---
 
-    자동 추출 도구, 명령줄 도구로 대량 분석하기, 무선 네트워크 증거, Arkime로 전체 패킷 헌팅.
+    메일(SMTP)의 경로와 머리글, 자동 추출 도구, 무선 네트워크 증거, 명령줄 도구로 대량 분석하기, Arkime로 전체 패킷 헌팅. (작성 중)
 
-    :octicons-clock-24: 준비 중
+    [:octicons-arrow-right-24: 4부](part-4/index.md)
 
 -   :material-lock-open-variant:{ .lg .middle } **5부 · 암호화, 프로토콜 리버싱, OPSEC과 인텔리전스**
 
