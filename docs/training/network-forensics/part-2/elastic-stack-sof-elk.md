@@ -260,6 +260,15 @@ SOF-ELK can act as a live collector too, and older material lists ports for sysl
 !!! info "[Changed] Network inputs listed on the current wiki"
     The official wiki's input page (checked 2026-11-05) lists only **NetFlow v5, v9 and IPFIX (UDP 9995)** as a network input, noting that the firewall port must be opened first. Whether those syslog, HTTPD and RELP ports still exist in the current release isn't confirmed by that page; check the introduction dashboard and documentation of the release you're using.
 
+!!! info "[Supplement] Ports confirmed from the current release's configuration files (checked 2026-12-10)"
+    I downloaded the Logstash input files directly from the configuration branch the v20260706 release uses (`public/v20260706`) in the official repository.
+
+    - `0004-input-syslog.conf`: the syslog input listens on **TCP and UDP 5514**, and the RELP input on **TCP 5516**. The older ports above are still there in the current release.
+    - `0000-input-beats.conf`: the Beats input is on **TCP 5044**. Going by its comments and tag (`process_archive`), it's less a live entry point from outside and more the path the VM's own Filebeat uses to hand over files from the ingest directories. So it differs from older material's "Filebeat on 5516".
+    - I couldn't find an input file for HTTPD logs on 5515. I couldn't list the files, so I searched by guessing names; I won't claim it's gone.
+
+    In practice, the surest check is inside the VM: see which ports Logstash actually has open, for example with `sudo ss -tulpn | grep java`.
+
 ### 4.3 Built-in dashboards { #sof-elk-dashboards }
 
 Because SOF-ELK's data loading and parsing are predictable, it ships with default dashboards.
@@ -285,7 +294,7 @@ Because SOF-ELK's data loading and parsing are predictable, it ships with defaul
 - grok turns human-readable logs into fields; the SSH pattern above worked as is. **[Caution]** `COMBINEDAPACHELOG` truncated a User-Agent containing an escaped quote without a failure tag, and put Ubuntu's `%O` under a "body bytes" name. **[Changed]** Field names are ECS.
 - Year-less syslog got the current year in Logstash too and landed in the future; taking the year from the path, as SOF-ELK does, fixed it.
 - I filtered with KQL and aggregated with ES|QL's `KQL()` and `STATS`. **[Correction]** The default analyzer splits on `/`, `-` and whitespace, but not on `.` between letters, so `host:lab` returned zero. Kibana's default time range is the last 15 minutes.
-- SOF-ELK is an investigation-oriented Elastic Stack with parsers and dashboards. **[Changed]** Release v20260706 (Ubuntu 26.04, Elastic 9.4.3, x86 and ARM), more input types, Filebeat 9's 1,024-byte rule, and the wiki now lists NetFlow (UDP 9995) as the network input.
+- SOF-ELK is an investigation-oriented Elastic Stack with parsers and dashboards. **[Changed]** Release v20260706 (Ubuntu 26.04, Elastic 9.4.3, x86 and ARM), more input types, Filebeat 9's 1,024-byte rule, and the wiki now lists NetFlow (UDP 9995) as the network input. **[Supplement]** The configuration files show syslog 5514 and RELP 5516 are still in the current release, and Beats uses 5044.
 
 ## Review questions { #review }
 
@@ -330,6 +339,7 @@ Because SOF-ELK's data loading and parsing are predictable, it ships with defaul
 - Elastic, [Logstash documentation](https://www.elastic.co/docs/reference/logstash) (inputs, filters, outputs, grok, date, ECS compatibility), [Kibana Query Language](https://www.elastic.co/docs/explore-analyze/query-filter/languages/kql), [ES|QL](https://www.elastic.co/docs/explore-analyze/query-filter/languages/esql), [Elastic Common Schema](https://www.elastic.co/docs/reference/ecs), [the standard analyzer and `_analyze` API](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer), [Filebeat filestream input (fingerprint)](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream).
 - Unicode, [UAX #29: Unicode Text Segmentation](https://www.unicode.org/reports/tr29/) (word-boundary rules).
 - Wiki pages "Virtual Machine README" and "Inputs and Preprocessing" in the official SOF-ELK repository (checked 2026-11-05: release v20260706, Ubuntu 26.04, Elastic 9.4.3, ingest directories, Filebeat 9 caveats, NetFlow input).
+- `configfiles/0004-input-syslog.conf` and `configfiles/0000-input-beats.conf` on the `public/v20260706` branch of the official SOF-ELK repository (checked 2026-12-10: syslog 5514, RELP 5516, Beats 5044).
 - MaxMind, [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data).
 
 !!! note "About this page"

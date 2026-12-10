@@ -260,6 +260,15 @@ SOF-ELK는 실시간 수집기로도 쓸 수 있고, 예전 자료들은 syslog(
 !!! info "[변경됨] 현재 위키에 적힌 네트워크 입력"
     2026-11-05에 확인한 공식 위키의 입력 문서에는 네트워크 입력으로 **NetFlow v5·v9·IPFIX(UDP 9995)**&#8203;만 적혀 있고, 먼저 방화벽 포트를 열어야 한다고 합니다. 그 syslog·HTTPD·RELP 포트가 현재 배포판에서 어떻게 되는지는 이 문서로 확인되지 않았으니, 쓰려는 배포판의 소개 대시보드와 문서로 확인하세요.
 
+!!! info "[보충] 현재 배포판의 설정 파일로 확인한 포트 (확인: 2026-12-10)"
+    공식 저장소에서 2026-07-06판이 쓰는 설정 브랜치(`public/v20260706`)의 Logstash 입력 파일을 직접 받아 봤어요.
+
+    - `0004-input-syslog.conf`: syslog 입력이 **TCP·UDP 5514**, RELP 입력이 **TCP 5516**이에요. 위의 예전 포트가 현재 배포판에도 그대로 있어요.
+    - `0000-input-beats.conf`: Beats 입력은 **TCP 5044**예요. 설정 주석과 태그(`process_archive`)를 보면, 바깥에서 실시간으로 받는 입구라기보다 가상 머신 안의 Filebeat가 수집 디렉터리의 파일을 넘기는 통로예요. 그래서 예전 자료의 "Filebeat는 5516"과는 달라요.
+    - HTTPD 로그용 5515 입력 파일은 찾지 못했어요. 파일 목록을 볼 수 없어 이름을 짐작해 찾아본 것이라 "없다"고 단정하진 않을게요.
+
+    실제로 쓸 때는 가상 머신 안에서 `sudo ss -tulpn | grep java`처럼 Logstash가 실제로 열어 둔 포트를 확인하는 게 가장 확실해요.
+
 ### 4.3 기본 대시보드 { #sof-elk-dashboards }
 
 SOF-ELK는 넣는 데이터와 해석 설정이 정해져 있으니, 기본 대시보드도 함께 제공합니다.
@@ -285,7 +294,7 @@ SOF-ELK는 넣는 데이터와 해석 설정이 정해져 있으니, 기본 대�
 - grok은 사람이 읽는 로그를 필드로 나눕니다. 앞의 SSH 패턴이 그대로 동작했습니다. **[주의]** `COMBINEDAPACHELOG`은 이스케이프된 따옴표가 든 User-Agent를 실패 표시 없이 잘랐고, Ubuntu의 `%O`를 "본문 바이트"라는 이름에 넣었습니다. **[변경됨]** 필드 이름은 ECS입니다.
 - 연도 없는 syslog는 Logstash에서도 현재 연도가 붙어 미래로 들어갔고, SOF-ELK처럼 경로의 연도를 쓰면 바로잡혔습니다.
 - KQL로 거르고, ES|QL의 `KQL()`과 `STATS`로 집계도 했습니다. **[정정]** 기본 분석기는 `/`, `-`, 공백에서 나누지만 `.`은 글자 사이에서 나누지 않아 `host:lab`이 0건이었습니다. Kibana의 기본 시간 범위는 지난 15분입니다.
-- SOF-ELK는 해석 설정과 대시보드를 갖춘 조사용 Elastic Stack입니다. **[변경됨]** 2026-07-06판(Ubuntu 26.04, Elastic 9.4.3, x86·ARM), 입력 종류 확대, Filebeat 9의 1,024바이트 규칙, 위키에 적힌 네트워크 입력은 NetFlow(UDP 9995).
+- SOF-ELK는 해석 설정과 대시보드를 갖춘 조사용 Elastic Stack입니다. **[변경됨]** 2026-07-06판(Ubuntu 26.04, Elastic 9.4.3, x86·ARM), 입력 종류 확대, Filebeat 9의 1,024바이트 규칙, 위키에 적힌 네트워크 입력은 NetFlow(UDP 9995). **[보충]** 설정 파일로 보면 syslog 5514와 RELP 5516은 현재 배포판에도 있고, Beats는 5044.
 
 ## 복습 문제 { #review }
 
@@ -330,6 +339,7 @@ SOF-ELK는 넣는 데이터와 해석 설정이 정해져 있으니, 기본 대�
 - Elastic, [Logstash 설명서](https://www.elastic.co/docs/reference/logstash) (입력·필터·출력, grok, date, ECS 호환), [Kibana Query Language](https://www.elastic.co/docs/explore-analyze/query-filter/languages/kql), [ES|QL](https://www.elastic.co/docs/explore-analyze/query-filter/languages/esql), [Elastic Common Schema](https://www.elastic.co/docs/reference/ecs), [standard 분석기와 `_analyze` API](https://www.elastic.co/docs/reference/text-analysis/analysis-standard-analyzer), [Filebeat filestream 입력(fingerprint)](https://www.elastic.co/docs/reference/beats/filebeat/filebeat-input-filestream).
 - Unicode, [UAX #29: Unicode Text Segmentation](https://www.unicode.org/reports/tr29/) (단어 경계 규칙).
 - SOF-ELK 공식 저장소의 위키 문서 "Virtual Machine README"와 "Inputs and Preprocessing"(2026-11-05 확인: 2026-07-06판, Ubuntu 26.04, Elastic 9.4.3, 입력 디렉터리, Filebeat 9 주의 사항, NetFlow 입력).
+- SOF-ELK 공식 저장소의 `public/v20260706` 브랜치 `configfiles/0004-input-syslog.conf`, `configfiles/0000-input-beats.conf`(2026-12-10 확인: syslog 5514, RELP 5516, Beats 5044).
 - MaxMind, [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data).
 
 !!! note "이 페이지에 대하여"
