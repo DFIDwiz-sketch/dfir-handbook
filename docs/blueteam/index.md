@@ -34,6 +34,14 @@ The defender's side of the handbook: hands-on **packet and log investigations**,
 
     [:octicons-arrow-right-24: Playbooks](playbooks/index.md)
 
+-   :material-shield-search:{ .lg .middle } **Blue Team in the AI Era**
+
+    ---
+
+    Learn to investigate AI-assisted activity by comparing tool calls with Windows execution records.
+
+    [:octicons-arrow-right-24: Module 0 · Foundations · 0.1 What are LLMs and agents?](ai-defense/module-0/llm-and-agents.md)
+
 </div>
 
 ## How the three fit together { #how-they-fit }

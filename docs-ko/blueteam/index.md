@@ -34,6 +34,14 @@ tags:
 
     [:octicons-arrow-right-24: 플레이북](playbooks/index.md)
 
+-   :material-shield-search:{ .lg .middle } **AI 시대의 블루팀**
+
+    ---
+
+    도구 호출과 Windows 실행 기록을 대조하며 AI가 관여한 활동을 조사하는 법을 배웁니다.
+
+    [:octicons-arrow-right-24: 모듈 0 · 준비 · 0.1 LLM과 에이전트는 무엇인가](ai-defense/module-0/llm-and-agents.md)
+
 </div>
 
 ## 세 가지의 관계 { #how-they-fit }
