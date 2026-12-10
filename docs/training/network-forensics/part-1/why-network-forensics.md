@@ -257,7 +257,7 @@ The year-by-year trend from the same report cited in the older material shows th
 | Found via external notification | — | — | 320 | 186 | 141 | 73 | 28 |
 | Found internally | — | — | 56 | 57.5 | 30 | 12 | 18 |
 
-In ten years the median dropped from over a year to about three weeks, which says the industry's detection and response improved that much. And in every year, **cases learned of through outside notification had stayed hidden longer** than those found internally. Outside notification comes from law enforcement, security researchers or regulators, and by the time they notice, the intrusion is often long under way.
+In ten years the median dropped from over a year to about three weeks, which says the industry's detection and response improved that much. And in every year, **cases learned of through outside notification had stayed hidden longer** than those found internally. Work out the ratio from the table and it was 3 to 6 times from 2015 to 2020 (186 days against 57.5 in 2017 is about 3.2 times), then narrowed to about 1.6 times in 2021 (28 days against 18). You'll often hear that externally notified breaches run "three times longer", but the ratio moves from year to year, so check the latest report rather than quoting a fixed figure. Outside notification comes from law enforcement, security researchers or regulators, and by the time they notice, the intrusion is often long under way.
 
 A few cautions when reading these tables.
 
