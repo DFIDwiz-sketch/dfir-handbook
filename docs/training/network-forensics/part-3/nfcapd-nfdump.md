@@ -406,6 +406,38 @@ The first has an unclosed bracket, and the second has a space between the number
 
 Two common filter mistakes are worth pointing out. `src host` and `dst host` refer to **the direction of the flow record**. In the response flow a server sends to a PC, the source is the server (lesson 3.1). So use `host` for "everything involving the PC" and `src host` for "only what the PC sent". And a filter that **excludes the internal range**, such as `not dst net 10.10.0.0/16`, is only right if you know every internal range the company uses. If there are other private ranges or a VPN range, include them too.
 
+### 6.1 A flag matches whenever it is set { #flag-filters }
+
+`flags S` selects **every flow with S set**: SYN only, SYN with ACK, SYN with RST. To select **one exact combination**, write the flag value in hex. The bit values are FIN `0x01`, SYN `0x02`, RST `0x04`, PSH `0x08`, ACK `0x10` and URG `0x20`. In 1.7.3, a hex value kept **only flows with exactly that combination**. I checked this with a small test folder `ft` holding three flows (SYN only to `10.0.0.2`, SYN then RST to `.3`, SYN then ACK to `.4`).
+
+```bash
+for q in 'flags S' 'flags 0x02' 'flags S and not flags A'; do
+  echo "== $q"; nfdump -R ft -q -o 'fmt:%da %flg' "$q"
+done
+```
+
+**(Actual output)**
+
+```text
+== flags S
+        10.0.0.2 ......S.
+        10.0.0.3 .....RS.
+        10.0.0.4 ...A..S.
+== flags 0x02
+        10.0.0.2 ......S.
+== flags S and not flags A
+        10.0.0.2 ......S.
+        10.0.0.3 .....RS.
+```
+
+`flags S and not flags A` means "sent a SYN but never an ACK". So it also includes a connection where the other side answered with SYN/ACK and the sender cut it off with a RST (`.3`). To see only **attempts that got no answer**, select with `flags 0x02` (flows with nothing but SYN in that direction), then check that there really is no record in the other direction (section 10, step 5). The filter engine has changed between versions (section 12), so run this test once before relying on it with a different nfdump version.
+
+### 6.2 Filtering by AS number { #as-filters }
+
+If the exporting device knows BGP, records carry the source and destination **AS numbers**. Then you can use filters such as `src as 64500` and `dst as 64500`, and the statistics `-s srcas` and `-s dstas`. The useful move in an investigation is **widening to the "Internet neighbourhood"**. If a confirmed-malicious address sits in a hosting provider's AS, the attacker may have rented other servers from the same provider. So you pull out every internal address that talked to that whole AS with `-A srcip,dstip 'dst as <number>'`.
+
+Watch out for two things. First, records for private addresses and records from devices that don't know AS numbers have an AS of **0**. Flows built from a pcap, like this lesson's practice data, were all 0 as well (checked directly). So if this filter matches nothing, that does not mean "there was no traffic with that AS". Such records need AS information added later from an address-to-AS database (the GeoIP data in lesson 1.14, lesson 3.4), and you should note that database's date. Second, being in the same AS only means the same provider. **It is not evidence of the same attacker.**
+
 ## 7. Output formats: how to show it { #output }
 
 Choose the shape of the output with `-o`.
@@ -416,6 +448,7 @@ Choose the shape of the output with `-o`.
 - `csv`, `json`: for handing off to other tools.
 - `"fmt:…"`: pick the columns yourself.
 - `null`: summary only, no records.
+- `line6`, `long6`, `extended6`: formats that show IPv6 addresses **in full**. The default formats shorten long IPv6 addresses for readability, so use these when you copy an address down or compare it with another tool.
 
 The `fmt:` fields you'll use most are: `%ts` start, `%te` end, `%td` duration, `%pr` protocol, `%sa` and `%da` addresses, `%sp` and `%dp` ports, `%sap` and `%dap` address and port, `%flg` TCP flags, `%pkt` packets, `%byt` bytes, `%bpp` bytes per packet, `%fl` number of flows combined, and `%ra` the exporting device's address.
 
@@ -479,6 +512,8 @@ Date first seen             Duration     Proto      Src IP Addr:Port          Ds
 ```
 
 195 lines became two. The last column, `Flows`, tells you how many pieces were merged (97 and 98). The pieces cut every 300 seconds by the active timeout have been restored into "one connection lasting about nine hours from 09:02". What did we lose? The merged lines don't show **the distribution over time**, such as how much went back and forth in each five-minute period. If you need that, look at the records before merging.
+
+Be careful with ICMP too. ICMP has no ports, so nfdump puts **the ICMP type and code** in the destination port column (for example, `8.0` is an echo request). A monitoring device pinging the same target every five minutes therefore produces the same 5-tuple each time, and `-a` merges it into **one line with a 24-hour duration**. There was no connection lasting all day. For lines like this, look at `%fl` (the number of merged records) as well.
 
 ### 8.2 `-A`: grouping by the fields you choose { #aggregate-A }
 
@@ -650,7 +685,7 @@ Date first seen         Date last seen               Src IP Addr         Dst IP 
 
 About 20 minutes before sending data out, between 01:40 and 01:50, **the file server sent 354.7 MB to this PC** (seven connections). So that was part of the file server's 663 MB from step 1. And the rest? Look at `'src host 10.10.1.20 and bytes > 40M'` and you'll find a connection of about 308 MB to the backup server (`10.10.1.30:22`) starting at 01:00 (split into two records). The "might be the nightly backup" from step 1 turns out to be right.
 
-**Step 5: and before that?** Look at who made the most flows with SYN but no ACK, that is, **connection attempts that got no response**, during this period.
+**Step 5: and before that?** Look at who made the most flows with SYN but no ACK, that is, **attempts that never completed the connection**, during this period.
 
 ```bash
 nfdump -R flows -t $W -s srcip/flows -n 3 'flags S and not flags A'
@@ -673,7 +708,7 @@ Dst Port    Flows(%)
 60
 ```
 
-`10.10.6.17` was the only address making such attempts in this period, and its 120 attempts went half each to **445 (SMB) and 3389 (Remote Desktop) on 60 addresses in the server range**. The first record is at 01:32:07 and the last at 01:32:36, just over 30 seconds. Let's also see which addresses responded.
+`10.10.6.17` was the only address making such attempts in this period, and its 120 attempts went half each to **445 (SMB) and 3389 (Remote Desktop) on 60 addresses in the server range**. The first record is at 01:32:07 and the last at 01:32:36, just over 30 seconds. Notice too that there are 120 flows but 123 packets. That means 117 flows ended with a single SYN and 3 flows sent a RST after the SYN. As section 6.1 showed, this filter picks up not only attempts that got no answer but also **attempts that got an answer and still didn't complete the connection**. Let's see which addresses responded.
 
 ```bash
 nfdump -R flows -t 2026/11/03.01:32:00-2026/11/03.01:33:00 -q -O tstart \
@@ -719,6 +754,7 @@ There are three SYN/ACKs (`...A..S.`, open) and five RSTs (`...A.R..`, closed), 
 - Use `-R` for a directory or a file range, and `-I` for a summary. If `Sequence failures` isn't 0, suspect missing records.
 - In 1.7.3, `-t` keeps only flows that **start and end inside the window**. Make your windows generous.
 - Filters resemble BPF but are a different language; check them with `-Z`. `src` and `dst` are the record's direction.
+- `flags S` selects every flow with S set; a hex value (`flags 0x02`) selects only that exact combination. `flags S and not flags A` also contains connections that were answered and then cut off. An AS filter can't sort records whose AS is 0 (private addresses, flows built from a pcap).
 - `-a` rejoins the pieces, `-b` merges both directions, and `-A` groups by the fields you choose. Use `-n`, not `-c`, for the top N.
 - `-s` is the fastest tool for a first question, but elements such as `dstport` follow the record's direction, so ephemeral ports get mixed in.
 - Flows can narrow things down to "what went where, and how much", but "which files, and who" needs other evidence.
