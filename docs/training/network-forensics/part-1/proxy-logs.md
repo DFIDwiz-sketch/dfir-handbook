@@ -99,11 +99,22 @@ Common cache statuses, checked against the status name list in Squid 7's source:
 | `TCP_REFRESH_MODIFIED` | Asked, found it had changed, fetched it again | Contact with the server, new content |
 | `TCP_DENIED` | Denied by access control (`http_access`) | Block policy or authentication failure. The attempt still happened |
 | `TCP_TUNNEL` | Opened a `CONNECT` tunnel and relayed as-is | Uninspected HTTPS, etc. Content unknown |
-| `NONE` family | Ended before processing, e.g. by an error | Malformed request, connection failure, etc. |
+| `NONE` family | No ordinary cache handling took place | Malformed requests and connection failures, but also the **normal** `CONNECT` line of a TLS-intercepting proxy (see below) |
 
 Statuses sometimes carry a suffix such as `_ABORTED` (cut off midway) or `_TIMEDOUT`. For example, `TCP_MISS_ABORTED/200` means "was fetching from the server and got cut off", so the size may not be the whole file.
 
 **[Changed]** Older example logs often show `TCP_REFRESH_HIT/304`. That name isn't in Squid 7's status name list; the same case is logged as `TCP_REFRESH_UNMODIFIED` (checked 2026-11-05 in Squid 7 source `src/LogTags.cc`). When reading logs from older servers, recognise both the old and current names. Also, depending on the Squid version, `CONNECT` lines appear as `TCP_MISS/200` or `TCP_TUNNEL/200`, so when looking for `CONNECT` it's safer to filter on **the method field (field 6)** than on the status name.
+
+**[Supplement] What `CONNECT` lines look like on a TLS-intercepting proxy.** I ran Squid 6.14 with lesson 1.2's `peek` → `splice` exception → `bump` rules and sent one request to an intercepted site and one to an excepted site (actual output, hypothetical names):
+
+```text
+1796868808.914     11 127.0.0.1 NONE_NONE/200 0 CONNECT files.lab.example:8443 - HIER_DIRECT/127.0.0.1 -
+1796868808.915      0 127.0.0.1 TCP_MISS/200 5311 GET https://files.lab.example:8443/ - HIER_DIRECT/127.0.0.1 text/html
+1796868808.921      1 127.0.0.1 NONE_NONE/200 0 CONNECT bank.lab.example:8443 - HIER_NONE/- -
+1796868808.923      2 127.0.0.1 TCP_TUNNEL/200 7106 CONNECT bank.lab.example:8443 - HIER_DIRECT/127.0.0.1 -
+```
+
+The intercepted site left a `NONE_NONE/200 0 CONNECT` line followed by the decrypted `https://` request. The excepted site left **two** `CONNECT` lines: `NONE_NONE/200 0` when Squid peeked at the TLS greeting, then `TCP_TUNNEL/200` with the bytes relayed once it spliced. So on a proxy like this, `NONE_NONE/200` with 0 bytes is not an error; it's the normal record of a CONNECT being handled. Don't count it as a failed connection, and don't add the two lines together as two visits. Exact shapes can differ by version and configuration, so check against a few known requests on the proxy under investigation.
 
 Common HTTP status codes only; see the [HTTP status codes reference](../../../basics/http-status-codes.md) for the full list.
 
@@ -357,7 +368,7 @@ Common mistakes when reading proxy logs:
 - A proxy log line is a form with information in set fields, and which fields appear and in what order is set by the config's `logformat`.
 - The ten fields of Squid's default format are time, response time, client IP, cache status/HTTP code, size, method, URL, user name, hierarchy status/server IP and MIME type.
 - The time is UTC Unix time when the request **finished**; estimate the start as "time − response time".
-- The HTTP status code tells you "what happened", and the cache status tells you whether there was real external communication. In Squid 7, `TCP_REFRESH_UNMODIFIED` replaces `TCP_REFRESH_HIT`, and `CONNECT` is logged as `TCP_TUNNEL`.
+- The HTTP status code tells you "what happened", and the cache status tells you whether there was real external communication. In Squid 7, `TCP_REFRESH_UNMODIFIED` replaces `TCP_REFRESH_HIT`, and the status name on `CONNECT` lines depends on the version and on TLS interception (`TCP_TUNNEL`, `NONE_NONE` and so on), so filter `CONNECT` by the method field.
 - The default format lacks User-Agent, Referer and readable time. The built-in `combined` format fills them in, but `%tl` is server local time. Squid 7 removed ident (`%ui`).
 - Convert Unix time one line at a time with `date -u -d @number`, or all at once with awk's `strftime`. Leave the original untouched and save results to a new file.
 - Automated tools and shell commands only point at outliers; a person finds the meaning by aligning them with other evidence.
