@@ -4,6 +4,6 @@ Learn to investigate AI-assisted activity by comparing tool calls with Windows e
 
 ## Module 0 · Foundations { #module-0 }
 
-Trace one clock lookup from a requested tool call to evidence of execution.
+A support assistant says it restarted a print service. Follow the ticket through five records, then test a service read on Win10.
 
 [0.1 What are LLMs and agents?](module-0/llm-and-agents.md)

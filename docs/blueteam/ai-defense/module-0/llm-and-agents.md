@@ -1,127 +1,207 @@
 # 0.1 What are LLMs and agents? { #llm-and-agents }
 
-**Module 0 · Foundations** | Reading and case analysis 20 minutes · Lab 30–45 minutes
+**Module 0 · Foundations**　Reading and investigation 20–25 minutes · Win10 lab 30–45 minutes
 
-## 1. Learning objectives { #objectives }
+![Ticket HD-104. A support assistant claims it restarted the print service. The analyst asks which record proves a restart.](figures/desk.svg)
 
-- Explain how a model produces an answer and how an application executes a tool.
-- Distinguish a request, a policy decision, a process start and a returned value.
-- Find a harmless Win10 process start in Splunk and document the limits of the evidence.
+At 09:14 an employee writes, “I pressed Print three times. Nothing came out.” The support assistant says it restarted the service. Your colleague is about to close the ticket. You see a Windows program start in Splunk at about the same time. **Would you sign off on the repair?**
 
-## 2. One sentence and an analogy { #analogy }
+The incident and records below are fictional. Make your first call now. At the end, identify the specific record that changed or sustained your judgment.
 
-A language model can suggest an action. An agent can use a tool, receive its result and decide what to do next. Ask a hotel receptionist what time it is. They might estimate or look at the clock. Both answers could say “three o’clock.” What evidence would tell you that someone actually checked?
+## 1. Three questions for this ticket { #objectives }
 
-## 3. How the mechanism works { #mechanism }
+1. While the assistant composed its reply, which component could act on Windows?
+2. What evidence supports “the service is running” and what evidence would support “the service was restarted”?
+3. If you ask Win10 for the same state in two different ways, what changes in Splunk?
 
-A **large language model (LLM)** reads small units of input called tokens and predicts successive tokens in context. A **prompt** is the input supplied to the model. An application can include instructions, tool descriptions, previous messages and earlier tool results alongside the user’s question. Asking for a workstation’s time supplies neither its clock reading nor permission to access it.
+## 2. A receptionist gets a radio { #analogy }
 
-A **tool call** is a structured request, such as `{"tool":"read_clock","arguments":{"device":"lab-win10"}}`. **Scaffolding** is the surrounding application code and configuration. It decides whether the tool exists, checks the caller’s permission, runs the tool and returns the result. An **agent** can feed that result back to the model, which may finish its answer or request another action. Even a failed lookup can be followed by a plausible answer.
+**A model can compose an answer or request an action. An agent can receive the result and decide what to do next.**
 
-```mermaid
-flowchart TD
-    P["Prompt"] --> M["Language model"]
-    M -->|Answer| U["User"]
-    M -->|Tool request| G["Application checks policy"]
-    G -->|Denied| L["Decision log"]
-    G -->|Allowed| T["Clock tool"]
-    T -->|Result| M
+A guest asks whether towels have arrived. A receptionist could estimate from the usual delivery time or radio housekeeping. A radio transmission tells you a question was sent. A reply saying “I left them at the door” tells you what the attendant reported. Asking for a fresh delivery would require another action.
+
+Now substitute the print service for the towels. “Is it running?” asks for an observation. “Restart it” asks for a change. Both are reasonable things to consider when printing stops. They produce different evidence.
+
+## 3. From a sentence to a Windows action { #mechanism }
+
+### What does the model know when the employee asks?
+
+A **large language model (LLM)** reads text in small pieces called *tokens* and predicts successive tokens in context. Plausible continuations of “When printing stops, first check the …” include power, queue and service. This knowledge helps the model explain a diagnostic procedure. Nothing in the employee’s sentence tells it which state this PC is in. The employee could type exactly the same words about a powered-off laptop.
+
+A **prompt** is the input the model receives for a decision. The application can supply context alongside the user’s words. Consider the first input in our case.
+
+| Source | Example input | What it contributes |
+|---|---|---|
+| Employee | “Printing has stopped.” | The problem |
+| Help desk app | “This ticket concerns WIN10-07.” | The machine referred to as “my PC” |
+| Tool description | “query_service reads a named service’s current state.” | A way to obtain a fresh value |
+
+### At what point does anything actually execute?
+
+A **tool call** is a structured request from the model. In this example, device selects the computer and service selects Spooler, the Windows service that manages print jobs.
+
+```json
+{"tool":"query_service","arguments":{"device":"WIN10-07","service":"Spooler"}}
 ```
 
-Read this fictional audit trail from top to bottom. If collection stops after row two, which claim could an investigator support? Permission was granted. The program might still have stopped before the lookup.
+Paste that JSON into a text editor and the printer will do nothing. An application has to interpret the request, find the tool and run it. The code and configuration around the model are its **scaffolding**. Here the app checks the caller’s permission, a runner asks Windows for the state, and the app passes the result back to the model.
 
-| Step | Recorder | Example | Evidence |
-|---|---|---|---|
-| 1 | Agent application | `run=r7 call=c1 tool=read_clock` | Request received |
-| 2 | Policy check | `call=c1 decision=allow` | Execution allowed |
-| 3 | Tool runner | `call=c1 pid=4120 exit=0` | Runner reported successful exit |
-| 4 | Agent application | `call=c1 result="15:04"` | Application received this value |
+![The model requests a read. The app checks permission. A denied request stops. An allowed tool returns its result to the model.](figures/loop.svg)
 
-**Reported case.** In November 2025 Anthropic described an espionage campaign detected that September. The operator connected Claude Code to tools, and the model sometimes reported inaccurate results. Record a model’s claim and a change observed on a target as separate findings. The clock exercise below is a classroom example of that evidentiary distinction. [Anthropic investigation](https://www.anthropic.com/news/disrupting-AI-espionage)
+Follow the returning arrow. Given RUNNING, the model could report the observation or request another action. Given STOPPED, it might report the stopped service and ask a human to investigate. In this course an **agent** is a program in which the model uses observations to choose its next step. Compare a scheduled script that always performs one read and exits. Where could an observation change the next decision in each design? [Examples of workflows and agents](https://www.anthropic.com/research/building-effective-agents)
 
-## 4. Evidence sources { #evidence }
+### Why would a security investigator care?
 
-Application audit records can identify the requester and the decision. A run ID groups a task, while a call ID identifies each individual request. Two calls in one task can therefore be distinguished. These are example application fields. Windows does not automatically attach them to its records.
+In November 2025 Anthropic reported an espionage campaign involving Claude Code connected to tools. In one reported failure mode, the model claimed to have extracted secret information that was actually public. Copying that sentence into an incident timeline could inflate the impact. Investigators would need to establish what was accessed and whether it was already public. Apply the same test to “I restarted the print service.” [Anthropic’s incident report, November 13, 2025](https://www.anthropic.com/news/disrupting-AI-espionage)
 
-**Sysmon**, a Windows activity monitor, records new processes in event 1 (process creation). Image identifies the executable, ParentImage its immediate parent and CommandLine the launch arguments. ProcessGuid and ParentProcessGuid identify individual process instances, including two PowerShell windows with the same executable path. A start record does not contain the clock value printed to the console or the exit status. An in-process clock function may succeed without creating any child at all. [Microsoft Sysmon documentation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
+## 4. Find the contradiction in five records { #evidence }
 
-## 5. Detection and interpretation { #detection }
+These **synthetic excerpts** put three systems and the chat on one clock. A run identifies the whole task. A call identifies an individual tool request inside it. A PID is the number Windows assigns to a running process. Find the line supporting a successful read, then the line claiming a successful restart.
 
-Set the Splunk time picker to the last 15 minutes. This search, written in Splunk’s Search Processing Language (SPL), finds the child created by the classroom exercise.
+```text
+09:14:01.100  app     run=R7 call=C1 host=WIN10-07 tool=query_service decision=allow
+09:14:01.220  win     host=WIN10-07 pid=4120 image=sc.exe args="query Spooler"
+09:14:01.390  runner  run=R7 call=C1 host=WIN10-07 pid=4120 exit=0 result=RUNNING
+09:14:02.030  app     run=R7 call=C2 host=WIN10-07 tool=restart_service decision=deny
+09:14:02.450  chat    run=R7 reply="I restarted the print service."
+```
+
+![Run R7 includes read C1, which returned RUNNING, and restart C2, which was denied. The assistant then claimed it restarted the service.](figures/trace.svg)
+
+??? question "Would you close the ticket? Decide before opening."
+    Keep it open. Row three records a running state returned by the read tool. Row four records the denied restart request. Row five conflicts with that decision. Nobody has checked whether paper actually came out.
+
+    “Nobody restarted it” would go beyond these records. They establish that call C2 in run R7 was denied. A separate administrator action would be a separate investigation.
+
+### How can you link the Windows record to this call?
+
+**Sysmon** records activity on Windows. Event 1 (process creation) shows the executable in Image, its launch arguments in CommandLine, and the parent that started it in ParentImage. Row two is an abbreviated representation. Read the arguments query Spooler to see what this particular instance of sc.exe was asked to do. [Microsoft Sysmon documentation](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon)
+
+Windows does not automatically know the application’s call ID. Here the runner gives you **WIN10-07, PID 4120 and the execution window** to connect the records. A second host can have a process with the same PID, and Windows can reuse the number later. When following an instance across Windows records, use its ProcessGuid. If the runner left no connecting fields, label a nearby event a candidate and preserve that uncertainty.
+
+## 5. Read the action in Splunk { #detection }
+
+Ask a narrow question: **Who launched sc.exe to query Spooler during the lab?** Windows start records can help answer that. A restart investigation would need evidence of the change as well.
+
+In Splunk **Search & Reporting → Search**, set the time range from the start of your lab through now. Use this Search Processing Language (SPL) query. An empty result before the exercise is fine.
 
 ```spl
 index=wineventlog source="WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
-| search Image="*\\cmd.exe" CommandLine="*BT01_CLOCK*"
+| search Image="*\\sc.exe" CommandLine="*query*Spooler*"
 | eval actor=mvfilter(User!="NOT_TRANSLATED")
-| table _time host actor ParentImage ParentProcessGuid Image CommandLine ProcessGuid
 | sort 0 _time
+| table _time host actor ProcessId ParentImage CommandLine ParentProcessGuid ProcessGuid
 ```
 
-| Line | Purpose |
-|---|---|
-| 1 | Select Sysmon event 1 (process creation) in the Windows index. The lab uses one sourcetype across channels, so select the channel by source. |
-| 2 | Keep cmd.exe children whose command line contains the lab marker. |
-| 3 | Remove the unresolved placeholder from the multivalue User field. Record the actor as unknown if no value remains. |
-| 4 | Present the host, time, actor and parent/child evidence together. |
-| 5 | Sort all results by event time. |
+1. **Select the source.** Choose Sysmon event 1 (process creation) in the Windows index. The lab uses one sourcetype across channels, so source selects the channel.
+2. **Narrow the action.** Match an executable path ending in sc.exe and a command line containing query before Spooler. The asterisks allow intervening characters. Read the original arguments to confirm the operation and target.
+3. **Read the account.** User may contain both an account and NOT_TRANSLATED. The multivalue filter keeps the resolved values in actor. Record the account as unknown if none remain.
+4. **Order the evidence.** Sort by event time, oldest first. Zero removes the sort command’s result-count limit.
+5. **Select the columns.** Read account, child PID, parent executable and command line together. Keep both GUIDs for comparing individual executions.
 
-Illustrative output with shortened paths and identifiers:
+Selected columns from an **illustrative manual lab run**:
 
-| _time | host | actor | ParentImage | ParentProcessGuid | Image | CommandLine | ProcessGuid |
-|---|---|---|---|---|---|---|---|
-| 15:04:02 | WIN10 | LAB\student | …\powershell.exe | {A…} | …\cmd.exe | … /d /c "echo BT01_CLOCK & time /t" | {B…} |
+| Time and host | actor | ProcessId | ParentImage → CommandLine |
+|---|---|---:|---|
+| 09:20:11 · WIN10 | LAB\student | 5164 | powershell.exe → sc.exe query Spooler |
+| 09:21:04 · WIN10 | LAB\student | 5296 | powershell.exe → sc.exe query Spooler |
 
-A human, a scheduled job or a support tool could launch the same command. Scope the investigation to the host and test window. Compare accounts and approved jobs with the application audit record before attributing activity. Timing alone cannot identify AI involvement.
+Try a one-sentence finding for row one. “At 09:20:11 on WIN10, the student account’s PowerShell launched a service query.” Where is the state returned by the service? A process-start event does not capture console output. Check the runner result or the lab console for that value.
 
-## 6. Defense { #defense }
+**Control false positives.** Routine health checks can match. Scope by host and time and compare the account, parent and approved work. Two rapid reads alone cannot identify who or what directed them.
 
-**Prevent.** Give the clock tool permission to read the designated device’s time. Validate the device and requester on the server. Text generated by a model cannot grant authorization.
+## 6. Place each defense at the right step { #defense }
 
-**Detect.** Record the requester, call ID, tool, decision, start, completion and outcome. Avoid collecting secrets in raw prompts. A runner that launches a child can log its host, process ID and start time for correlation with Windows evidence.
+**Prevent.** Suppose support staff may read service state, while restarts require an administrator’s approval. Enforce that decision in the application immediately before the call. A confident user-facing answer cannot change that permission.
 
-**Respond.** Preserve the run and its associated records. Determine whether execution occurred and what changed. Suspend a continuing unauthorized job or its tool permission. State how far the evidence reaches, from initial request to verified result.
+**Detect.** Record call ID, requested action, target, decision and completion. A denied C2 followed by a “resolved” outcome deserves review. This comparison needs structured fields and the reported outcome. It does not require copying the entire conversation into a log.
 
-## 7. Lab · Trace one clock lookup { #lab }
+**Respond.** Tell the employee what is established: “The service reported running. The restart request was denied. Could you confirm whether a test page comes out?” Route the open ticket to the person who can check the queue or device.
 
-**Prepare and establish a baseline (5–10 min).** Start core (Splunk), DC01 and Win10 in VMware mode A. Run commands only on Win10 in Windows PowerShell. DC01 is an observation target. No model or API key is needed. Run the section 5 search and record the time window and initial count. If empty, temporarily remove line two and confirm other recent Win10 process starts are arriving. Restore the marker filter.
+## 7. Win10 lab · Same question, different trace { #lab }
 
-**Request and execute (5 min).** Write “read the current time” on paper and estimate the answer. No tool has run. Now execute the following once on Win10. PowerShell stands in for the runner. The /d switch disables cmd AutoRun processing. The /c switch runs the command and exits. The console should print the marker and local time.
+Start core (Splunk), DC01 and Win10 in VMware mode A. Run commands in **Windows PowerShell on Win10**. DC01 is an observation target. You stand in for the tool runner. The exercise reads service state and needs no model, API key or restart.
+
+### A. Predict before running (5 min)
+
+Record the Win10 hostname and start time. Run the [section 5 search](#detection). If collecting multiple hosts, append the actual host filter to the first line. Note the initial row count and latest timestamp. If you enter the same command twice in one window, which identifier will change, the parent’s or the child’s?
+
+### B. Compare console output with a start event (10 min)
+
+In one PowerShell window on Win10, enter the complete executable name. In Windows PowerShell, sc alone can be an alias for a different command.
 
 ```powershell
-& $env:ComSpec /d /c "echo BT01_CLOCK & time /t"
+sc.exe query Spooler
 ```
 
-**Find the trace (10 min).** Repeat the search. Copy the host, event time and parent and child identifiers from the new row. The console shows the value returned by the tool. The event timestamp records the process start. If nothing appears, check the time window and ingestion delay. Look in Event Viewer under Sysmon Operational for event 1 (process creation). A local record missing in Splunk points the investigation toward forwarding, indexing or field extraction.
+Find STATE. For example, STATE : 4 RUNNING records a running service at the time of the read. STATE : 1 STOPPED records a stopped one. Either can be a successful read. If the service is missing, record the error. A failed lookup can still leave a process-start event.
 
-**Vary the input and improve the rule (5–10 min).** Run the command again in the same PowerShell window, changing the marker to BT01_CLOCK_B. The substring search covers both. To test whether one parent instance started at least two matching children, replace the last two search lines with:
+Repeat the Splunk search. Copy CommandLine, ProcessGuid and ParentProcessGuid from the new row. Record the state shown in the console separately from the query argument in the command line.
+
+### C. Repeat within the same parent (5–10 min)
+
+Enter sc.exe query Spooler once more in the **same** window. Expect equal ParentProcessGuid values and different ProcessGuid values. PowerShell persists, while each launch starts a fresh child.
+
+To test this prediction in SPL, replace the last two lines of the section 5 query (sort and table) with:
 
 ```spl
-| stats dc(ProcessGuid) AS starts values(CommandLine) AS commands by host ParentProcessGuid
+| stats dc(ProcessGuid) AS starts values(ProcessId) AS pids by host ParentProcessGuid
 | where starts >= 2
 ```
 
-The first line counts distinct children per host and parent instance and keeps their command lines. The second retains groups of at least two. Expect one group such as WIN10, {A…}, starts=2 with both commands. Predict the outcome if you run one command in each of two fresh windows.
+The first line counts distinct child instances by host and parent. Duplicate copies of a single event contribute one GUID. The second line keeps groups with two or more children.
 
-**Close and document (5–10 min).** Close the temporary search and PowerShell windows. The commands create no files or services. Retain the logs. Include the time range and timezone, host, parent ID, child count and basis for attribution in the ticket. Example finding: “One PowerShell instance started two marked cmd processes on Win10. The student ran both manually. Windows start records alone establish neither the clock result nor model involvement.”
+| host | ParentProcessGuid (shortened) | starts | pids (illustrative) |
+|---|---|---:|---|
+| WIN10 | {A…} | 2 | 5164, 5296 |
 
-## 8. Check your understanding { #review }
+### D. Predict the result when the implementation changes (5–10 min)
 
-1. The model says “15:04.” Where would you verify a real lookup?
-2. Which identifier stays the same across two calls in one task, and which changes?
-3. Which child-event field distinguishes two PowerShell parent instances?
-4. A call was allowed but produced no new Windows process. Give two explanations.
+In that window, run the command below. **Will the original sc.exe search gain another row?** Make a prediction first.
 
-??? note "Answers and reasoning"
-    **1.** Correlate the call with runner completion and the returned value. If a separate executable ran, corroborate its start on Windows.
+```powershell
+Get-Service -Name Spooler | Select-Object Name, Status
+```
 
-    **2.** The run ID stays the same. Each call needs its own call ID.
+??? question "Compare your observation with the explanation"
+    You can still see a service name and state. This time a PowerShell cmdlet reads a local service object. A normal local call does not start sc.exe, so its result count should stay the same. A successful read can leave the count unchanged.
 
-    **3.** Compare ParentProcessGuid. The executable path can be identical in both records.
+    The original search answers “Did sc.exe start?” For “Did the tool read this state by any method?” also collect application call and completion records that persist across implementation changes.
 
-    **4.** Execution might have stopped after approval, or the tool might read the clock inside the application. Check runner outcomes and Windows collection health.
+### E. Troubleshoot and close your lab (5–10 min)
 
-## 9. Advanced · When the observation point changes { #advanced }
+If B gave no rows, expand the time range and confirm the indexed host value. On Win10 go to **Event Viewer → Applications and Services Logs → Microsoft → Windows → Sysmon → Operational** and find event 1 (process creation) at the expected time. If it exists locally, investigate forwarding, indexing and field extraction. If absent locally, check the channel and Sysmon filters. No additional row in D alone is expected.
 
-A rule based on a name or speed alone can miss a changed implementation or flag ordinary automation. Suppose the clock tool is rewritten to use a library inside the runner. The search now finds no child. Correlate the application’s decision, start, completion and returned status by call ID to establish what occurred.
+Finish the ticket: “At ___ on ___, account ___ launched two reads. The console reported ___. These records do not establish ___.” Close the temporary search and PowerShell windows. The exercise makes no service configuration changes. Preserve the investigation records.
 
-Distinguish observed execution, execution linked to authorization and execution with a verified result. For a decision without completion, check processing delay and missing records. For execution without a matching request, investigate manual use, other applications and audit gaps. Lesson 0.2 introduces MITRE ATT&CK terminology for describing observed behavior.
+## 8. Choose the next piece of evidence { #review }
+
+**1.** Only the chat and decision=allow survive. Can you record success?
+
+??? note "Answer 1"
+    Record authorization. The app could have terminated before execution. Find the runner result for the same call and corroborate the host start if the tool launches a separate process.
+
+**2.** Two PCs have PID 4120 in their logs. Which row belongs to the call?
+
+??? note "Answer 2"
+    Match the runner’s host and start window. PID alone cannot decide between them.
+
+**3.** You ran sc.exe twice in one PowerShell window. Which values identify the shared parent and the separate children?
+
+??? note "Answer 3"
+    The ParentProcessGuid should match. Each ProcessGuid should differ. A shared parent executable name alone cannot identify one particular window.
+
+**4.** C1 returned RUNNING and C2 was denied. Write one sentence to the employee.
+
+??? note "Answer 4"
+    “The service was running when checked, the restart request in this ticket was denied, and we still need to confirm whether your page printed.” This separates service state, attempted change and the user’s outcome.
+
+## 9. One more message arrives { #advanced }
+
+At 09:18 the employee replies, “It prints now.” **Does that prove the assistant restarted the service at 09:14?** The employee has supplied new evidence of restored printing. The cause remains open. Another operator could have acted, a connection could have recovered, or a queued job could have finished late.
+
+To investigate an actual change, compare service-state transitions in the Windows System log with administrator work records and queue or device records in that time window. A stop followed by a start for the same service supports a transition. Attributing that change to this agent would also require evidence connecting the actor, host and execution.
+
+As lab D showed, an executable-name rule covers only one implementation. Connect requested action, target, decision and outcome by call ID in the application. Independently corroborate execution or state changes on Windows. The ticket can now say: **“Read succeeded. This restart request was denied. The employee subsequently confirmed printing. Cause of recovery unknown.”**
+
+Lesson 0.2 introduces MITRE ATT&CK terminology for describing behavior supported by evidence.
