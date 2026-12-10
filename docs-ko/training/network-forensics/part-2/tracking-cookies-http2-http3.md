@@ -202,6 +202,9 @@ SM
 
 HTTP/2의 **서버 푸시**, 즉 서버가 요청받지 않은 객체를 브라우저 캐시에 미리 밀어 넣는 기능은 조사자에게 함정이 될 수 있었습니다. 캐시에 있는 파일이 사용자가 요청한 것인지, 서버가 밀어 넣은 것인지 구별할 수 없어 단말의 캐시 분석이 틀릴 수 있다는 거예요. 이 기능은 실제 효과가 적다는 이유로 **Chrome 106(2022)에서 기본으로 꺼졌고**, Firefox도 2024년에 끄겠다고 발표한 뒤 제거했습니다. 그러니 지금의 브라우저 캐시에서는 이 걱정이 거의 사라졌지만, **2022년 이전의 증거**를 다룬다면 여전히 기억해 둘 점입니다. 대안으로 쓰이는 103 Early Hints 응답은 "이 자원을 미리 받아 두라"는 **힌트**만 보내고, 실제 요청은 브라우저가 합니다.
 
+!!! info "[보충] '꺼짐'과 '제거'의 차이 (확인: 2026-12-10)"
+    정확히 말하면 두 브라우저 모두 먼저 **설정으로 기본값을 끈** 단계예요. Chrome은 106에서 기본으로 껐고, Firefox는 **132(2024년 10월)**&#8203;에서 기본으로 껐어요(Mozilla 버그 1915848 "Pref off HTTP/2 push"). 그 뒤 코드까지 완전히 지웠는지는 이번에 Mozilla 버그 추적기에 접속하지 못해 확인하지 못했어요. 조사에서 중요한 건 이 차이예요. 기본값만 꺼진 상태라면 **사용자나 관리 정책이 다시 켰을 가능성**이 남아요(Firefox라면 `about:config`의 `network.http.http2.allow-push`). 2024년 10월 이후 Firefox 캐시에서 서버 푸시를 배제하려면, 그 프로필의 `prefs.js`나 기업 정책에 이 값이 바뀌어 있지 않은지 함께 확인하세요.
+
 ## 9. HTTP/3: QUIC 위의 HTTP { #http3 }
 
 HTTP/3(RFC 9114, 2022)는 HTTP/2의 생각을 **QUIC**(RFC 9000) 위로 옮긴 것입니다. 조사에서 달라지는 점을 정리하면,
@@ -230,7 +233,7 @@ HTTP/3(RFC 9114, 2022)는 HTTP/2의 생각을 **QUIC**(RFC 9000) 위로 옮긴 �
 - 마케팅 쿠키는 밀리초 시각을 씁니다. **[변경됨]** 수명은 예전 자료와 달라졌고, 공개 목록끼리도 맞지 않으니 확인이 필요합니다.
 - **[변경됨]** 브라우저가 쿠키 수명을 자릅니다(Chrome 400일, Safari 7일). 첫 방문 시각의 상한은 브라우저에 달려 있습니다.
 - HTTP/2는 이진 형식, HPACK, 의사 헤더, 다중화입니다. 키 없이는 0줄, 세션 키로 풀자 TCP 연결 하나에 HTTP/2 스트림 1과 3이 보였습니다. 평문은 `PRI * HTTP/2.0`으로 시작합니다.
-- **[변경됨]** 서버 푸시는 Chrome 106과 Firefox에서 제거됐습니다.
+- **[변경됨]** 서버 푸시는 Chrome 106과 Firefox에서 제거됐습니다. **[보충]** 정확히는 Chrome 106과 Firefox 132(2024)에서 기본으로 꺼졌고, 설정이 다시 켜져 있지 않은지 확인합니다.
 - HTTP/3는 UDP 443의 QUIC 위에서 거의 모든 것을 암호화합니다. 내용은 끝점 기록이나 세션 키로만 봅니다.
 
 ## 복습 문제 { #review }
@@ -286,6 +289,7 @@ HTTP/3(RFC 9114, 2022)는 HTTP/2의 생각을 **QUIC**(RFC 9000) 위로 옮긴 �
 - Google, [GA4 쿠키 사용 안내](https://developers.google.com/analytics/devguides/collection/ga4/cookie-usage) (2026-11-05 검색 결과로 확인). `_ga`, `_ga_<container-id>` 기본 2년, 브라우저의 수명 제한(Chrome 400일, Safari 7일).
 - Google, [Universal Analytics 종료 안내](https://support.google.com/analytics/answer/13467533) (2026-11-05 검색 결과로 확인). 일반 속성 2023-07-01 처리 종료.
 - Chrome 개발자 블로그, [Removing HTTP/2 Server Push from Chrome](https://developer.chrome.com/blog/removing-push) (2026-11-05 검색 결과로 확인). Chrome 106에서 기본 비활성, 103 Early Hints 권장.
+- Mozilla, Firefox 132 개발자 릴리스 노트와 버그 1915848 "Pref off HTTP/2 push"(2026-12-10 검색 결과로 확인). Firefox 132에서 기본 비활성.
 - IETF, [RFC 9113: HTTP/2](https://www.rfc-editor.org/rfc/rfc9113)(3.4절 연결 시작 문자열, 5절 스트림), [RFC 7541: HPACK](https://www.rfc-editor.org/rfc/rfc7541), [RFC 9114: HTTP/3](https://www.rfc-editor.org/rfc/rfc9114), [RFC 9204: QPACK](https://www.rfc-editor.org/rfc/rfc9204), [RFC 9000: QUIC](https://www.rfc-editor.org/rfc/rfc9000), [RFC 8297: 103 Early Hints](https://www.rfc-editor.org/rfc/rfc8297).
 - 마케팅 쿠키의 수명은 여러 사이트의 쿠키 공개 목록(2026-11-05 검색)에서 13개월과 6개월로 엇갈렸습니다. 업체의 현재 공식 안내를 확인하세요.
 
