@@ -56,9 +56,9 @@ The diagram shows the flow of the series. Going down, it moves from "how to get 
 
     ---
 
-    Automated extraction tools, command-line analysis at scale, wireless network evidence, and full-packet hunting with Arkime.
+    The path and headers of email (SMTP), automated extraction tools, wireless network evidence, command-line analysis at scale, and full-packet hunting with Arkime. (In progress)
 
-    :octicons-clock-24: In preparation
+    [:octicons-arrow-right-24: Part 4](part-4/index.md)
 
 -   :material-lock-open-variant:{ .lg .middle } **Part 5 · Encryption, Protocol Reversing, OPSEC & Intel**
 
