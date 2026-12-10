@@ -1,5 +1,5 @@
 ---
-title: "1.1 AI 위협 지형도와 킬체인 가속화"
+title: "Module 1: AI 위협 지형도와 킬체인 가속화"
 tags:
   - training
   - blue-team
@@ -8,15 +8,15 @@ tags:
   - ja3
 ---
 
-# 1.1 AI 위협 지형도와 킬체인 가속화: 자율 정찰 및 고속 취약점 무기화 대응 { #ai-threat-landscape }
+# Module 1. AI 위협 지형도와 킬체인 가속화: 자율 정찰 및 고속 취약점 무기화 대응 { #ai-threat-landscape }
 
-**Module 1 · AI 위협 지형도와 킬체인 가속화**　60분 (이론 40분 + 실습 20분) · 확장 실습(Lab 1-B)은 과제 또는 심화 시간용
+**강의 시간:** 60분 (이론 40분 + 실습 20분) · 확장 실습(Lab 1-B)은 과제 또는 심화 시간용
 
 | 항목 | 내용 |
 |---|---|
 | 대상 | 보안 입문자 ~ 주니어 SOC 분석가 |
 | 관련 MITRE ATT&CK | `TA0043 (Reconnaissance)`, `T1595.002 (Vulnerability Scanning)`, `T1190 (Exploit Public-Facing Application)` |
-| 과정 개요 | [AI 가속 공격 대응 SOC 과정](../index.md) |
+| 과정 개요 | [AI 가속 공격 대응 SOC 과정](index.md) |
 
 ## 0. 시작하기 전에 { #before-you-start }
 

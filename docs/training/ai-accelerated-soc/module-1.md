@@ -1,5 +1,5 @@
 ---
-title: "1.1 The AI Threat Landscape and an Accelerated Kill Chain"
+title: "Module 1: The AI Threat Landscape and an Accelerated Kill Chain"
 tags:
   - training
   - blue-team
@@ -8,15 +8,15 @@ tags:
   - ja3
 ---
 
-# 1.1 The AI Threat Landscape and an Accelerated Kill Chain: Responding to Autonomous Recon and Rapid Weaponisation { #ai-threat-landscape }
+# Module 1. The AI Threat Landscape and an Accelerated Kill Chain: Responding to Autonomous Recon and Rapid Weaponisation { #ai-threat-landscape }
 
-**Module 1 · The AI threat landscape and an accelerated kill chain**　60 minutes (40 theory + 20 lab) · the extension lab (Lab 1-B) is for homework or an advanced session
+**Duration:** 60 minutes (40 theory + 20 lab) · the extension lab (Lab 1-B) is for homework or an advanced session
 
 | Item | Detail |
 |---|---|
 | Audience | Security beginners to junior SOC analysts |
 | MITRE ATT&CK | `TA0043 (Reconnaissance)`, `T1595.002 (Vulnerability Scanning)`, `T1190 (Exploit Public-Facing Application)` |
-| Course overview | [SOC Defence Against AI-Accelerated Attacks](../index.md) |
+| Course overview | [SOC Defence Against AI-Accelerated Attacks](index.md) |
 
 ## 0. Before you start { #before-you-start }
 

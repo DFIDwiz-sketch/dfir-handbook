@@ -12,7 +12,7 @@ tags:
 !!! abstract "What this course is"
     A five-module course on how AI is changing the **speed and polish** of attacks, and how blue teams and SOC analysts can **move from signature-based defence to defence built on behaviour, telemetry and automation**. It starts with analogies and diagrams for beginners, and by the end you should be able to analyse logs and write detection rules at a working SOC level. Written Korean-first (this is the English translation).
 
-    **Start here:** [1.1 The AI Threat Landscape and an Accelerated Kill Chain](module-1/ai-threat-landscape.md)
+    **Start here:** [Module 1. The AI Threat Landscape and an Accelerated Kill Chain](module-1.md)
 
 ## 1. Course overview and design { #course-overview }
 
@@ -56,11 +56,12 @@ Beginners should be able to start without hitting a wall, and by the end write S
 | **M4** | Autonomous lateral movement and rapid database exfiltration | Automated privilege escalation, AD path discovery, smart C2 beaconing, distributed exfiltration | Zero trust segmentation, beaconing statistics, database audit log monitoring | Hunt C2 beaconing and bulk exfiltration anomalies in a large PCAP |
 | **M5** | The AI-augmented SOC and defensive automation | Log-based prompt injection against defensive AI, alert flooding | LLM alert triage, SOAR auto-isolation, guardrails for defensive AI | Build a Python + LLM API alert classifier and test it against injection |
 
-**Lessons published so far**
+**Modules published so far**
 
-| Lesson | Covers |
+| Module | Covers |
 |---|---|
-| [1.1 The AI Threat Landscape and an Accelerated Kill Chain](module-1/ai-threat-landscape.md) | Rapid N-day weaponisation, low-and-slow distributed recon, detecting JA3/JA4 vs User-Agent mismatches, Lab 1 (normal vs automated traffic) |
+| [Module 1. The AI Threat Landscape and an Accelerated Kill Chain](module-1.md) | Rapid N-day weaponisation, low-and-slow distributed recon, detecting JA3/JA4 vs User-Agent mismatches, Lab 1 (normal vs automated traffic) |
+| [Module 2. Hyper-Realistic Social Engineering and Identity Theft](module-2.md) | How AiTM and device code phishing work, FIDO2 origin binding, Token Protection and Conditional Access, SessionId-based token replay detection (KQL, SPL, Sigma), response order, Lab 2 (Python log hunting) |
 
 ## 3. Module blueprints { #module-blueprint }
 
