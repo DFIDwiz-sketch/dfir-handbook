@@ -1,52 +1,81 @@
 # 0.1 The model’s reply and the tool’s action { #llm-and-agents }
 
-**Module 0 · SOC investigation basics**　About 30 minutes · Browser or spreadsheet
+**Module 0 · SOC investigation basics**　About 30 minutes · Browser lab
 
-At 09:35 the dispatch desk calls. A customer asked to move a parcel to the blue locker. The chat assistant replied, “I changed the delivery address.” The dispatch screen still shows the old location. The parcel leaves in ten minutes. **Which locker can you tell the customer to visit?**
+## What you will learn { #objectives }
 
-Choose your first step before opening the explanation. Would you **(1)** reread the assistant’s last message, **(2)** request the change history for this shipment, or **(3)** submit the change again? Write down your choice and one reason.
+**Learn to verify an AI assistant’s claim of completion using logs.** In this lesson, completion means that the shipping system saved a new pickup location. By the end, you should be able to name the record that proves the change and explain how it belongs to the customer’s request.
 
-??? tip "Compare your first decision"
-    **Start with 2.** The desk needs to know what the shipping system saved. Chat history tells you what the customer was told. Repeating the write would introduce a new change into the history you are investigating. Get the shipment and request IDs, then inspect the read-only audit trail. A screen-sync delay is one possibility to investigate later.
+At 09:35, support calls the security operations centre (SOC). “The customer asked us to move their parcel to the blue locker. The assistant says it changed the delivery address. The dispatch screen still shows the old location.” Which would you check first: **the conversation history** or **the shipping change history**? Read both below, then give a reason for your choice.
 
-By the end you can draw the path from a prompt to a database write, distinguish three cases with identical replies, and name the event that proves a particular change. All organizations, accounts and records here are fictional teaching examples.
+## Who creates each record? { #mechanism }
 
-## Who can change a delivery address? { #mechanism }
+A **log** is a record a program produces when something happens. The chat app can record sending a message. The shipping system can record updating the pickup location. Each action that gets recorded is an **event**. Even when records appear on the same screen, different systems created them.
 
-“Move my parcel to the blue locker” is part of a **prompt**, the input a model receives for a decision. The app supplies context including the selected parcel and descriptions of available tools. A **large language model (LLM)** uses this input to compose a reply or propose a structured action such as setting the delivery location to BLUE.
+A **prompt** is the input given to the language model (LLM), including what the customer typed and any context the application adds. The model can compose a reply or suggest an action. A **tool** is an operation exposed by the application, such as updating a shipping address. A **tool call** is a request to perform that operation for a particular shipment and destination. This lesson calls a system an **agent** when the model can choose tools and use their results to decide what to do next.
 
-Imagine a paper change slip. A customer fills it in. A clerk checks whether the request is permitted. Someone updates the delivery ledger. You would consult different records to establish what the customer asked for, who approved the operation, and which value reached the ledger. An **agent** is a system in which a model can choose tools and use their results to decide what to do next.
+![The chat branch records the outgoing reply. The tool branch checks permission and, if the write is allowed and completes, the shipping database records the change.](figures/address-evidence.svg)
 
-![The customer reply is recorded in chat. A separate path checks permission on a tool call, then either refuses it or sends it to the delivery system, where the database records the write.](figures/address-evidence.svg)
+The left branch ends with a reply. The right branch ends with the shipping system’s change history. When the dispatch screen still shows the old location, inspect the change history for the saved outcome, then check whether the screen has refreshed if needed.
 
-Trace the chat branch first. Its endpoint establishes what the customer was told. Now trace the write branch. A **tool** exposes a business function to the application. A **tool call** specifies the function, target and arguments. The application checks permissions, the delivery service acts, and the business database (DB) records the outcome. An **audit record** gives investigators a history of an operation, including its actor, target and result.
+## Read a successful change from start to finish { #evidence }
 
-| Source | Example | Question it answers |
-|---|---|---|
-| Chat application | `reply / sent` | What message was sent? |
-| Tool log | `address.write / requested` | What value was requested for which shipment? |
-| Policy check | `allowed` or `denied` | Was this call permitted to proceed? |
-| Shipping DB | `zone.update / committed` and before/after values | What change was saved for this shipment? |
+In this worked example, shipment **P-017** moves from **NORTH to SOUTH**. It is separate from the practice cards. The examples use **synthetic application logs**, with short source labels that stand for records from different components. Locker labels take the place of full addresses.
 
-Someone attempting to redirect another person’s parcel wants the last step to succeed. A legitimate customer correction can generate the same database event. Investigate **what changed**, **which request caused it**, and **whether the customer authorized it** separately. Today you will answer the first two questions and identify evidence for the third.
+### 1. Find the customer-facing message in the chat log
 
-## Read one event together { #evidence }
+```text
+D18  08:45:13Z  chat
+     request_id=R-017  shipment_id=P-017
+     event=reply  result=sent  detail=address_changed
+```
 
-This standalone practice event is displayed across several lines for readability.
+Read the top line first. **D18** identifies this event. **08:45:13Z** is its time and **Z** means UTC. **chat** identifies the source as the chat app. **reply / sent** records the sending of a message, and **address_changed** is the code for the customer-facing completion message. You can say that the app sent that message for request **R-017**, shipment **P-017**. Carry those identifiers to the next record.
+
+### 2. Find what the application asked the tool to do
+
+```text
+D15  08:45:10Z  tool
+     request_id=R-017  shipment_id=P-017  call_id=K-2
+     actor=svc-desk  event=address.write  result=requested  new_zone=SOUTH
+```
+
+The **tool** source records that the app received a call to change the destination to SOUTH. **requested** is the call’s status at this point. The same **R-017 / P-017** ties it to the conversation. **K-2** identifies the individual tool call. A single request may involve a lookup and a write, so take K-2 along to establish which action each later record describes.
+
+### 3. Check the permission decision for that call
+
+```text
+D16  08:45:11Z  policy
+     request_id=R-017  shipment_id=P-017  call_id=K-2
+     actor=svc-desk  event=address.write  result=allowed
+```
+
+**policy** identifies the application’s authorization check. **svc-desk** is a service account, an identity the software uses to carry out work. **allowed** means K-2 passed the permission check. In card B, the read-only account is denied and its write call stops before dispatch. An allowed call can still encounter a processing or storage error, so continue to the saved result.
+
+### 4. Check the saved result in the shipping database history
 
 ```text
 D17  08:45:12Z  db
-     request_id=R-017  shipment_id=P-017  call_id=K-2  actor=svc-desk
-     event=zone.update  result=committed  old_zone=NORTH  new_zone=SOUTH
-     detail="rows=1"
+     request_id=R-017  shipment_id=P-017  call_id=K-2
+     actor=svc-desk  event=zone.update  result=committed
+     old_zone=NORTH  new_zone=SOUTH  detail="rows=1"
 ```
 
-Read it aloud: “At 08:45:12 UTC, the shipping database recorded that one delivery record for P-017 changed from NORTH to SOUTH.” The **Z** means UTC. **D17** lets a colleague find the same event. In this exercise, the DB emits **committed** after the transaction, a unit of work, has been finalized. **rows=1** identifies the number of affected rows.
+The shipping **database (DB)** stores business records, including a parcel’s destination. Its **change audit history** records what was written. In this exercise **committed** means the change was finalized and **rows=1** means it affected one record. The tool log’s **new_zone** is the value requested. In the DB history it is the value saved.
 
-Who acted? **svc-desk** is the service account used by software. There is no customer identity in this row. **request_id** identifies the overall request, **call_id** a single tool call within it, and **shipment_id** the affected parcel. Match all three between the call and the DB record to attribute this write. Evidence of customer consent comes from a separate confirmation record.
+D15 and D17 share **R-017 / P-017 / K-2**. D17 records that the value changed from NORTH to SOUTH and was saved. That supports the statement “Call K-2 from request R-017 saved SOUTH as the destination of P-017.” To verify delivery, ask for a delivery scan. When investigating an unauthorized change, use the same audit history to determine which shipment was affected and check authenticated support records for customer consent.
 
-!!! tip "A current value answers a different question"
-    A screen displaying SOUTH establishes what that screen shows now. A before/after event establishes a transition. Delivery to the locker requires evidence from the physical delivery process.
+### Where to ask for each record
+
+| Source in this lab | Who creates the record and when? | Where an analyst can ask for it |
+|---|---|---|
+| `chat` · outgoing messages | The chat app, when it sends a message | Customer-support conversation or delivery records |
+| `tool` · operation requests | The tool runner, when a call is requested | Application execution history |
+| `policy` · authorization | The permission checker, when it allows or denies a request | Application authorization or audit logs |
+| `db` · shipping change history | The shipping system, when a change is committed in this lab | Shipping team’s change history or audit logs |
+| `collector` · collection health | The monitoring service, when it detects a collection gap | Monitoring dashboard or log collection team |
+
+A **SIEM** such as Splunk can bring these sources together when the organization collects them there. The collector record in card A describes the available evidence, rather than any action on the parcel. If collection has a gap, ask the team that owns the original system for its records.
 
 ## Lab · Three conversations, one reply { #lab }
 
