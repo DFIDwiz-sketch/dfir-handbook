@@ -132,7 +132,7 @@ To secure the cache, first know **where** it is. The starting point is always th
 cache_dir ufs /var/spool/squid 100 16 256
 ```
 
-You read this line in lesson 1.2. It gives the storage type (`ufs`), location, maximum size (MB), number of first-level folders (16) and second-level folders (256). Many guides describe the default size as 100 MB, which is closer to the example value distributions put in their default config; in practice most administrators make it much larger. And as lesson 1.2 showed, per the Squid 7 documentation, with no `cache_dir` line at all there's no disk cache.
+You read this line in lesson 1.2. It gives the storage type (`ufs`), location, maximum size (MB), number of first-level folders (16) and second-level folders (256). The Squid documentation gives 100 MB as the default for the size field, and the commented-out example line in the default config uses 100 too; in practice most administrators make it much larger. That default only describes the size field of a `cache_dir` line someone wrote. And as lesson 1.2 showed, per the Squid 7 documentation, with no `cache_dir` line at all there's no disk cache.
 
 Two things to watch when securing it:
 
