@@ -17765,9 +17765,10 @@
 <div class="admonition warning">
 <p class="admonition-title">PCR을 쓸 때 주의할 점</p>
 <ul>
-<li><strong>정상 업로드도 +1입니다.</strong> 백업, 개발자의 <code>git push</code>, 영상 업로드도 PCR이 높습니다. 그래서 PCR은 <strong>"얼마나 많이 + 어디서 + 어디로"</strong>와 함께 봐야 합니다(4.4절 튜닝).</li>
+<li><strong>정상 업로드도 +1입니다.</strong> 백업, 개발자의 <code>git push</code>, 영상 업로드도 PCR이 높습니다. 그래서 PCR은 <strong>"얼마나 많이 + 어디서 + 어디로"</strong>와 함께 봐야 합니다(4.6절 튜닝).</li>
 <li><strong><code>conn.log</code>는 연결이 끝날 때 기록됩니다.</strong> 몇 시간째 이어지는 업로드는 끝나기 전까지 안 보일 수 있으므로, 긴 연결을 중간에 기록해 주는 설정·패키지를 함께 검토하세요.</li>
 <li><strong>비커닝도 PCR이 양수입니다.</strong> Lab 4에서 비커닝은 +0.40이었습니다. 작은 요청을 보내고 더 작은 응답을 받기 때문입니다. PCR만 보고 "유출"이라 단정하지 말고 총량을 함께 보세요.</li>
+<li><strong>쪼개 보내면 연결 하나하나는 평범해 보입니다.</strong> 20MB씩 50번 보내면 어느 연결도 눈에 띄지 않으므로, 일정 시간 창 안의 <strong>합계</strong>로 PCR과 총량을 계산해야 합니다(4.2절 SPL ①).</li>
 </ul>
 </div>
 <h4 id="beacon-stats">② C2 비커닝 통계 헌팅<a class="headerlink" href="#beacon-stats" title="Permanent link">¶</a></h4>
@@ -17962,21 +17963,27 @@
 </div>
 <h3 id="spl-pcr">4.2. Splunk SPL ① — PCR 기반 대량 유출 헌팅<a class="headerlink" href="#spl-pcr" title="Permanent link">¶</a></h3>
 <div class="admonition info">
-<p class="admonition-title">원문 쿼리에서 고친 점</p>
-<p>원문은 <code>conn.log</code>에서 바로 <code>server_name</code>을 꺼냈는데, 이 필드는 <code>ssl.log</code>에 있어 항상 비어 있게 됩니다. <code>uid</code>로 두 로그를 이어 붙이도록 고쳤고, Zeek이 값을 못 쟀을 때 쓰는 <code>-</code>를 숫자로 바꾸는 줄도 넣었습니다.</p>
+<p class="admonition-title">이 쿼리를 고친 과정</p>
+<ul>
+<li>처음 원문은 <code>conn.log</code>에서 바로 <code>server_name</code>을 꺼냈는데, 이 필드는 <code>ssl.log</code>에 있어 항상 비어 있었습니다. 지금은 <code>uid</code>로 두 로그를 한 줄로 묶습니다.</li>
+<li><strong>이 페이지의 이전 쿼리</strong>는 연결 하나에 50MB가 넘는 것만 먼저 골랐습니다. 개정 원문의 지적대로, 이렇게 하면 1GB를 20MB씩 50번 나눠 보내는 <strong>분할 유출(T1030)</strong>은 한 건도 걸리지 않습니다. 지금은 <strong>합계를 먼저 낸 뒤</strong> PCR과 기준을 적용합니다. Lab 4의 <code>10.10.20.52</code>가 바로 이 경우입니다.</li>
+<li>개정 원문은 출발지·<strong>목적지 IP</strong>별로 합계를 냈지만, 여기서는 출발지·<strong>SNI</strong>별로 묶었습니다. S3 같은 클라우드 저장소는 같은 버킷이라도 연결마다 다른 IP로 응답할 수 있어, IP별로 묶으면 합계가 다시 잘게 쪼개지기 때문입니다(Lab 4 과제 3).</li>
+</ul>
 </div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>index=zeek (sourcetype="zeek:conn" OR sourcetype="zeek:ssl") earliest=-24h
-</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>| eventstats values(server_name) as sni by uid
-</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>| search sourcetype="zeek:conn" proto="tcp"
-</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>| eval orig_bytes=tonumber(orig_bytes), resp_bytes=tonumber(resp_bytes)
-</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>| where orig_bytes &gt; 50000000
-</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>| eval pcr = round((orig_bytes - resp_bytes) / (orig_bytes + resp_bytes), 4)
-</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>| where pcr &gt; 0.85
-</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>| eval outbound_mb = round(orig_bytes / 1048576, 2)
-</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>| stats count as sessions, sum(outbound_mb) as total_upload_mb, avg(pcr) as avg_pcr,
-</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>        values(sni) as sni_domains by id.orig_h, id.resp_h, id.resp_p
-</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>| where total_upload_mb &gt; 100
-</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>| sort - total_upload_mb
+<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>index=zeek (sourcetype="zeek:conn" OR sourcetype="zeek:ssl") earliest=-1h
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>| eval orig_bytes=tonumber(orig_bytes), resp_bytes=tonumber(resp_bytes)
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>| stats values(id.orig_h) as src_ip, values(id.resp_h) as dst_ip, values(proto) as proto,
+</span><span id="__span-2-4"><a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>        max(orig_bytes) as orig_bytes, max(resp_bytes) as resp_bytes,
+</span><span id="__span-2-5"><a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>        values(server_name) as sni by uid
+</span><span id="__span-2-6"><a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>| where proto="tcp" AND isnotnull(orig_bytes) AND isnotnull(resp_bytes)
+</span><span id="__span-2-7"><a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>| fillnull value="(no SNI)" sni
+</span><span id="__span-2-8"><a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>| stats count as sessions, dc(dst_ip) as dst_ips, max(orig_bytes) as largest_conn,
+</span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        sum(orig_bytes) as total_orig, sum(resp_bytes) as total_resp by src_ip, sni
+</span><span id="__span-2-10"><a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a>| eval pcr = round((total_orig - total_resp) / (total_orig + total_resp), 4)
+</span><span id="__span-2-11"><a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a>| eval upload_mb = round(total_orig / 1048576, 2), largest_mb = round(largest_conn / 1048576, 2)
+</span><span id="__span-2-12"><a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a>| where upload_mb &gt; 100 AND pcr &gt; 0.85
+</span><span id="__span-2-13"><a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a>| sort - upload_mb
+</span><span id="__span-2-14"><a id="__codelineno-2-14" name="__codelineno-2-14" href="#__codelineno-2-14"></a>| table src_ip, sni, sessions, dst_ips, largest_mb, upload_mb, pcr
 </span></code></pre></div>
 <table>
 <thead>
@@ -17987,27 +17994,40 @@
 </thead>
 <tbody>
 <tr>
-<td>1~3</td>
-<td><code>conn</code>과 <code>ssl</code> 로그를 함께 가져와, 같은 <code>uid</code>의 SNI를 <code>conn</code> 이벤트에 붙인 뒤 <code>conn</code>만 남김</td>
+<td>1</td>
+<td><code>conn</code>·<code>ssl</code> 로그를 함께, 최근 1시간 치만 가져옴</td>
 </tr>
 <tr>
-<td>4</td>
-<td><code>-</code> 같은 빈 값을 숫자로 변환</td>
+<td>2</td>
+<td>Zeek이 값을 못 쟀을 때 쓰는 <code>-</code>를 숫자로 바꿈(바꿀 수 없으면 빈 값)</td>
 </tr>
 <tr>
-<td>5</td>
-<td>한 연결에서 50MB 넘게 보낸 것만</td>
+<td>3~5</td>
+<td><strong><code>uid</code>별로 한 줄</strong>로 합침: <code>conn</code>의 주소·바이트 + <code>ssl</code>의 SNI</td>
 </tr>
 <tr>
-<td>6~7</td>
-<td>PCR 계산, 0.85 넘는 것만</td>
+<td>6</td>
+<td>TCP이고 바이트 값이 있는 연결만 남김</td>
 </tr>
 <tr>
-<td>8~10</td>
-<td>출발지·목적지별로 묶어 총 업로드량 계산, 100MB 넘는 것만</td>
+<td>7</td>
+<td>SNI가 없는 연결도 버려지지 않게 이름표를 붙임 (<code>stats … by</code>는 묶는 값이 빈 줄을 버림)</td>
+</tr>
+<tr>
+<td>8~9</td>
+<td><strong>출발지 + SNI</strong>별로 연결 수, 목적지 IP 수, 가장 큰 연결 하나, 송수신 <strong>합계</strong></td>
+</tr>
+<tr>
+<td>10~12</td>
+<td>합계로 PCR을 계산하고, 100MB 넘게 보냈고 PCR 0.85 넘는 것만</td>
 </tr>
 </tbody>
 </table>
+<p><code>sessions</code>가 많은데 <code>largest_mb</code>가 작으면 분할 유출, <code>dst_ips</code>가 여러 개면 목적지 IP를 바꿔 가며 보낸 경우입니다.</p>
+<div class="admonition tip">
+<p class="admonition-title">시간 창은 두 가지로</p>
+<p>1시간 창은 빠른 대량 유출을 잡습니다. 하루에 걸쳐 조금씩 내보내는 저속 유출은 같은 쿼리를 <code>earliest=-24h</code>로 돌리고 기준을 따로(예: 500MB) 잡으세요. <code>conn.log</code>는 연결이 <strong>끝날 때</strong> 기록된다는 점(3.2절)도 함께 기억하세요.</p>
+</div>
 <h3 id="spl-beacon">4.3. Splunk SPL ② — C2 비커닝 (주기적 반복 통신)<a class="headerlink" href="#spl-beacon" title="Permanent link">¶</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>index=zeek sourcetype="zeek:conn" proto="tcp" id.resp_p IN (80, 443, 8080, 8443) earliest=-24h
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>| sort 0 id.orig_h, id.resp_h, _time
@@ -18046,6 +18066,10 @@
 </tr>
 </tbody>
 </table>
+<div class="admonition note">
+<p class="admonition-title"><code>conn_state=\"SF\"</code> 조건을 넣을까?</p>
+<p>개정 원문은 정상적으로 끝난 연결(<code>conn_state="SF"</code>)만 보도록 조건을 넣었습니다. 스캔이나 실패한 연결의 노이즈가 줄어드는 장점이 있지만, 연결을 RST로 끊는 C2(<code>RSTO</code>, <code>RSTR</code> 등)는 빠집니다. 처음에는 조건 없이 돌려 결과를 비교한 뒤 정하세요.</p>
+</div>
 <h3 id="spl-lateral">4.4. Splunk SPL ③ — 직원 PC에서 여러 대로 퍼지는 원격 로그인<a class="headerlink" href="#spl-lateral" title="Permanent link">¶</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>index=windows source="WinEventLog:Security" EventCode=4624 Logon_Type IN (3, 10) earliest=-1h
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>| where cidrmatch("10.10.20.0/24", Source_Network_Address)
@@ -18191,6 +18215,11 @@
 <td>650MB 유출</td>
 <td>PCR로 탐지</td>
 </tr>
+<tr>
+<td>10.10.20.52 → 203.0.113.120</td>
+<td><strong>분할 유출</strong> (20MB × 33번)</td>
+<td>연결 하나는 작아도 <strong>합계</strong>로 탐지</td>
+</tr>
 </tbody>
 </table>
 <h3 id="lab-step-1">Step 1: 스크립트 작성 (<code>lab4_beacon_exfil_hunt.py</code>)<a class="headerlink" href="#lab-step-1" title="Permanent link">¶</a></h3>
@@ -18242,49 +18271,59 @@
 </span><span id="__span-7-46"><a id="__codelineno-7-46" name="__codelineno-7-46" href="#__codelineno-7-46"></a><span class="c1"># [Threat 3] bulk exfiltration: 650 MB upload to an external bucket</span>
 </span><span id="__span-7-47"><a id="__codelineno-7-47" name="__codelineno-7-47" href="#__codelineno-7-47"></a><span class="n">conn</span><span class="p">(</span><span class="s2">"10.10.20.45"</span><span class="p">,</span> <span class="s2">"203.0.113.99"</span><span class="p">,</span> <span class="n">DAY</span> <span class="o">+</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">HOUR</span><span class="p">,</span> <span class="mi">681_574_400</span><span class="p">,</span> <span class="mi">32_400</span><span class="p">,</span> <span class="s2">"exfil-bucket.s3.example.org"</span><span class="p">)</span>
 </span><span id="__span-7-48"><a id="__codelineno-7-48" name="__codelineno-7-48" href="#__codelineno-7-48"></a>
-</span><span id="__span-7-49"><a id="__codelineno-7-49" name="__codelineno-7-49" href="#__codelineno-7-49"></a><span class="n">ALLOWLIST_SNI</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"update.vendor.example"</span><span class="p">}</span>   <span class="c1"># verified vendor service (tuning)</span>
-</span><span id="__span-7-50"><a id="__codelineno-7-50" name="__codelineno-7-50" href="#__codelineno-7-50"></a>
-</span><span id="__span-7-51"><a id="__codelineno-7-51" name="__codelineno-7-51" href="#__codelineno-7-51"></a><span class="c1"># 2. Group by (source, destination)</span>
-</span><span id="__span-7-52"><a id="__codelineno-7-52" name="__codelineno-7-52" href="#__codelineno-7-52"></a><span class="n">flows</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
-</span><span id="__span-7-53"><a id="__codelineno-7-53" name="__codelineno-7-53" href="#__codelineno-7-53"></a><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">logs</span><span class="p">:</span>
-</span><span id="__span-7-54"><a id="__codelineno-7-54" name="__codelineno-7-54" href="#__codelineno-7-54"></a>    <span class="n">flows</span><span class="p">[(</span><span class="n">row</span><span class="p">[</span><span class="s2">"orig_h"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"resp_h"</span><span class="p">])]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</span><span id="__span-7-49"><a id="__codelineno-7-49" name="__codelineno-7-49" href="#__codelineno-7-49"></a><span class="c1"># [Threat 4] chunked exfiltration (T1030): 33 uploads of 20 MB each, a few minutes apart</span>
+</span><span id="__span-7-50"><a id="__codelineno-7-50" name="__codelineno-7-50" href="#__codelineno-7-50"></a><span class="n">t</span> <span class="o">=</span> <span class="n">DAY</span> <span class="o">+</span> <span class="mi">13</span> <span class="o">*</span> <span class="n">HOUR</span>
+</span><span id="__span-7-51"><a id="__codelineno-7-51" name="__codelineno-7-51" href="#__codelineno-7-51"></a><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">33</span><span class="p">):</span>
+</span><span id="__span-7-52"><a id="__codelineno-7-52" name="__codelineno-7-52" href="#__codelineno-7-52"></a>    <span class="n">conn</span><span class="p">(</span><span class="s2">"10.10.20.52"</span><span class="p">,</span> <span class="s2">"203.0.113.120"</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="mi">20</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">,</span> <span class="n">random</span><span class="o">.</span><span class="n">randint</span><span class="p">(</span><span class="mi">9_000</span><span class="p">,</span> <span class="mi">12_000</span><span class="p">),</span>
+</span><span id="__span-7-53"><a id="__codelineno-7-53" name="__codelineno-7-53" href="#__codelineno-7-53"></a>         <span class="s2">"staging-sync.s3.example.org"</span><span class="p">)</span>
+</span><span id="__span-7-54"><a id="__codelineno-7-54" name="__codelineno-7-54" href="#__codelineno-7-54"></a>    <span class="n">t</span> <span class="o">+=</span> <span class="n">random</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">120</span><span class="p">,</span> <span class="mi">300</span><span class="p">)</span>
 </span><span id="__span-7-55"><a id="__codelineno-7-55" name="__codelineno-7-55" href="#__codelineno-7-55"></a>
-</span><span id="__span-7-56"><a id="__codelineno-7-56" name="__codelineno-7-56" href="#__codelineno-7-56"></a>
-</span><span id="__span-7-57"><a id="__codelineno-7-57" name="__codelineno-7-57" href="#__codelineno-7-57"></a><span class="k">def</span><span class="w"> </span><span class="nf">cv</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
-</span><span id="__span-7-58"><a id="__codelineno-7-58" name="__codelineno-7-58" href="#__codelineno-7-58"></a><span class="w">    </span><span class="sd">"""Coefficient of variation: stdev / mean. Lower = more machine-like."""</span>
-</span><span id="__span-7-59"><a id="__codelineno-7-59" name="__codelineno-7-59" href="#__codelineno-7-59"></a>    <span class="k">return</span> <span class="n">statistics</span><span class="o">.</span><span class="n">stdev</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">/</span> <span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
-</span><span id="__span-7-60"><a id="__codelineno-7-60" name="__codelineno-7-60" href="#__codelineno-7-60"></a>
-</span><span id="__span-7-61"><a id="__codelineno-7-61" name="__codelineno-7-61" href="#__codelineno-7-61"></a>
-</span><span id="__span-7-62"><a id="__codelineno-7-62" name="__codelineno-7-62" href="#__codelineno-7-62"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'source -&gt; destination'</span><span class="si">:</span><span class="s2">&lt;30</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'conns'</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'PCR'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'CV(all)'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'CV(&lt;1h)'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2">  verdict"</span><span class="p">)</span>
-</span><span id="__span-7-63"><a id="__codelineno-7-63" name="__codelineno-7-63" href="#__codelineno-7-63"></a><span class="k">for</span> <span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">dst</span><span class="p">),</span> <span class="n">recs</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">flows</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
-</span><span id="__span-7-64"><a id="__codelineno-7-64" name="__codelineno-7-64" href="#__codelineno-7-64"></a>    <span class="n">recs</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"ts"</span><span class="p">])</span>
-</span><span id="__span-7-65"><a id="__codelineno-7-65" name="__codelineno-7-65" href="#__codelineno-7-65"></a>    <span class="n">sent</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"orig_bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">)</span>
-</span><span id="__span-7-66"><a id="__codelineno-7-66" name="__codelineno-7-66" href="#__codelineno-7-66"></a>    <span class="n">recv</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"resp_bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">)</span>
-</span><span id="__span-7-67"><a id="__codelineno-7-67" name="__codelineno-7-67" href="#__codelineno-7-67"></a>    <span class="n">pcr</span> <span class="o">=</span> <span class="p">(</span><span class="n">sent</span> <span class="o">-</span> <span class="n">recv</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">sent</span> <span class="o">+</span> <span class="n">recv</span><span class="p">)</span>
-</span><span id="__span-7-68"><a id="__codelineno-7-68" name="__codelineno-7-68" href="#__codelineno-7-68"></a>    <span class="n">sni</span> <span class="o">=</span> <span class="n">recs</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"sni"</span><span class="p">]</span>
-</span><span id="__span-7-69"><a id="__codelineno-7-69" name="__codelineno-7-69" href="#__codelineno-7-69"></a>
-</span><span id="__span-7-70"><a id="__codelineno-7-70" name="__codelineno-7-70" href="#__codelineno-7-70"></a>    <span class="n">verdicts</span> <span class="o">=</span> <span class="p">[]</span>
-</span><span id="__span-7-71"><a id="__codelineno-7-71" name="__codelineno-7-71" href="#__codelineno-7-71"></a>    <span class="c1"># Detection A: bulk exfiltration (&gt;= 100 MB sent and PCR &gt; 0.85)</span>
-</span><span id="__span-7-72"><a id="__codelineno-7-72" name="__codelineno-7-72" href="#__codelineno-7-72"></a>    <span class="k">if</span> <span class="n">sent</span> <span class="o">&gt;</span> <span class="mi">100</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span> <span class="ow">and</span> <span class="n">pcr</span> <span class="o">&gt;</span> <span class="mf">0.85</span><span class="p">:</span>
-</span><span id="__span-7-73"><a id="__codelineno-7-73" name="__codelineno-7-73" href="#__codelineno-7-73"></a>        <span class="n">verdicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"CRITICAL exfil </span><span class="si">{</span><span class="n">sent</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1048576</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
-</span><span id="__span-7-74"><a id="__codelineno-7-74" name="__codelineno-7-74" href="#__codelineno-7-74"></a>
-</span><span id="__span-7-75"><a id="__codelineno-7-75" name="__codelineno-7-75" href="#__codelineno-7-75"></a>    <span class="n">cv_all</span> <span class="o">=</span> <span class="n">cv_session</span> <span class="o">=</span> <span class="kc">None</span>
-</span><span id="__span-7-76"><a id="__codelineno-7-76" name="__codelineno-7-76" href="#__codelineno-7-76"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">recs</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">30</span><span class="p">:</span>
-</span><span id="__span-7-77"><a id="__codelineno-7-77" name="__codelineno-7-77" href="#__codelineno-7-77"></a>        <span class="n">deltas</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span><span class="p">[</span><span class="s2">"ts"</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">[</span><span class="s2">"ts"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">recs</span><span class="p">,</span> <span class="n">recs</span><span class="p">[</span><span class="mi">1</span><span class="p">:])]</span>
-</span><span id="__span-7-78"><a id="__codelineno-7-78" name="__codelineno-7-78" href="#__codelineno-7-78"></a>        <span class="n">cv_all</span> <span class="o">=</span> <span class="n">cv</span><span class="p">(</span><span class="n">deltas</span><span class="p">)</span>                                   <span class="c1"># naive: every gap</span>
-</span><span id="__span-7-79"><a id="__codelineno-7-79" name="__codelineno-7-79" href="#__codelineno-7-79"></a>        <span class="n">cv_session</span> <span class="o">=</span> <span class="n">cv</span><span class="p">([</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">deltas</span> <span class="k">if</span> <span class="mi">5</span> <span class="o">&lt;</span> <span class="n">d</span> <span class="o">&lt;</span> <span class="n">HOUR</span><span class="p">])</span>  <span class="c1"># drop overnight gaps</span>
-</span><span id="__span-7-80"><a id="__codelineno-7-80" name="__codelineno-7-80" href="#__codelineno-7-80"></a>        <span class="n">small</span> <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"orig_bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">5000</span>
-</span><span id="__span-7-81"><a id="__codelineno-7-81" name="__codelineno-7-81" href="#__codelineno-7-81"></a>        <span class="c1"># Detection B: regular, small, repeated connections</span>
-</span><span id="__span-7-82"><a id="__codelineno-7-82" name="__codelineno-7-82" href="#__codelineno-7-82"></a>        <span class="k">if</span> <span class="n">cv_session</span> <span class="o">&lt;</span> <span class="mf">0.25</span> <span class="ow">and</span> <span class="n">small</span><span class="p">:</span>
-</span><span id="__span-7-83"><a id="__codelineno-7-83" name="__codelineno-7-83" href="#__codelineno-7-83"></a>            <span class="k">if</span> <span class="n">sni</span> <span class="ow">in</span> <span class="n">ALLOWLIST_SNI</span><span class="p">:</span>
-</span><span id="__span-7-84"><a id="__codelineno-7-84" name="__codelineno-7-84" href="#__codelineno-7-84"></a>                <span class="n">verdicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"periodic, but allowlisted vendor"</span><span class="p">)</span>
-</span><span id="__span-7-85"><a id="__codelineno-7-85" name="__codelineno-7-85" href="#__codelineno-7-85"></a>            <span class="k">else</span><span class="p">:</span>
-</span><span id="__span-7-86"><a id="__codelineno-7-86" name="__codelineno-7-86" href="#__codelineno-7-86"></a>                <span class="n">note</span> <span class="o">=</span> <span class="s2">" (missed by naive CV)"</span> <span class="k">if</span> <span class="n">cv_all</span> <span class="o">&gt;=</span> <span class="mf">0.25</span> <span class="k">else</span> <span class="s2">""</span>
-</span><span id="__span-7-87"><a id="__codelineno-7-87" name="__codelineno-7-87" href="#__codelineno-7-87"></a>                <span class="n">verdicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"HIGH beacon"</span> <span class="o">+</span> <span class="n">note</span><span class="p">)</span>
-</span><span id="__span-7-88"><a id="__codelineno-7-88" name="__codelineno-7-88" href="#__codelineno-7-88"></a>
-</span><span id="__span-7-89"><a id="__codelineno-7-89" name="__codelineno-7-89" href="#__codelineno-7-89"></a>    <span class="n">fmt</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s2">8.3f</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'-'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-7-90"><a id="__codelineno-7-90" name="__codelineno-7-90" href="#__codelineno-7-90"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">' -&gt; '</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dst</span><span class="si">:</span><span class="s2">&lt;30</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">recs</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">pcr</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cv_all</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cv_session</span><span class="p">)</span><span class="si">}</span><span class="s2">  "</span>
-</span><span id="__span-7-91"><a id="__codelineno-7-91" name="__codelineno-7-91" href="#__codelineno-7-91"></a>          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'; '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">verdicts</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'ok'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-7-56"><a id="__codelineno-7-56" name="__codelineno-7-56" href="#__codelineno-7-56"></a><span class="n">ALLOWLIST_SNI</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"update.vendor.example"</span><span class="p">}</span>   <span class="c1"># verified vendor service (tuning)</span>
+</span><span id="__span-7-57"><a id="__codelineno-7-57" name="__codelineno-7-57" href="#__codelineno-7-57"></a>
+</span><span id="__span-7-58"><a id="__codelineno-7-58" name="__codelineno-7-58" href="#__codelineno-7-58"></a><span class="c1"># 2. Group by (source, destination)</span>
+</span><span id="__span-7-59"><a id="__codelineno-7-59" name="__codelineno-7-59" href="#__codelineno-7-59"></a><span class="n">flows</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+</span><span id="__span-7-60"><a id="__codelineno-7-60" name="__codelineno-7-60" href="#__codelineno-7-60"></a><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">logs</span><span class="p">:</span>
+</span><span id="__span-7-61"><a id="__codelineno-7-61" name="__codelineno-7-61" href="#__codelineno-7-61"></a>    <span class="n">flows</span><span class="p">[(</span><span class="n">row</span><span class="p">[</span><span class="s2">"orig_h"</span><span class="p">],</span> <span class="n">row</span><span class="p">[</span><span class="s2">"resp_h"</span><span class="p">])]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">row</span><span class="p">)</span>
+</span><span id="__span-7-62"><a id="__codelineno-7-62" name="__codelineno-7-62" href="#__codelineno-7-62"></a>
+</span><span id="__span-7-63"><a id="__codelineno-7-63" name="__codelineno-7-63" href="#__codelineno-7-63"></a>
+</span><span id="__span-7-64"><a id="__codelineno-7-64" name="__codelineno-7-64" href="#__codelineno-7-64"></a><span class="k">def</span><span class="w"> </span><span class="nf">cv</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span><span id="__span-7-65"><a id="__codelineno-7-65" name="__codelineno-7-65" href="#__codelineno-7-65"></a><span class="w">    </span><span class="sd">"""Coefficient of variation: stdev / mean. Lower = more machine-like."""</span>
+</span><span id="__span-7-66"><a id="__codelineno-7-66" name="__codelineno-7-66" href="#__codelineno-7-66"></a>    <span class="k">return</span> <span class="n">statistics</span><span class="o">.</span><span class="n">stdev</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">/</span> <span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span><span id="__span-7-67"><a id="__codelineno-7-67" name="__codelineno-7-67" href="#__codelineno-7-67"></a>
+</span><span id="__span-7-68"><a id="__codelineno-7-68" name="__codelineno-7-68" href="#__codelineno-7-68"></a>
+</span><span id="__span-7-69"><a id="__codelineno-7-69" name="__codelineno-7-69" href="#__codelineno-7-69"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'source -&gt; destination'</span><span class="si">:</span><span class="s2">&lt;30</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'conns'</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'PCR'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'CV(all)'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="s1">'CV(&lt;1h)'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2">  verdict"</span><span class="p">)</span>
+</span><span id="__span-7-70"><a id="__codelineno-7-70" name="__codelineno-7-70" href="#__codelineno-7-70"></a><span class="k">for</span> <span class="p">(</span><span class="n">src</span><span class="p">,</span> <span class="n">dst</span><span class="p">),</span> <span class="n">recs</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">flows</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+</span><span id="__span-7-71"><a id="__codelineno-7-71" name="__codelineno-7-71" href="#__codelineno-7-71"></a>    <span class="n">recs</span><span class="o">.</span><span class="n">sort</span><span class="p">(</span><span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"ts"</span><span class="p">])</span>
+</span><span id="__span-7-72"><a id="__codelineno-7-72" name="__codelineno-7-72" href="#__codelineno-7-72"></a>    <span class="n">sent</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"orig_bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">)</span>
+</span><span id="__span-7-73"><a id="__codelineno-7-73" name="__codelineno-7-73" href="#__codelineno-7-73"></a>    <span class="n">recv</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"resp_bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">)</span>
+</span><span id="__span-7-74"><a id="__codelineno-7-74" name="__codelineno-7-74" href="#__codelineno-7-74"></a>    <span class="n">pcr</span> <span class="o">=</span> <span class="p">(</span><span class="n">sent</span> <span class="o">-</span> <span class="n">recv</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">sent</span> <span class="o">+</span> <span class="n">recv</span><span class="p">)</span>
+</span><span id="__span-7-75"><a id="__codelineno-7-75" name="__codelineno-7-75" href="#__codelineno-7-75"></a>    <span class="n">sni</span> <span class="o">=</span> <span class="n">recs</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s2">"sni"</span><span class="p">]</span>
+</span><span id="__span-7-76"><a id="__codelineno-7-76" name="__codelineno-7-76" href="#__codelineno-7-76"></a>
+</span><span id="__span-7-77"><a id="__codelineno-7-77" name="__codelineno-7-77" href="#__codelineno-7-77"></a>    <span class="n">verdicts</span> <span class="o">=</span> <span class="p">[]</span>
+</span><span id="__span-7-78"><a id="__codelineno-7-78" name="__codelineno-7-78" href="#__codelineno-7-78"></a>    <span class="c1"># Detection A: bulk exfiltration (&gt;= 100 MB sent and PCR &gt; 0.85)</span>
+</span><span id="__span-7-79"><a id="__codelineno-7-79" name="__codelineno-7-79" href="#__codelineno-7-79"></a>    <span class="k">if</span> <span class="n">sent</span> <span class="o">&gt;</span> <span class="mi">100</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span> <span class="ow">and</span> <span class="n">pcr</span> <span class="o">&gt;</span> <span class="mf">0.85</span><span class="p">:</span>
+</span><span id="__span-7-80"><a id="__codelineno-7-80" name="__codelineno-7-80" href="#__codelineno-7-80"></a>        <span class="n">verdicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"CRITICAL exfil </span><span class="si">{</span><span class="n">sent</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1048576</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+</span><span id="__span-7-81"><a id="__codelineno-7-81" name="__codelineno-7-81" href="#__codelineno-7-81"></a>        <span class="n">biggest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"orig_bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">)</span>
+</span><span id="__span-7-82"><a id="__codelineno-7-82" name="__codelineno-7-82" href="#__codelineno-7-82"></a>        <span class="k">if</span> <span class="n">biggest</span> <span class="o">&lt;</span> <span class="mi">50</span> <span class="o">*</span> <span class="mi">1024</span> <span class="o">*</span> <span class="mi">1024</span><span class="p">:</span>   <span class="c1"># a per-connection 50 MB filter would never see this</span>
+</span><span id="__span-7-83"><a id="__codelineno-7-83" name="__codelineno-7-83" href="#__codelineno-7-83"></a>            <span class="n">verdicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"chunked: largest single conn </span><span class="si">{</span><span class="n">biggest</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1048576</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> MB"</span><span class="p">)</span>
+</span><span id="__span-7-84"><a id="__codelineno-7-84" name="__codelineno-7-84" href="#__codelineno-7-84"></a>
+</span><span id="__span-7-85"><a id="__codelineno-7-85" name="__codelineno-7-85" href="#__codelineno-7-85"></a>    <span class="n">cv_all</span> <span class="o">=</span> <span class="n">cv_session</span> <span class="o">=</span> <span class="kc">None</span>
+</span><span id="__span-7-86"><a id="__codelineno-7-86" name="__codelineno-7-86" href="#__codelineno-7-86"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">recs</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mi">30</span><span class="p">:</span>
+</span><span id="__span-7-87"><a id="__codelineno-7-87" name="__codelineno-7-87" href="#__codelineno-7-87"></a>        <span class="n">deltas</span> <span class="o">=</span> <span class="p">[</span><span class="n">b</span><span class="p">[</span><span class="s2">"ts"</span><span class="p">]</span> <span class="o">-</span> <span class="n">a</span><span class="p">[</span><span class="s2">"ts"</span><span class="p">]</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">recs</span><span class="p">,</span> <span class="n">recs</span><span class="p">[</span><span class="mi">1</span><span class="p">:])]</span>
+</span><span id="__span-7-88"><a id="__codelineno-7-88" name="__codelineno-7-88" href="#__codelineno-7-88"></a>        <span class="n">cv_all</span> <span class="o">=</span> <span class="n">cv</span><span class="p">(</span><span class="n">deltas</span><span class="p">)</span>                                   <span class="c1"># naive: every gap</span>
+</span><span id="__span-7-89"><a id="__codelineno-7-89" name="__codelineno-7-89" href="#__codelineno-7-89"></a>        <span class="n">cv_session</span> <span class="o">=</span> <span class="n">cv</span><span class="p">([</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">deltas</span> <span class="k">if</span> <span class="mi">5</span> <span class="o">&lt;</span> <span class="n">d</span> <span class="o">&lt;</span> <span class="n">HOUR</span><span class="p">])</span>  <span class="c1"># drop overnight gaps</span>
+</span><span id="__span-7-90"><a id="__codelineno-7-90" name="__codelineno-7-90" href="#__codelineno-7-90"></a>        <span class="n">small</span> <span class="o">=</span> <span class="n">statistics</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"orig_bytes"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">recs</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">5000</span>
+</span><span id="__span-7-91"><a id="__codelineno-7-91" name="__codelineno-7-91" href="#__codelineno-7-91"></a>        <span class="c1"># Detection B: regular, small, repeated connections</span>
+</span><span id="__span-7-92"><a id="__codelineno-7-92" name="__codelineno-7-92" href="#__codelineno-7-92"></a>        <span class="k">if</span> <span class="n">cv_session</span> <span class="o">&lt;</span> <span class="mf">0.25</span> <span class="ow">and</span> <span class="n">small</span><span class="p">:</span>
+</span><span id="__span-7-93"><a id="__codelineno-7-93" name="__codelineno-7-93" href="#__codelineno-7-93"></a>            <span class="k">if</span> <span class="n">sni</span> <span class="ow">in</span> <span class="n">ALLOWLIST_SNI</span><span class="p">:</span>
+</span><span id="__span-7-94"><a id="__codelineno-7-94" name="__codelineno-7-94" href="#__codelineno-7-94"></a>                <span class="n">verdicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"periodic, but allowlisted vendor"</span><span class="p">)</span>
+</span><span id="__span-7-95"><a id="__codelineno-7-95" name="__codelineno-7-95" href="#__codelineno-7-95"></a>            <span class="k">else</span><span class="p">:</span>
+</span><span id="__span-7-96"><a id="__codelineno-7-96" name="__codelineno-7-96" href="#__codelineno-7-96"></a>                <span class="n">note</span> <span class="o">=</span> <span class="s2">" (missed by naive CV)"</span> <span class="k">if</span> <span class="n">cv_all</span> <span class="o">&gt;=</span> <span class="mf">0.25</span> <span class="k">else</span> <span class="s2">""</span>
+</span><span id="__span-7-97"><a id="__codelineno-7-97" name="__codelineno-7-97" href="#__codelineno-7-97"></a>                <span class="n">verdicts</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"HIGH beacon"</span> <span class="o">+</span> <span class="n">note</span><span class="p">)</span>
+</span><span id="__span-7-98"><a id="__codelineno-7-98" name="__codelineno-7-98" href="#__codelineno-7-98"></a>
+</span><span id="__span-7-99"><a id="__codelineno-7-99" name="__codelineno-7-99" href="#__codelineno-7-99"></a>    <span class="n">fmt</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">x</span><span class="si">:</span><span class="s2">8.3f</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'-'</span><span class="si">:</span><span class="s2">&gt;8</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-7-100"><a id="__codelineno-7-100" name="__codelineno-7-100" href="#__codelineno-7-100"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">src</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s1">' -&gt; '</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dst</span><span class="si">:</span><span class="s2">&lt;30</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">recs</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;5</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">pcr</span><span class="si">:</span><span class="s2">+8.4f</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cv_all</span><span class="p">)</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">fmt</span><span class="p">(</span><span class="n">cv_session</span><span class="p">)</span><span class="si">}</span><span class="s2">  "</span>
+</span><span id="__span-7-101"><a id="__codelineno-7-101" name="__codelineno-7-101" href="#__codelineno-7-101"></a>          <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="s1">'; '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">verdicts</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="s1">'ok'</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
 <p><strong>코드 구조 이해하기</strong></p>
 <table>
@@ -18313,7 +18352,7 @@
 </tr>
 <tr>
 <td>탐지 A</td>
-<td>100MB 넘게 보내고 PCR &gt; 0.85</td>
+<td>흐름 <strong>합계</strong>로 100MB 넘게 보내고 PCR &gt; 0.85. 가장 큰 연결이 50MB 미만이면 "chunked" 표시</td>
 <td>SPL ①</td>
 </tr>
 <tr>
@@ -18338,7 +18377,8 @@
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>10.10.20.30 -&gt; 192.0.2.80        193  -0.5190    0.065    0.065  periodic, but allowlisted vendor
 </span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>10.10.20.45 -&gt; 198.51.100.88    2882  +0.4002    0.115    0.115  HIGH beacon
 </span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>10.10.20.45 -&gt; 203.0.113.99        1  +0.9999        -        -  CRITICAL exfil 650 MB
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>10.10.20.77 -&gt; 198.51.100.99     218  +0.4057    6.698    0.147  HIGH beacon (missed by naive CV)
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>10.10.20.52 -&gt; 203.0.113.120      33  +0.9990    0.275    0.275  CRITICAL exfil 660 MB; chunked: largest single conn 20 MB
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>10.10.20.77 -&gt; 198.51.100.99     218  +0.4057    6.698    0.147  HIGH beacon (missed by naive CV)
 </span></code></pre></div>
 <table>
 <thead>
@@ -18365,6 +18405,10 @@
 <td>연결 한 번에 PCR +0.9999 → 대량 업로드</td>
 </tr>
 <tr>
+<td><strong>분할 유출</strong></td>
+<td>20MB씩 33번, 합계 660MB, PCR +0.9990 → 탐지. 가장 큰 연결이 20MB라 <strong>연결 하나에 50MB 필터를 먼저 걸었다면 한 건도 안 걸림</strong></td>
+</tr>
+<tr>
 <td><strong>AI 적응형 비커닝</strong></td>
 <td>모든 간격으로 계산하면 CV <strong>6.698</strong>(밤 공백 때문)로 놓침. <strong>1시간 넘는 공백을 빼면 0.147</strong> → 탐지</td>
 </tr>
@@ -18372,13 +18416,13 @@
 </table>
 <div class="admonition info">
 <p class="admonition-title">원문 실습에서 고친 점</p>
-<p>원문 스크립트의 비커닝 데이터(간격 55·66·58·63·56초)로 실제 CV를 계산하면 원문에 적힌 0.095가 아니라 <strong>0.079</strong>입니다. 또 원문은 정상 웹 서핑의 PCR이 출력된다고 했지만 스크립트에는 그 출력이 없었습니다. 위 스크립트는 모든 흐름의 PCR과 CV를 출력하고, 원문에 없던 <strong>적응형 비커닝</strong>과 <strong>주기적인 정상 통신(오탐 함정)</strong>을 추가했습니다.</p>
+<p>원문 스크립트의 비커닝 데이터(간격 55·66·58·63·56초)로 실제 CV를 계산하면 원문에 적힌 0.095가 아니라 <strong>0.079</strong>입니다. 또 원문은 정상 웹 서핑의 PCR이 출력된다고 했지만 스크립트에는 그 출력이 없었습니다. 위 스크립트는 모든 흐름의 PCR과 CV를 출력하고, 원문에 없던 <strong>적응형 비커닝</strong>과 <strong>주기적인 정상 통신(오탐 함정)</strong>을 추가했습니다. 이번 개정 원문을 반영해 <strong>분할 유출</strong> 흐름도 추가했습니다(개정 원문 실습은 40MB × 3번, 여기서는 원문 퀴즈의 20MB 단위에 맞춤).</p>
 </div>
 <h3 id="lab-step-4">Step 4: 직접 바꿔 보기 (과제)<a class="headerlink" href="#lab-step-4" title="Permanent link">¶</a></h3>
 <ol>
 <li><code>ALLOWLIST_SNI</code>를 빈 집합(<code>set()</code>)으로 바꾸고 다시 실행해 보세요. 업데이트 확인 흐름이 어떻게 판정되나요? 허용 목록이 없을 때 SOC가 겪을 문제를 생각해 보세요.</li>
 <li>적응형 비커닝의 간격을 <code>300 * random.uniform(0.25, 1.75)</code>로 넓혀 보세요. CV가 0.25를 넘으면 놓치게 됩니다. 이때 <strong>"매일 같은 시각에 시작·종료"</strong>라는 시간 패턴으로 잡는 코드를 추가해 보세요.</li>
-<li>유출을 650MB 한 번이 아니라 <strong>20MB씩 33번</strong>으로 쪼개 보세요(T1030). 탐지 A의 조건이 연결 하나가 아니라 <strong>흐름 전체 합계</strong> 기준이라 여전히 잡히는지 확인하세요.</li>
+<li>분할 유출의 목적지를 연결마다 IP 10개로 돌려 보세요(<code>conn("10.10.20.52", f"203.0.113.{120 + _ % 10}", t, …</code>). S3처럼 한 버킷이 여러 IP로 응답하는 상황입니다. 출발지·목적지 IP로 묶으면 IP마다 60~80MB라 모두 <code>ok</code>로 놓칩니다. 이어서 <code>flows</code>의 묶음 키를 <code>(row["orig_h"], row["sni"])</code>로 바꿔 다시 잡히는지 확인하세요. SPL ①이 IP가 아니라 SNI로 묶는 이유입니다.</li>
 </ol>
 <hr>
 <h2 id="response">6. 침해 발생 시 SOC 초동 대응 플레이북<a class="headerlink" href="#response" title="Permanent link">¶</a></h2>
@@ -18414,7 +18458,7 @@
 <tr>
 <td>3-2</td>
 <td><strong>Tier 0 침해가 의심되면</strong></td>
-<td>도메인 관리자 권한까지 갔다면 <code>krbtgt</code> 계정 비밀번호를 <strong>복제 주기를 두고 두 번</strong> 재설정</td>
+<td>도메인 관리자 권한까지 갔다면 <code>krbtgt</code> 계정 비밀번호를 <strong>두 번</strong> 재설정. 첫 재설정이 모든 DC에 복제된 것을 확인하고, <strong>최대 티켓 수명(기본 10시간) 이상</strong> 기다린 뒤 두 번째 진행</td>
 <td>위조된 TGT(골든 티켓)까지 무효화</td>
 </tr>
 <tr>
@@ -18440,6 +18484,10 @@
 <div class="admonition info">
 <p class="admonition-title">원문에서 고친 점: '비밀번호 두 번 변경'</p>
 <p>원문은 서비스 계정 비밀번호를 "2회 연속 변경하는 것이 실무 표준"이라고 했지만, <strong>두 번 재설정은 <code>krbtgt</code> 계정의 원칙</strong>입니다. 도메인 컨트롤러가 <code>krbtgt</code>의 직전 비밀번호까지 기억하기 때문에, 위조 티켓을 완전히 무효화하려면 두 번 바꿔야 합니다. 일반 서비스 계정은 <strong>한 번 재설정하고 서비스를 새 비밀번호로 재시작</strong>하면 되며, 더 근본적으로는 gMSA로 바꾸는 것이 좋습니다.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title"><code>krbtgt</code> 두 번째 재설정까지 기다리는 이유</p>
+<p>도메인 컨트롤러는 <code>krbtgt</code>의 현재·직전 비밀번호 두 개로 티켓을 확인합니다. 첫 재설정 직후 곧바로 두 번째를 하면 아직 유효한 정상 티켓까지 한꺼번에 무효가 되어, 사용자와 서비스가 줄줄이 인증에 실패할 수 있습니다. 그래서 Microsoft 포리스트 복구 가이드는 두 재설정 사이에 기본 최대 티켓 수명인 <strong>10시간 이상</strong>(정책에서 수명을 늘렸다면 그보다 길게)을 두라고 합니다. 공격자가 위조 티켓으로 지금 활동 중이라 즉시 끊어야 한다면 짧은 간격으로 두 번 바꾸는 선택지도 있지만, 전사적인 재인증과 서비스 재시작을 감수해야 하므로 미리 계획하고 결정해야 합니다.</p>
 </div>
 <div class="admonition note">
 <p class="admonition-title">호주의 신고 기한 논의</p>
@@ -18486,6 +18534,20 @@
 <li>C) 비밀번호는 바꿀 필요 없고 PC만 재설치하면 된다.</li>
 <li>D) krbtgt만 한 번 바꾸면 모든 것이 해결된다.</li>
 </ul>
+<p><strong>Q6. Zeek에서 암호화된 HTTPS 업로드의 전송량과 목적지 도메인(SNI)을 함께 보려고 합니다. 어떻게 해야 하나요?</strong></p>
+<ul>
+<li>A) <code>dns.log</code>와 <code>ftp.log</code>를 MAC 주소로 결합한다.</li>
+<li>B) 바이트는 <code>conn.log</code>, SNI(<code>server_name</code>)는 <code>ssl.log</code>에 있으므로 두 로그를 연결 고유 ID <code>uid</code>로 결합한다.</li>
+<li>C) <code>http.log</code>와 <code>dhcp.log</code>를 <code>user_agent</code>로 결합한다.</li>
+<li>D) <code>conn.log</code> 하나에서 <code>server_name</code>을 바로 조회한다.</li>
+</ul>
+<p><strong>Q7. 공격자가 1GB DB 덤프를 20MB씩 50번 나눠 외부 S3 버킷으로 올렸습니다. 이것을 놓치지 않는 쿼리 설계는?</strong></p>
+<ul>
+<li>A) 연결 하나의 <code>orig_bytes</code>가 50MB를 넘는 것만 먼저 거른다.</li>
+<li>B) 일정 시간 창 안에서 출발지별(가능하면 출발지 + SNI별)로 송수신 바이트를 <strong>먼저 합산한 뒤</strong> PCR과 총량 기준을 적용한다.</li>
+<li>C) PCR이 −0.9 이하인 연결만 본다.</li>
+<li>D) 443 포트를 쿼리에서 뺀다.</li>
+</ul>
 <details class="success">
 <summary>정답 및 해설 (펼치기)</summary>
 <p><strong>Q1 정답: B</strong>
@@ -18503,6 +18565,12 @@ Lab 4에서 본 것처럼 적응형 비커닝은 야간 공백 때문에 단순 
 <p><strong>Q5 정답: B</strong>
 두 번 재설정은 DC가 직전 비밀번호를 기억하는 <code>krbtgt</code>를 위한 원칙입니다. 서비스 계정은 한 번 바꾸고 재시작하면 됩니다.
 <em>오답 풀이:</em> A는 원칙을 잘못 적용했습니다. C는 탈취된 비밀번호를 그대로 둡니다. D는 탈취된 서비스 계정을 그대로 둡니다.</p>
+<p><strong>Q6 정답: B</strong>
+Zeek은 연결의 바이트 통계는 <code>conn.log</code>에, TLS의 SNI는 <code>ssl.log</code>에 따로 기록하고, 두 로그는 같은 연결이면 같은 <code>uid</code>를 가집니다(4.1절 로그).
+<em>오답 풀이:</em> A·C는 엉뚱한 로그와 필드입니다. D의 <code>conn.log</code>에는 <code>server_name</code> 필드가 없습니다.</p>
+<p><strong>Q7 정답: B</strong>
+연결 하나는 20MB로 평범해 보이므로, 합계를 먼저 내야 1GB가 드러납니다(SPL ①, Lab 4의 <code>10.10.20.52</code>). S3는 연결마다 IP가 바뀔 수 있어 목적지 IP보다 SNI로 묶는 편이 낫습니다.
+<em>오답 풀이:</em> A는 분할 유출을 한 건도 못 잡습니다. C는 다운로드를 찾는 조건입니다. D는 유출 경로를 통째로 버립니다.</p>
 </details>
 <h2 id="glossary">부록 A. 용어집<a class="headerlink" href="#glossary" title="Permanent link">¶</a></h2>
 <table>

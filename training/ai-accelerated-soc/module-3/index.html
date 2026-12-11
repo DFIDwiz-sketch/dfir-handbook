@@ -6332,10 +6332,21 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sigma-masquerade-amsi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.5. Sigma rules ④ and ⑤ — renamed tools and AMSI/ETW bypass attempts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#kql" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5.5. KQL (Microsoft Defender for Endpoint advanced hunting)
+        5.6. KQL (Microsoft Defender for Endpoint advanced hunting)
       
     </span>
   </a>
@@ -6346,7 +6357,7 @@
   <a href="#spl" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5.6. Splunk SPL (Sysmon)
+        5.7. Splunk SPL (Sysmon)
       
     </span>
   </a>
@@ -6357,7 +6368,7 @@
   <a href="#fp-tuning" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5.7. False positive tuning tips
+        5.8. False positive tuning tips
       
     </span>
   </a>
@@ -17149,10 +17160,21 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#sigma-masquerade-amsi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.5. Sigma rules ④ and ⑤ — renamed tools and AMSI/ETW bypass attempts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#kql" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5.5. KQL (Microsoft Defender for Endpoint advanced hunting)
+        5.6. KQL (Microsoft Defender for Endpoint advanced hunting)
       
     </span>
   </a>
@@ -17163,7 +17185,7 @@
   <a href="#spl" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5.6. Splunk SPL (Sysmon)
+        5.7. Splunk SPL (Sysmon)
       
     </span>
   </a>
@@ -17174,7 +17196,7 @@
   <a href="#fp-tuning" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5.7. False positive tuning tips
+        5.8. False positive tuning tips
       
     </span>
   </a>
@@ -17386,7 +17408,7 @@
 </tr>
 <tr>
 <td>Techniques</td>
-<td><code>T1059.001 (PowerShell)</code>, <code>T1218 (System Binary Proxy Execution)</code>, <code>T1027 (Obfuscated Files or Information)</code>, <code>T1140 (Deobfuscate/Decode Files or Information)</code>, <code>T1620 (Reflective Code Loading)</code>, <code>T1562.001 (Disable or Modify Tools)</code>, <code>T1562.002 (Disable Windows Event Logging)</code>, <code>T1518.001 (Security Software Discovery)</code>, <code>T1033 (System Owner/User Discovery)</code></td>
+<td><code>T1059.001 (PowerShell)</code>, <code>T1218 (System Binary Proxy Execution)</code>, <code>T1036.003 (Masquerading: Rename System Utilities)</code>, <code>T1027 (Obfuscated Files or Information)</code>, <code>T1140 (Deobfuscate/Decode Files or Information)</code>, <code>T1620 (Reflective Code Loading)</code>, <code>T1562.001 (Disable or Modify Tools)</code>, <code>T1562.002 (Disable Windows Event Logging)</code>, <code>T1518.001 (Security Software Discovery)</code>, <code>T1033 (System Owner/User Discovery)</code></td>
 </tr>
 <tr>
 <td>Key telemetry</td>
@@ -17471,6 +17493,11 @@
 <td><strong>Sysmon</strong></td>
 <td>A free Microsoft tool that records detailed events such as process creation and network connections</td>
 <td>High-definition CCTV</td>
+</tr>
+<tr>
+<td><strong>OriginalFileName</strong></td>
+<td>The original name stored inside an executable (in its PE version information). It stays the same even if the file is copied under a new name</td>
+<td>A name tag sewn inside a jacket</td>
 </tr>
 <tr>
 <td><strong>EDR</strong></td>
@@ -17562,7 +17589,7 @@
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../figures/llm-mutation-engine.svg" data-desc-position="bottom"><img alt="LLM mutation engine. An original script with fixed functionality goes through an LLM mutation engine and is rewritten on every run or release, producing three variants: random variable names plus Base64, XOR encryption plus split strings, and junk comments plus shuffled control flow. All three have different SHA-256 hashes and pass the hash blocklist, because of the avalanche effect: change one space and the hash is completely different." src="../figures/llm-mutation-engine.svg"></a></p>
 <div class="admonition example">
 <p class="admonition-title">Splitting strings to dodge static rules</p>
-<p>If an analyst registers the credential-theft tool name <code>"Invoke-Mimikatz"</code> as a YARA rule or string signature, a mutation engine splits it into pieces like <code>"Inv" + "oke-" + "Mimi" + "katz"</code> and joins them only at run time. The word never appears whole in the file, so static rules miss it. But <strong>the joined result just before execution is visible to AMSI and in 4104</strong> (section 4.2). That's why string detections last longer when they're applied to <strong>run-time logs</strong>, not files.</p>
+<p>If an analyst registers the credential-theft tool name <code>"Invoke-Mimikatz"</code> as a YARA rule or string signature, a mutation engine splits it into pieces like <code>"Inv" + "oke-" + "Mimi" + "katz"</code> and joins them only at run time. The word never appears whole in the file, so static rules miss it. But <strong>the moment the joined string is run as code (with <code>Invoke-Expression</code> and the like), the joined result shows up again in an AMSI scan and in a new 4104 block</strong> (section 4.2). That's why string detections last longer when they're applied to <strong>run-time logs</strong>, not files. The catch: strings split within the same block stay split in 4104 too (section 5.5).</p>
 </div>
 <h3 id="lotl">2.2. LotL: attacking with legitimate tools<a class="headerlink" href="#lotl" title="Permanent link">¶</a></h3>
 <p>A <strong>LOLBin</strong> isn't "a tool the attacker brought" but "a tool that was already there", so running it isn't suspicious in itself. The detection point is <strong>who ran it, with what arguments, and under which parent</strong>.</p>
@@ -17645,6 +17672,56 @@
 <div class="admonition tip">
 <p class="admonition-title">The LOLBAS project</p>
 <p>The <a href="https://lolbas-project.github.io/">LOLBAS project</a> catalogues which Windows tools can be abused and how. ASD's LotL guidance also points to it. When writing detection rules, start by asking "who in our organisation uses this tool legitimately?"</p>
+</div>
+<h4 id="masquerading">Renaming to blend in (masquerading)<a class="headerlink" href="#masquerading" title="Permanent link">¶</a></h4>
+<p>Attackers sometimes <strong>copy <code>powershell.exe</code> under another name and run it</strong>, e.g. <code>C:\Users\Public\svchost_update.exe</code> (T1036.003). The program works exactly the same, but <strong>rules that only look at the file name</strong>, such as <code>Image|endswith: '\powershell.exe'</code>, walk straight past it.</p>
+<p>The key to catching this is <strong><code>OriginalFileName</code></strong>. It's the original name stored inside the executable (in its PE version information), so it stays the same even when the file is renamed. Sysmon 1 records it, and Defender for Endpoint has it in the <code>ProcessVersionInfoOriginalFileName</code> column.</p>
+<table>
+<thead>
+<tr>
+<th>Legitimate file name on disk</th>
+<th><code>OriginalFileName</code> value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>powershell.exe</code></td>
+<td><code>PowerShell.EXE</code></td>
+</tr>
+<tr>
+<td><code>pwsh.exe</code> (PowerShell 7)</td>
+<td><code>pwsh.dll</code></td>
+</tr>
+<tr>
+<td><code>cmd.exe</code></td>
+<td><code>Cmd.Exe</code></td>
+</tr>
+<tr>
+<td><code>certutil.exe</code></td>
+<td><code>CertUtil.exe</code></td>
+</tr>
+<tr>
+<td><code>mshta.exe</code></td>
+<td><code>MSHTA.EXE</code></td>
+</tr>
+<tr>
+<td><code>rundll32.exe</code></td>
+<td><code>RUNDLL32.EXE</code></td>
+</tr>
+<tr>
+<td><code>regsvr32.exe</code></td>
+<td><code>REGSVR32.EXE</code></td>
+</tr>
+</tbody>
+</table>
+<p>The capitalisation varies from file to file, but Sigma string matching is case-insensitive, so you don't need to worry about it.</p>
+<div class="admonition tip">
+<p class="admonition-title">For masquerading, hashes become useful again</p>
+<p>We said that with LotL you can't catch anything by hash, because the file that ran is the legitimate <code>powershell.exe</code> (section 5.1). But a renamed copy has <strong>exactly the same hash as the genuine <code>powershell.exe</code></strong>. So "a built-in Windows program's hash running from an <strong>unfamiliar path or name</strong>" is a strong detection condition in its own right.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title"><code>OriginalFileName</code> can be edited too</p>
+<p>The value is a resource inside the file, so tools can change it. But the moment it's changed, <strong>the Microsoft digital signature breaks</strong>. Check it alongside signature-aware application control (section 3.1) or your EDR's signer information and this evasion shows up as well.</p>
 </div>
 <h3 id="fileless">2.3. Fileless execution<a class="headerlink" href="#fileless" title="Permanent link">¶</a></h3>
 <p>Rather than saving a separate malicious executable to disk, the attacker chains the script engines and admin tools already in the OS and works <strong>inside memory</strong>.</p>
@@ -17737,6 +17814,12 @@
 </tr>
 <tr>
 <td><strong>Defense Evasion</strong></td>
+<td><code>T1036.003</code></td>
+<td>Masquerading: Rename System Utilities</td>
+<td>Copying tools such as <code>powershell.exe</code> or <code>certutil.exe</code> under another name and running them (section 2.2)</td>
+</tr>
+<tr>
+<td><strong>Defense Evasion</strong></td>
 <td><code>T1562.001</code></td>
 <td>Impair Defenses: Disable or Modify Tools</td>
 <td>Patching AMSI and ETW functions in process memory</td>
@@ -17818,7 +17901,7 @@
 <tr>
 <td><strong>Sysmon (with a proven config)</strong></td>
 <td>1 (process creation), 3 (network connection), 7 (image load), 8 (remote thread creation), 10 (process access), 11 (file creation), 25 (process tampering), etc.</td>
-<td>Detailed records down to parent–child links, hashes and memory access</td>
+<td>Detailed records down to parent–child links, hashes, the original file name (<code>OriginalFileName</code>) and memory access</td>
 </tr>
 <tr>
 <td><strong>PowerShell Script Block Logging</strong></td>
@@ -17906,6 +17989,7 @@
 </tr>
 </tbody>
 </table>
+<p>Check child processes by <strong><code>OriginalFileName</code> as well as</strong> the file name in <code>Image</code>. That way a renamed <code>powershell.exe</code> still trips the same lineage rule (section 2.2).</p>
 <h3 id="script-content">4.2. Pillar ②: script decoding and content analysis<a class="headerlink" href="#script-content" title="Permanent link">¶</a></h3>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../figures/deobfuscation-layers.svg" data-desc-position="bottom"><img alt="Obfuscation unravels just before it runs. At the command-line stage, powershell.exe -EncodedCommand is visible in Sysmon 1 and Security 4688. PowerShell decodes the Base64 into a script block, and the actual code just before it runs — Write-Output &quot;LAB3-TEST: …&quot; — is scanned by AMSI and recorded in PowerShell 4104. Strings built and run with Invoke-Expression are logged again as their own 4104 blocks." src="../figures/deobfuscation-layers.svg"></a></p>
 <p><strong>The key point:</strong> an attacker can make the command line unreadable, but for PowerShell to <strong>run the code, it has to decode it in the end</strong>. Script block logging (4104) records exactly that decoded code.</p>
@@ -17921,7 +18005,7 @@
 <tbody>
 <tr>
 <td>Encoded execution option</td>
-<td><code>-EncodedCommand</code>, <code>-enc</code>, <code>-e</code> followed by long Base64</td>
+<td><code>-EncodedCommand</code>, <code>-enc</code>, <code>-ec</code>, <code>-e</code> followed by long Base64</td>
 <td>An attempt to hide content (admin tools use it too, so don't judge on this alone)</td>
 </tr>
 <tr>
@@ -17956,9 +18040,13 @@
 </tr>
 </tbody>
 </table>
+<div class="admonition note">
+<p class="admonition-title">The <code>-</code> before an option can change too</p>
+<p>Many Windows tools, PowerShell included, accept <code>/</code> or look-alike dash characters (<code>–</code> en dash, <code>—</code> em dash, <code>―</code> horizontal bar) in place of the <code>-</code> before an option. So a regex that only looks for <code>-enc</code> misses <code>/enc</code> and <code>–enc</code>. Sigma has the <code>windash</code> modifier for exactly this: write <code>CommandLine|windash|contains: ' -enc '</code> and it matches all four variants too. When you write your own regex, put them in a character class, as in KQL ② in section 5.6.</p>
+</div>
 <div class="admonition warning">
 <p class="admonition-title">Why you can't rely on entropy alone (what the lab showed)</p>
-<p><strong>Entropy</strong> is a measure of how random a string looks. People often say "encoded commands have high entropy", but when you actually calculate it in the lab (<a href="#lab-3a">Lab 3-A</a>), <strong>the Base64 for PowerShell's <code>-EncodedCommand</code> came out with <em>lower</em> entropy</strong> (plain 4.39 vs encoded 3.80 bits per character). That's because PowerShell encodes as UTF-16, so the Base64 output has a regularly repeating <code>A</code>. Use entropy as a supporting indicator, alongside <strong>length (a long Base64 token), the option (<code>-enc</code>) and decoding functions</strong>.</p>
+<p><strong>Entropy</strong> is a measure of how random a string looks. People often say "encoded commands have high entropy", but when you actually calculate it in the lab (<a href="#lab-3a">Lab 3-A</a>), <strong>the Base64 for PowerShell's <code>-EncodedCommand</code> came out with <em>lower</em> entropy</strong> (plain 4.39 vs encoded 3.80 bits per character). That's because PowerShell encodes as UTF-16, so the Base64 output has a regularly repeating <code>A</code>. Use entropy as a supporting indicator, alongside <strong>length (a long Base64 token), the option (<code>-enc</code>) and decoding functions</strong>. The revised original proposes "normal 3.5–4.5, obfuscated 5.0 or more", but its own sample command line scores <strong>4.68</strong> (4.18 for the Base64 part alone) — below that threshold — while an ordinary admin command (<code>Get-ChildItem … | Remove-Item</code>) scores 4.78, higher still. Don't use a fixed threshold as is; set it from your own environment's baseline.</p>
 </div>
 <h3 id="memory-integrity">4.3. Pillar ③: memory, integrity and sensor health<a class="headerlink" href="#memory-integrity" title="Permanent link">¶</a></h3>
 <table>
@@ -17978,7 +18066,7 @@
 <tr>
 <td>Sysmon <strong>10</strong> (ProcessAccess)</td>
 <td>One process accesses another's memory</td>
-<td>Access to <code>lsass.exe</code> (which holds password hashes) → suspected credential theft</td>
+<td>Access to <code>lsass.exe</code> (which holds password hashes) → suspected credential theft. Look at <code>GrantedAccess</code> (the bundle of rights requested) for values that include the memory-read right <code>0x0010</code> (e.g. <code>0x1010</code>, <code>0x1410</code>), and baseline programs that access it legitimately, such as AV and EDR (<code>SourceImage</code>)</td>
 </tr>
 <tr>
 <td>Sysmon <strong>7</strong> (ImageLoad)</td>
@@ -18055,10 +18143,11 @@
 </span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">"ParentImage"</span><span class="p">:</span><span class="w"> </span><span class="s2">"C:\\Program Files\\Microsoft Office\\root\\Office16\\WINWORD.EXE"</span><span class="p">,</span>
 </span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">"ParentCommandLine"</span><span class="p">:</span><span class="w"> </span><span class="s2">"\"WINWORD.EXE\" /n \"C:\\Users\\j.lee\\Downloads\\Invoice_Dec.docm\""</span><span class="p">,</span>
 </span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nt">"Image"</span><span class="p">:</span><span class="w"> </span><span class="s2">"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"</span><span class="p">,</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">"CommandLine"</span><span class="p">:</span><span class="w"> </span><span class="s2">"powershell.exe -NoP -W Hidden -enc dwBoAG8AYQBtAGkAIAAvAGcAcgBvAHUAcABzADsAIABHAGUAdAAtAE0AcABDAG8AbQBwAHUAdABlAHIAUwB0AGEAdAB1AHMAIAB8ACAAUwBlAGwAZQBjAHQALQBPAGIAagBlAGMAdAAgAEEATQBTAGUAcgB2AGkAYwBlAEUAbgBhAGIAbABlAGQALABSAGUAYQBsAFQAaQBtAGUAUAByAG8AdABlAGMAdABpAG8AbgBFAG4AYQBiAGwAZQBkAA=="</span><span class="p">,</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">"IntegrityLevel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Medium"</span><span class="p">,</span>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="nt">"Hashes"</span><span class="p">:</span><span class="w"> </span><span class="s2">"SHA256=(hash of the legitimate Windows powershell.exe)"</span>
-</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">}</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">"OriginalFileName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"PowerShell.EXE"</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">"CommandLine"</span><span class="p">:</span><span class="w"> </span><span class="s2">"powershell.exe -NoP -W Hidden -enc dwBoAG8AYQBtAGkAIAAvAGcAcgBvAHUAcABzADsAIABHAGUAdAAtAE0AcABDAG8AbQBwAHUAdABlAHIAUwB0AGEAdAB1AHMAIAB8ACAAUwBlAGwAZQBjAHQALQBPAGIAagBlAGMAdAAgAEEATQBTAGUAcgB2AGkAYwBlAEUAbgBhAGIAbABlAGQALABSAGUAYQBsAFQAaQBtAGUAUAByAG8AdABlAGMAdABpAG8AbgBFAG4AYQBiAGwAZQBkAA=="</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="nt">"IntegrityLevel"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Medium"</span><span class="p">,</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="nt">"Hashes"</span><span class="p">:</span><span class="w"> </span><span class="s2">"SHA256=(hash of the legitimate Windows powershell.exe)"</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">}</span>
 </span></code></pre></div>
 <p><strong>② PowerShell Event ID 4104 — script block logging (same PC, same moment)</strong></p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
@@ -18099,6 +18188,11 @@
 <td><code>Hashes</code></td>
 <td>Sysmon 1</td>
 <td><strong>The legitimate powershell.exe hash</strong> → hashes catch nothing here (LotL)</td>
+</tr>
+<tr>
+<td><code>OriginalFileName = PowerShell.EXE</code></td>
+<td>Sysmon 1</td>
+<td>The original name stored in the file. It matches <code>Image</code> here, so there's no renaming (section 2.2)</td>
 </tr>
 <tr>
 <td><code>ScriptBlockText</code></td>
@@ -18204,49 +18298,62 @@
 </span><span id="__span-3-15"><a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.t1059.001</span>
 </span><span id="__span-3-16"><a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.defense-evasion</span>
 </span><span id="__span-3-17"><a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.t1218</span>
-</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="nt">logsource</span><span class="p">:</span>
-</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="w">    </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">process_creation</span>
-</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">    </span><span class="nt">product</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">windows</span>
-</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="nt">detection</span><span class="p">:</span>
-</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="w">    </span><span class="nt">selection_parent</span><span class="p">:</span>
-</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">        </span><span class="nt">ParentImage|endswith</span><span class="p">:</span>
-</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\WINWORD.EXE'</span>
-</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\EXCEL.EXE'</span>
-</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\POWERPNT.EXE'</span>
-</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\OUTLOOK.EXE'</span>
-</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\MSACCESS.EXE'</span>
-</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\AcroRd32.exe'</span>
-</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\Acrobat.exe'</span>
-</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="w">    </span><span class="nt">selection_child</span><span class="p">:</span>
-</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span>
-</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\powershell.exe'</span>
-</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\pwsh.exe'</span>
-</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\cmd.exe'</span>
-</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\wscript.exe'</span>
-</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\cscript.exe'</span>
-</span><span id="__span-3-38"><a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\mshta.exe'</span>
-</span><span id="__span-3-39"><a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\rundll32.exe'</span>
-</span><span id="__span-3-40"><a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\regsvr32.exe'</span>
-</span><span id="__span-3-41"><a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\certutil.exe'</span>
-</span><span id="__span-3-42"><a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">all of selection_*</span>
-</span><span id="__span-3-43"><a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a><span class="nt">falsepositives</span><span class="p">:</span>
-</span><span id="__span-3-44"><a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Business add-ins or macros approved by IT that legitimately launch scripts</span>
-</span><span id="__span-3-45"><a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
+</span><span id="__span-3-18"><a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.t1036.003</span>
+</span><span id="__span-3-19"><a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="nt">logsource</span><span class="p">:</span>
+</span><span id="__span-3-20"><a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="w">    </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">process_creation</span>
+</span><span id="__span-3-21"><a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="w">    </span><span class="nt">product</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">windows</span>
+</span><span id="__span-3-22"><a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="nt">detection</span><span class="p">:</span>
+</span><span id="__span-3-23"><a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="w">    </span><span class="nt">selection_parent</span><span class="p">:</span>
+</span><span id="__span-3-24"><a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a><span class="w">        </span><span class="nt">ParentImage|endswith</span><span class="p">:</span>
+</span><span id="__span-3-25"><a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\WINWORD.EXE'</span>
+</span><span id="__span-3-26"><a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\EXCEL.EXE'</span>
+</span><span id="__span-3-27"><a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\POWERPNT.EXE'</span>
+</span><span id="__span-3-28"><a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\OUTLOOK.EXE'</span>
+</span><span id="__span-3-29"><a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\MSACCESS.EXE'</span>
+</span><span id="__span-3-30"><a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\AcroRd32.exe'</span>
+</span><span id="__span-3-31"><a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\Acrobat.exe'</span>
+</span><span id="__span-3-32"><a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="w">    </span><span class="nt">selection_child_image</span><span class="p">:</span>
+</span><span id="__span-3-33"><a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span>
+</span><span id="__span-3-34"><a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\powershell.exe'</span>
+</span><span id="__span-3-35"><a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\pwsh.exe'</span>
+</span><span id="__span-3-36"><a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\cmd.exe'</span>
+</span><span id="__span-3-37"><a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\wscript.exe'</span>
+</span><span id="__span-3-38"><a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\cscript.exe'</span>
+</span><span id="__span-3-39"><a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\mshta.exe'</span>
+</span><span id="__span-3-40"><a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\rundll32.exe'</span>
+</span><span id="__span-3-41"><a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\regsvr32.exe'</span>
+</span><span id="__span-3-42"><a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'\certutil.exe'</span>
+</span><span id="__span-3-43"><a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a><span class="w">    </span><span class="nt">selection_child_orig</span><span class="p">:</span>
+</span><span id="__span-3-44"><a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="w">        </span><span class="nt">OriginalFileName</span><span class="p">:</span>
+</span><span id="__span-3-45"><a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'PowerShell.EXE'</span>
+</span><span id="__span-3-46"><a id="__codelineno-3-46" name="__codelineno-3-46" href="#__codelineno-3-46"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'pwsh.dll'</span>
+</span><span id="__span-3-47"><a id="__codelineno-3-47" name="__codelineno-3-47" href="#__codelineno-3-47"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'Cmd.Exe'</span>
+</span><span id="__span-3-48"><a id="__codelineno-3-48" name="__codelineno-3-48" href="#__codelineno-3-48"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'wscript.exe'</span>
+</span><span id="__span-3-49"><a id="__codelineno-3-49" name="__codelineno-3-49" href="#__codelineno-3-49"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'cscript.exe'</span>
+</span><span id="__span-3-50"><a id="__codelineno-3-50" name="__codelineno-3-50" href="#__codelineno-3-50"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'MSHTA.EXE'</span>
+</span><span id="__span-3-51"><a id="__codelineno-3-51" name="__codelineno-3-51" href="#__codelineno-3-51"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'RUNDLL32.EXE'</span>
+</span><span id="__span-3-52"><a id="__codelineno-3-52" name="__codelineno-3-52" href="#__codelineno-3-52"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'REGSVR32.EXE'</span>
+</span><span id="__span-3-53"><a id="__codelineno-3-53" name="__codelineno-3-53" href="#__codelineno-3-53"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'CertUtil.exe'</span>
+</span><span id="__span-3-54"><a id="__codelineno-3-54" name="__codelineno-3-54" href="#__codelineno-3-54"></a><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">selection_parent and 1 of selection_child_*</span>
+</span><span id="__span-3-55"><a id="__codelineno-3-55" name="__codelineno-3-55" href="#__codelineno-3-55"></a><span class="nt">falsepositives</span><span class="p">:</span>
+</span><span id="__span-3-56"><a id="__codelineno-3-56" name="__codelineno-3-56" href="#__codelineno-3-56"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Business add-ins or macros approved by IT that legitimately launch scripts</span>
+</span><span id="__span-3-57"><a id="__codelineno-3-57" name="__codelineno-3-57" href="#__codelineno-3-57"></a><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
 </span></code></pre></div>
-<p>The <code>process_creation</code> category applies to both Sysmon 1 and Security 4688. Notice that the rule contains <strong>no script content or hashes at all</strong>. That's why it keeps detecting no matter how many times the code changes. PDF readers (<code>AcroRd32.exe</code>, <code>Acrobat.exe</code>) are document apps too, so they're in the parent list.</p>
+<p>The <code>process_creation</code> category applies to both Sysmon 1 and Security 4688. Notice that the rule contains <strong>no script content or hashes at all</strong>. That's why it keeps detecting no matter how many times the code changes. PDF readers (<code>AcroRd32.exe</code>, <code>Acrobat.exe</code>) are document apps too, so they're in the parent list. The child matches on <strong>either</strong> <code>Image</code> (file name) <strong>or</strong> <code>OriginalFileName</code> (original name), so renamed copies are caught too (section 2.2).</p>
 <div class="admonition tip">
 <p class="admonition-title">Keep legitimate exceptions narrow with a <code>filter</code></p>
 <p>Where there's confirmed legitimate business activity — say, an old finance Excel macro running an internal batch file through <code>cmd.exe</code> — keep the parent and child conditions as they are and exclude <strong>only that exact command line</strong>. Any other arguments (<code>-enc</code>, external URLs) still raise the alert.</p>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nt">detection</span><span class="p">:</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="c1"># selection_parent / selection_child: same as above</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="w">    </span><span class="c1"># selection_parent / selection_child_*: same as above</span>
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">    </span><span class="nt">filter_erp_sync</span><span class="p">:</span>
 </span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="w">        </span><span class="nt">ParentImage|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\EXCEL.EXE'</span>
 </span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\cmd.exe'</span>
 </span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="w">        </span><span class="nt">CommandLine|contains</span><span class="p">:</span><span class="w"> </span><span class="s">'netlogon\erp_sync.bat'</span>
-</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">all of selection_* and not filter_erp_sync</span>
+</span><span id="__span-4-7"><a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">selection_parent and 1 of selection_child_* and not filter_erp_sync</span>
 </span></code></pre></div>
 </div>
 <p>Browsers (<code>chrome.exe</code>, <code>msedge.exe</code>) as parents are suspicious too, but legitimate extensions and downloaded installers cause a lot of false positives, so it's better to run them as a <strong>separate rule (medium severity)</strong> rather than in this one.</p>
+<p>Web server worker processes (<code>w3wp.exe</code>, <code>httpd.exe</code>, <code>tomcat</code>) as parents are the opposite case: they usually mean a <strong>web shell</strong> and rarely have a legitimate reason, so run them as a separate rule at <strong>high</strong>. The log in <a href="../module-5/#log-sample">Module 5, section 4.1</a> is exactly a <code>w3wp.exe → powershell.exe</code> case.</p>
 <h3 id="sigma-4104">5.3. Sigma rule ② — script queries security product status (4104)<a class="headerlink" href="#sigma-4104" title="Permanent link">¶</a></h3>
 <div class="language-yaml highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">PowerShell Script Block Querying Defender Protection Status</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2b7e9a41-6c3d-4e8f-a5b2-9d1c0e3f4a6b</span>
@@ -18328,53 +18435,215 @@
 </span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="p">|</span><span class="w"> </span><span class="k">project</span><span class="w"> </span><span class="n">Timestamp</span><span class="p">,</span><span class="w"> </span><span class="n">DeviceName</span><span class="p">,</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="p">,</span><span class="w"> </span><span class="n">InitiatingProcessCommandLine</span><span class="p">,</span>
 </span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="w">          </span><span class="n">InitiatingProcessParentFileName</span><span class="p">,</span><span class="w"> </span><span class="n">RemoteIP</span><span class="p">,</span><span class="w"> </span><span class="n">RemotePort</span><span class="p">,</span><span class="w"> </span><span class="n">RemoteUrl</span>
 </span></code></pre></div>
-<h3 id="kql">5.5. KQL (Microsoft Defender for Endpoint advanced hunting)<a class="headerlink" href="#kql" title="Permanent link">¶</a></h3>
+<h3 id="sigma-masquerade-amsi">5.5. Sigma rules ④ and ⑤ — renamed tools and AMSI/ETW bypass attempts<a class="headerlink" href="#sigma-masquerade-amsi" title="Permanent link">¶</a></h3>
+<h4 id="sigma-renamed-binary">Rule ④: a Windows tool run under a different name (T1036.003)<a class="headerlink" href="#sigma-renamed-binary" title="Permanent link">¶</a></h4>
+<p>Whatever the parent, raise an alert when <strong>the original name (<code>OriginalFileName</code>) doesn't match the file name on disk</strong>.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Renamed Windows Script Interpreter or LOLBin</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">6d2f8a14-9b3c-4e71-a5d0-3c8e1f7b2a96</span>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">experimental</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">    </span><span class="no">Detects well-known Windows binaries whose PE OriginalFileName does not</span>
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="w">    </span><span class="no">match the file name on disk, a sign the binary was copied and renamed to</span>
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">    </span><span class="no">slip past name-based rules.</span>
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="nt">references</span><span class="p">:</span>
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://attack.mitre.org/techniques/T1036/003/</span>
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="nt">author</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BlueTeam SOC Course</span>
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="nt">date</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2026-12-12</span>
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="nt">tags</span><span class="p">:</span>
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.defense-evasion</span>
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.t1036.003</span>
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a><span class="nt">logsource</span><span class="p">:</span>
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a><span class="w">    </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">process_creation</span>
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a><span class="w">    </span><span class="nt">product</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">windows</span>
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a><span class="nt">detection</span><span class="p">:</span>
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a><span class="w">    </span><span class="nt">orig_powershell</span><span class="p">:</span>
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a><span class="w">        </span><span class="nt">OriginalFileName</span><span class="p">:</span><span class="w"> </span><span class="s">'PowerShell.EXE'</span>
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a><span class="w">    </span><span class="nt">name_powershell</span><span class="p">:</span>
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\powershell.exe'</span>
+</span><span id="__span-8-23"><a id="__codelineno-8-23" name="__codelineno-8-23" href="#__codelineno-8-23"></a><span class="w">    </span><span class="nt">orig_pwsh</span><span class="p">:</span>
+</span><span id="__span-8-24"><a id="__codelineno-8-24" name="__codelineno-8-24" href="#__codelineno-8-24"></a><span class="w">        </span><span class="nt">OriginalFileName</span><span class="p">:</span><span class="w"> </span><span class="s">'pwsh.dll'</span>
+</span><span id="__span-8-25"><a id="__codelineno-8-25" name="__codelineno-8-25" href="#__codelineno-8-25"></a><span class="w">    </span><span class="nt">name_pwsh</span><span class="p">:</span>
+</span><span id="__span-8-26"><a id="__codelineno-8-26" name="__codelineno-8-26" href="#__codelineno-8-26"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\pwsh.exe'</span>
+</span><span id="__span-8-27"><a id="__codelineno-8-27" name="__codelineno-8-27" href="#__codelineno-8-27"></a><span class="w">    </span><span class="nt">orig_cmd</span><span class="p">:</span>
+</span><span id="__span-8-28"><a id="__codelineno-8-28" name="__codelineno-8-28" href="#__codelineno-8-28"></a><span class="w">        </span><span class="nt">OriginalFileName</span><span class="p">:</span><span class="w"> </span><span class="s">'Cmd.Exe'</span>
+</span><span id="__span-8-29"><a id="__codelineno-8-29" name="__codelineno-8-29" href="#__codelineno-8-29"></a><span class="w">    </span><span class="nt">name_cmd</span><span class="p">:</span>
+</span><span id="__span-8-30"><a id="__codelineno-8-30" name="__codelineno-8-30" href="#__codelineno-8-30"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\cmd.exe'</span>
+</span><span id="__span-8-31"><a id="__codelineno-8-31" name="__codelineno-8-31" href="#__codelineno-8-31"></a><span class="w">    </span><span class="nt">orig_certutil</span><span class="p">:</span>
+</span><span id="__span-8-32"><a id="__codelineno-8-32" name="__codelineno-8-32" href="#__codelineno-8-32"></a><span class="w">        </span><span class="nt">OriginalFileName</span><span class="p">:</span><span class="w"> </span><span class="s">'CertUtil.exe'</span>
+</span><span id="__span-8-33"><a id="__codelineno-8-33" name="__codelineno-8-33" href="#__codelineno-8-33"></a><span class="w">    </span><span class="nt">name_certutil</span><span class="p">:</span>
+</span><span id="__span-8-34"><a id="__codelineno-8-34" name="__codelineno-8-34" href="#__codelineno-8-34"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\certutil.exe'</span>
+</span><span id="__span-8-35"><a id="__codelineno-8-35" name="__codelineno-8-35" href="#__codelineno-8-35"></a><span class="w">    </span><span class="nt">orig_mshta</span><span class="p">:</span>
+</span><span id="__span-8-36"><a id="__codelineno-8-36" name="__codelineno-8-36" href="#__codelineno-8-36"></a><span class="w">        </span><span class="nt">OriginalFileName</span><span class="p">:</span><span class="w"> </span><span class="s">'MSHTA.EXE'</span>
+</span><span id="__span-8-37"><a id="__codelineno-8-37" name="__codelineno-8-37" href="#__codelineno-8-37"></a><span class="w">    </span><span class="nt">name_mshta</span><span class="p">:</span>
+</span><span id="__span-8-38"><a id="__codelineno-8-38" name="__codelineno-8-38" href="#__codelineno-8-38"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\mshta.exe'</span>
+</span><span id="__span-8-39"><a id="__codelineno-8-39" name="__codelineno-8-39" href="#__codelineno-8-39"></a><span class="w">    </span><span class="nt">orig_rundll32</span><span class="p">:</span>
+</span><span id="__span-8-40"><a id="__codelineno-8-40" name="__codelineno-8-40" href="#__codelineno-8-40"></a><span class="w">        </span><span class="nt">OriginalFileName</span><span class="p">:</span><span class="w"> </span><span class="s">'RUNDLL32.EXE'</span>
+</span><span id="__span-8-41"><a id="__codelineno-8-41" name="__codelineno-8-41" href="#__codelineno-8-41"></a><span class="w">    </span><span class="nt">name_rundll32</span><span class="p">:</span>
+</span><span id="__span-8-42"><a id="__codelineno-8-42" name="__codelineno-8-42" href="#__codelineno-8-42"></a><span class="w">        </span><span class="nt">Image|endswith</span><span class="p">:</span><span class="w"> </span><span class="s">'\rundll32.exe'</span>
+</span><span id="__span-8-43"><a id="__codelineno-8-43" name="__codelineno-8-43" href="#__codelineno-8-43"></a><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">&gt;</span>
+</span><span id="__span-8-44"><a id="__codelineno-8-44" name="__codelineno-8-44" href="#__codelineno-8-44"></a><span class="w">        </span><span class="no">(orig_powershell and not name_powershell) or</span>
+</span><span id="__span-8-45"><a id="__codelineno-8-45" name="__codelineno-8-45" href="#__codelineno-8-45"></a><span class="w">        </span><span class="no">(orig_pwsh and not name_pwsh) or</span>
+</span><span id="__span-8-46"><a id="__codelineno-8-46" name="__codelineno-8-46" href="#__codelineno-8-46"></a><span class="w">        </span><span class="no">(orig_cmd and not name_cmd) or</span>
+</span><span id="__span-8-47"><a id="__codelineno-8-47" name="__codelineno-8-47" href="#__codelineno-8-47"></a><span class="w">        </span><span class="no">(orig_certutil and not name_certutil) or</span>
+</span><span id="__span-8-48"><a id="__codelineno-8-48" name="__codelineno-8-48" href="#__codelineno-8-48"></a><span class="w">        </span><span class="no">(orig_mshta and not name_mshta) or</span>
+</span><span id="__span-8-49"><a id="__codelineno-8-49" name="__codelineno-8-49" href="#__codelineno-8-49"></a><span class="w">        </span><span class="no">(orig_rundll32 and not name_rundll32)</span>
+</span><span id="__span-8-50"><a id="__codelineno-8-50" name="__codelineno-8-50" href="#__codelineno-8-50"></a><span class="nt">falsepositives</span><span class="p">:</span>
+</span><span id="__span-8-51"><a id="__codelineno-8-51" name="__codelineno-8-51" href="#__codelineno-8-51"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Software that ships its own renamed copy of one of these tools (rare; confirm, then exclude by exact path)</span>
+</span><span id="__span-8-52"><a id="__codelineno-8-52" name="__codelineno-8-52" href="#__codelineno-8-52"></a><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Explanation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orig_*</code> / <code>name_*</code> pairs</td>
+<td>Pair each tool's "original name" with "the name it should have on disk"</td>
+</tr>
+<tr>
+<td><code>orig_x and not name_x</code></td>
+<td>Originally x, but not called x now = renamed</td>
+</tr>
+<tr>
+<td>No parent condition</td>
+<td>Catches the renaming itself, whatever the parent (document app, web server…)</td>
+</tr>
+</tbody>
+</table>
+<p>PowerShell 7's original name is <code>pwsh.dll</code>, so the two names differ, but because the rule compares pairs (<code>pwsh.dll</code> ↔ <code>\pwsh.exe</code>), normal use doesn't trigger it. In Defender for Endpoint you can find the same thing like this:</p>
+<div class="language-kql highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">let</span><span class="w"> </span><span class="n">Expected</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">datatable</span><span class="p">(</span><span class="n">OrigName</span><span class="p">:</span><span class="k">string</span><span class="p">,</span><span class="w"> </span><span class="n">DiskName</span><span class="p">:</span><span class="k">string</span><span class="p">)</span><span class="w"> </span><span class="p">[</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">    </span><span class="s">"powershell.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"powershell.exe"</span><span class="p">,</span>
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="w">    </span><span class="s">"pwsh.dll"</span><span class="p">,</span><span class="w">       </span><span class="s">"pwsh.exe"</span><span class="p">,</span>
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="w">    </span><span class="s">"cmd.exe"</span><span class="p">,</span><span class="w">        </span><span class="s">"cmd.exe"</span><span class="p">,</span>
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="w">    </span><span class="s">"certutil.exe"</span><span class="p">,</span><span class="w">   </span><span class="s">"certutil.exe"</span><span class="p">,</span>
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a><span class="w">    </span><span class="s">"mshta.exe"</span><span class="p">,</span><span class="w">      </span><span class="s">"mshta.exe"</span><span class="p">,</span>
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a><span class="w">    </span><span class="s">"rundll32.exe"</span><span class="p">,</span><span class="w">   </span><span class="s">"rundll32.exe"</span>
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a><span class="p">];</span>
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a><span class="n">DeviceProcessEvents</span>
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">Timestamp</span><span class="w"> </span><span class="p">&gt;</span><span class="w"> </span><span class="n">ago</span><span class="p">(</span><span class="mi">7</span><span class="n">d</span><span class="p">)</span>
+</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="p">|</span><span class="w"> </span><span class="k">extend</span><span class="w"> </span><span class="n">OrigName</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">tolower</span><span class="p">(</span><span class="n">ProcessVersionInfoOriginalFileName</span><span class="p">)</span>
+</span><span id="__span-9-12"><a id="__codelineno-9-12" name="__codelineno-9-12" href="#__codelineno-9-12"></a><span class="p">|</span><span class="w"> </span><span class="k">join</span><span class="w"> </span><span class="n">kind</span><span class="p">=</span><span class="n">inner</span><span class="w"> </span><span class="n">Expected</span><span class="w"> </span><span class="k">on</span><span class="w"> </span><span class="n">OrigName</span>
+</span><span id="__span-9-13"><a id="__codelineno-9-13" name="__codelineno-9-13" href="#__codelineno-9-13"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">tolower</span><span class="p">(</span><span class="n">FileName</span><span class="p">)</span><span class="w"> </span><span class="p">!=</span><span class="w"> </span><span class="n">DiskName</span>
+</span><span id="__span-9-14"><a id="__codelineno-9-14" name="__codelineno-9-14" href="#__codelineno-9-14"></a><span class="p">|</span><span class="w"> </span><span class="k">project</span><span class="w"> </span><span class="n">Timestamp</span><span class="p">,</span><span class="w"> </span><span class="n">DeviceName</span><span class="p">,</span><span class="w"> </span><span class="n">AccountName</span><span class="p">,</span><span class="w"> </span><span class="n">FileName</span><span class="p">,</span><span class="w"> </span><span class="n">FolderPath</span><span class="p">,</span>
+</span><span id="__span-9-15"><a id="__codelineno-9-15" name="__codelineno-9-15" href="#__codelineno-9-15"></a><span class="w">          </span><span class="n">ProcessVersionInfoOriginalFileName</span><span class="p">,</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="p">,</span><span class="w"> </span><span class="n">ProcessCommandLine</span>
+</span></code></pre></div>
+<h4 id="sigma-amsi-etw">Rule ⑤: AMSI/ETW bypass traces in a script block (4104)<a class="headerlink" href="#sigma-amsi-etw" title="Permanent link">¶</a></h4>
+<p>This looks for the sensor-blinding attempts from section 2.4 in script blocks recorded just before execution.</p>
+<div class="language-yaml highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nt">title</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">AMSI or ETW Tampering Strings in PowerShell Script Block</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="nt">id</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">3f9b6c2e-1a7d-4b85-9e04-7d2a5c8f1b63</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="nt">status</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">experimental</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">|</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a><span class="w">    </span><span class="no">Detects PowerShell script blocks that reference AMSI or ETW internals</span>
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="w">    </span><span class="no">commonly patched in memory to blind security tools.</span>
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="nt">references</span><span class="p">:</span>
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">https://attack.mitre.org/techniques/T1562/001/</span>
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="nt">author</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">BlueTeam SOC Course</span>
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a><span class="nt">date</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2026-12-12</span>
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="nt">tags</span><span class="p">:</span>
+</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.defense-evasion</span>
+</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">attack.t1562.001</span>
+</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a><span class="nt">logsource</span><span class="p">:</span>
+</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a><span class="w">    </span><span class="nt">product</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">windows</span>
+</span><span id="__span-10-16"><a id="__codelineno-10-16" name="__codelineno-10-16" href="#__codelineno-10-16"></a><span class="w">    </span><span class="nt">category</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ps_script</span>
+</span><span id="__span-10-17"><a id="__codelineno-10-17" name="__codelineno-10-17" href="#__codelineno-10-17"></a><span class="w">    </span><span class="nt">definition</span><span class="p">:</span><span class="w"> </span><span class="s">'Requires</span><span class="nv"> </span><span class="s">Script</span><span class="nv"> </span><span class="s">Block</span><span class="nv"> </span><span class="s">Logging</span><span class="nv"> </span><span class="s">(Event</span><span class="nv"> </span><span class="s">ID</span><span class="nv"> </span><span class="s">4104)'</span>
+</span><span id="__span-10-18"><a id="__codelineno-10-18" name="__codelineno-10-18" href="#__codelineno-10-18"></a><span class="nt">detection</span><span class="p">:</span>
+</span><span id="__span-10-19"><a id="__codelineno-10-19" name="__codelineno-10-19" href="#__codelineno-10-19"></a><span class="w">    </span><span class="nt">selection</span><span class="p">:</span>
+</span><span id="__span-10-20"><a id="__codelineno-10-20" name="__codelineno-10-20" href="#__codelineno-10-20"></a><span class="w">        </span><span class="nt">ScriptBlockText|contains</span><span class="p">:</span>
+</span><span id="__span-10-21"><a id="__codelineno-10-21" name="__codelineno-10-21" href="#__codelineno-10-21"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'AmsiUtils'</span>
+</span><span id="__span-10-22"><a id="__codelineno-10-22" name="__codelineno-10-22" href="#__codelineno-10-22"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'amsiInitFailed'</span>
+</span><span id="__span-10-23"><a id="__codelineno-10-23" name="__codelineno-10-23" href="#__codelineno-10-23"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'AmsiScanBuffer'</span>
+</span><span id="__span-10-24"><a id="__codelineno-10-24" name="__codelineno-10-24" href="#__codelineno-10-24"></a><span class="w">            </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">'EtwEventWrite'</span>
+</span><span id="__span-10-25"><a id="__codelineno-10-25" name="__codelineno-10-25" href="#__codelineno-10-25"></a><span class="w">    </span><span class="nt">condition</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">selection</span>
+</span><span id="__span-10-26"><a id="__codelineno-10-26" name="__codelineno-10-26" href="#__codelineno-10-26"></a><span class="nt">falsepositives</span><span class="p">:</span>
+</span><span id="__span-10-27"><a id="__codelineno-10-27" name="__codelineno-10-27" href="#__codelineno-10-27"></a><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">Authorised red team, purple team or detection validation scripts</span>
+</span><span id="__span-10-28"><a id="__codelineno-10-28" name="__codelineno-10-28" href="#__codelineno-10-28"></a><span class="nt">level</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">high</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>String</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AmsiUtils</code>, <code>amsiInitFailed</code></td>
+<td>Names of PowerShell's internal AMSI class and field. They appear in the classic technique of switching AMSI off by changing this value through reflection</td>
+</tr>
+<tr>
+<td><code>AmsiScanBuffer</code></td>
+<td>The scan function in <code>amsi.dll</code>. Appears in techniques that overwrite this function in memory</td>
+</tr>
+<tr>
+<td><code>EtwEventWrite</code></td>
+<td>The ETW write function in <code>ntdll.dll</code>. Appears in techniques that overwrite it to cut the event flow</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition warning">
+<p class="admonition-title">4104 records code as written</p>
+<p>4104 keeps a script block <strong>exactly as it was written before running</strong>. So if the attacker splits a string within the same block, e.g. <code>'Amsi'+'Utils'</code>, this rule's strings never appear. Only when the split string is run through <code>Invoke-Expression</code> is the joined result recorded again as a new block. That makes this a rule where <strong>"a hit is almost certainly an attack, but no hit doesn't mean you're safe"</strong>. Use it together with EDR tamper detection, the log-gap monitoring in section 2.4, and CLM (section 3.1), which stops this kind of code running at all.</p>
+</div>
+<div class="admonition info">
+<p class="admonition-title">What we changed from the revised original's rule</p>
+<p>The revised original set this rule to <code>status: production</code> and <code>level: critical</code>. Security checks and red team scripts use the same strings, so we recommend <code>experimental</code> and <code>high</code>, raising the severity when rule ① fires on the same PC. The tags are also updated to the current format (<code>attack.defense-evasion</code>).</p>
+</div>
+<h3 id="kql">5.6. KQL (Microsoft Defender for Endpoint advanced hunting)<a class="headerlink" href="#kql" title="Permanent link">¶</a></h3>
 <p><strong>① Office → script engine lineage: how many different command lines?</strong></p>
-<div class="language-kql highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">DeviceProcessEvents</span>
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">Timestamp</span><span class="w"> </span><span class="p">&gt;</span><span class="w"> </span><span class="n">ago</span><span class="p">(</span><span class="mi">7</span><span class="n">d</span><span class="p">)</span>
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="w"> </span><span class="n">in</span><span class="err">~</span><span class="w"> </span><span class="p">(</span><span class="s">"winword.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"excel.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"powerpnt.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"outlook.exe"</span><span class="p">)</span>
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">FileName</span><span class="w"> </span><span class="n">in</span><span class="err">~</span><span class="w"> </span><span class="p">(</span><span class="s">"powershell.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"pwsh.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"cmd.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"wscript.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"cscript.exe"</span><span class="p">,</span>
-</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">                      </span><span class="s">"mshta.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"rundll32.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"regsvr32.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"certutil.exe"</span><span class="p">)</span>
-</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="p">|</span><span class="w"> </span><span class="k">summarize</span><span class="w"> </span><span class="n">Events</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="k">count</span><span class="p">(),</span>
-</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="w">            </span><span class="n">DistinctCommandLines</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">dcount</span><span class="p">(</span><span class="n">ProcessCommandLine</span><span class="p">),</span>
-</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="w">            </span><span class="n">Devices</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">make_set</span><span class="p">(</span><span class="n">DeviceName</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span>
-</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="w">            </span><span class="n">Accounts</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">make_set</span><span class="p">(</span><span class="n">AccountName</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span>
-</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a><span class="w">            </span><span class="n">SampleCommands</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">make_set</span><span class="p">(</span><span class="n">ProcessCommandLine</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
-</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="w">            </span><span class="k">by</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="p">,</span><span class="w"> </span><span class="n">FileName</span>
-</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="p">|</span><span class="w"> </span><span class="k">order</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">Events</span><span class="w"> </span><span class="n">desc</span>
+<div class="language-kql highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">DeviceProcessEvents</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">Timestamp</span><span class="w"> </span><span class="p">&gt;</span><span class="w"> </span><span class="n">ago</span><span class="p">(</span><span class="mi">7</span><span class="n">d</span><span class="p">)</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="w"> </span><span class="n">in</span><span class="err">~</span><span class="w"> </span><span class="p">(</span><span class="s">"winword.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"excel.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"powerpnt.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"outlook.exe"</span><span class="p">)</span>
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">FileName</span><span class="w"> </span><span class="n">in</span><span class="err">~</span><span class="w"> </span><span class="p">(</span><span class="s">"powershell.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"pwsh.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"cmd.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"wscript.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"cscript.exe"</span><span class="p">,</span>
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="w">                      </span><span class="s">"mshta.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"rundll32.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"regsvr32.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"certutil.exe"</span><span class="p">)</span>
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="w">     </span><span class="k">or</span><span class="w"> </span><span class="n">ProcessVersionInfoOriginalFileName</span><span class="w"> </span><span class="n">in</span><span class="err">~</span><span class="w"> </span><span class="p">(</span><span class="s">"powershell.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"pwsh.dll"</span><span class="p">,</span><span class="w"> </span><span class="s">"cmd.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"wscript.exe"</span><span class="p">,</span>
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="w">                      </span><span class="s">"cscript.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"mshta.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"rundll32.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"regsvr32.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"certutil.exe"</span><span class="p">)</span>
+</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="p">|</span><span class="w"> </span><span class="k">summarize</span><span class="w"> </span><span class="n">Events</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="k">count</span><span class="p">(),</span>
+</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a><span class="w">            </span><span class="n">DistinctCommandLines</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">dcount</span><span class="p">(</span><span class="n">ProcessCommandLine</span><span class="p">),</span>
+</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="w">            </span><span class="n">Devices</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">make_set</span><span class="p">(</span><span class="n">DeviceName</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span>
+</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="w">            </span><span class="n">Accounts</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">make_set</span><span class="p">(</span><span class="n">AccountName</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">),</span>
+</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="w">            </span><span class="n">SampleCommands</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="n">make_set</span><span class="p">(</span><span class="n">ProcessCommandLine</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="w">            </span><span class="k">by</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="p">,</span><span class="w"> </span><span class="n">FileName</span>
+</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="p">|</span><span class="w"> </span><span class="k">order</span><span class="w"> </span><span class="k">by</span><span class="w"> </span><span class="n">Events</span><span class="w"> </span><span class="n">desc</span>
 </span></code></pre></div>
 <p>A high <code>DistinctCommandLines</code> means <strong>different code ran each time through the same lineage</strong>. Even with polymorphic mutation, this query's grouping (parent and child) stays as one.</p>
 <p><strong>② PowerShell encoded execution with a long Base64 argument</strong></p>
-<div class="language-kql highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">DeviceProcessEvents</span>
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">Timestamp</span><span class="w"> </span><span class="p">&gt;</span><span class="w"> </span><span class="n">ago</span><span class="p">(</span><span class="mi">1</span><span class="n">d</span><span class="p">)</span>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">FileName</span><span class="w"> </span><span class="n">in</span><span class="err">~</span><span class="w"> </span><span class="p">(</span><span class="s">"powershell.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"pwsh.exe"</span><span class="p">)</span>
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ProcessCommandLine</span><span class="w"> </span><span class="k">matches regex</span><span class="w"> </span><span class="s">@"(?i)\s-e[a-z]*\s+[A-Za-z0-9+/=]{40,}"</span>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a><span class="p">|</span><span class="w"> </span><span class="k">project</span><span class="w"> </span><span class="n">Timestamp</span><span class="p">,</span><span class="w"> </span><span class="n">DeviceName</span><span class="p">,</span><span class="w"> </span><span class="n">AccountName</span><span class="p">,</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="p">,</span><span class="w"> </span><span class="n">ProcessCommandLine</span>
+<div class="language-kql highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">DeviceProcessEvents</span>
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">Timestamp</span><span class="w"> </span><span class="p">&gt;</span><span class="w"> </span><span class="n">ago</span><span class="p">(</span><span class="mi">1</span><span class="n">d</span><span class="p">)</span>
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">FileName</span><span class="w"> </span><span class="n">in</span><span class="err">~</span><span class="w"> </span><span class="p">(</span><span class="s">"powershell.exe"</span><span class="p">,</span><span class="w"> </span><span class="s">"pwsh.exe"</span><span class="p">)</span>
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="p">|</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">ProcessCommandLine</span><span class="w"> </span><span class="k">matches regex</span><span class="w"> </span><span class="s">@"(?i)\s[-/–—―]e[a-z]*\s+[A-Za-z0-9+/=]{40,}"</span>
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="p">|</span><span class="w"> </span><span class="k">project</span><span class="w"> </span><span class="n">Timestamp</span><span class="p">,</span><span class="w"> </span><span class="n">DeviceName</span><span class="p">,</span><span class="w"> </span><span class="n">AccountName</span><span class="p">,</span><span class="w"> </span><span class="n">InitiatingProcessFileName</span><span class="p">,</span><span class="w"> </span><span class="n">ProcessCommandLine</span>
 </span></code></pre></div>
-<p>The regex catches <strong>abbreviated forms</strong> such as <code>-e</code>, <code>-enc</code> and <code>-EncodedCommand</code>, and only when followed by 40 or more Base64 characters. PowerShell accepts shortened option names, so a rule that only looks for the word <code>-EncodedCommand</code> is easy to get around.</p>
-<h3 id="spl">5.6. Splunk SPL (Sysmon)<a class="headerlink" href="#spl" title="Permanent link">¶</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>index=windows source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>| eval parent=lower(mvindex(split(ParentImage, "\\"), -1)),
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>       child=lower(mvindex(split(Image, "\\"), -1))
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>| where match(parent, "^(winword|excel|powerpnt|outlook|msaccess|acrord32|acrobat)\.exe$")
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    AND match(child, "^(powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32|certutil)\.exe$")
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>| eval cmd=lower(CommandLine)
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>| eval obfuscation_hint=case(
-</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>        match(cmd, "\s-e[a-z]*\s+[a-z0-9+/=]{40,}"), "encoded",
-</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>        match(cmd, "frombase64string|invoke-expression|\biex\b|downloadstring|net\.webclient"), "decode_or_download",
-</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>        match(cmd, "-w(indowstyle)?\s+hidden"), "hidden_window",
-</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>        true(), "none")
-</span><span id="__span-10-12"><a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a>| stats count, dc(CommandLine) as distinct_cmdlines, values(obfuscation_hint) as hints,
-</span><span id="__span-10-13"><a id="__codelineno-10-13" name="__codelineno-10-13" href="#__codelineno-10-13"></a>        values(host) as hosts, values(User) as users, latest(CommandLine) as last_cmd
-</span><span id="__span-10-14"><a id="__codelineno-10-14" name="__codelineno-10-14" href="#__codelineno-10-14"></a>        by parent, child
-</span><span id="__span-10-15"><a id="__codelineno-10-15" name="__codelineno-10-15" href="#__codelineno-10-15"></a>| sort - count
+<p>The regex catches <strong>abbreviated forms</strong> such as <code>-e</code>, <code>-enc</code> and <code>-EncodedCommand</code>, and only when followed by 40 or more Base64 characters. PowerShell accepts shortened option names, so a rule that only looks for the word <code>-EncodedCommand</code> is easy to get around. The option prefix also accepts <code>/</code> and look-alike dashes (–, —, ―), not just <code>-</code> (section 4.2).</p>
+<h3 id="spl">5.7. Splunk SPL (Sysmon)<a class="headerlink" href="#spl" title="Permanent link">¶</a></h3>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>index=windows source="XmlWinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>| eval parent=lower(mvindex(split(ParentImage, "\\"), -1)),
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>       child=lower(mvindex(split(Image, "\\"), -1)),
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>       orig=lower(coalesce(OriginalFileName, ""))
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>| where match(parent, "^(winword|excel|powerpnt|outlook|msaccess|acrord32|acrobat)\.exe$")
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    AND (match(child, "^(powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32|certutil)\.exe$")
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>         OR match(orig, "^(powershell|pwsh|cmd|wscript|cscript|mshta|rundll32|regsvr32|certutil)\.(exe|dll)$"))
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>| eval renamed=if(orig!="" AND replace(orig, "\.dll$", ".exe")!=child, "yes", "no")
+</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>| eval cmd=lower(CommandLine)
+</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>| eval obfuscation_hint=case(
+</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>        match(cmd, "\s[-/]e[a-z]*\s+[a-z0-9+/=]{40,}"), "encoded",
+</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>        match(cmd, "frombase64string|invoke-expression|\biex\b|downloadstring|net\.webclient"), "decode_or_download",
+</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>        match(cmd, "[-/]w(indowstyle)?\s+hidden"), "hidden_window",
+</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>        true(), "none")
+</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>| stats count, dc(CommandLine) as distinct_cmdlines, values(obfuscation_hint) as hints,
+</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>        values(renamed) as renamed, values(orig) as original_names,
+</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>        values(host) as hosts, values(User) as users, latest(CommandLine) as last_cmd
+</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>        by parent, child
+</span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>| sort - count
 </span></code></pre></div>
-<p><code>obfuscation_hint</code> isn't an alert flag — it's a label for <strong>triage priority</strong>. Among the lineage matches, start with the groups tagged <code>encoded</code> or <code>decode_or_download</code>.</p>
+<p><code>obfuscation_hint</code> isn't an alert flag — it's a label for <strong>triage priority</strong>. Among the lineage matches, start with the groups tagged <code>encoded</code> or <code>decode_or_download</code>. Groups with <code>renamed</code> set to <code>yes</code> are renamed copies, where the original name and file name differ (rule ④).</p>
 <div class="admonition warning">
 <p class="admonition-title">Field and source names vary by environment</p>
 <p>Index, source (<code>XmlWinEventLog:…</code> or <code>WinEventLog:…</code>) and field names depend on which add-on or method you use to collect Sysmon. Check the real names with <code>| head 5</code> first, then adjust.</p>
 </div>
-<h3 id="fp-tuning">5.7. False positive tuning tips<a class="headerlink" href="#fp-tuning" title="Permanent link">¶</a></h3>
+<h3 id="fp-tuning">5.8. False positive tuning tips<a class="headerlink" href="#fp-tuning" title="Permanent link">¶</a></h3>
 <table>
 <thead>
 <tr>
@@ -18420,101 +18689,101 @@
 <h3 id="lab-3a">Lab 3-A: check the principles with Python (on any PC)<a class="headerlink" href="#lab-3a" title="Permanent link">¶</a></h3>
 <p><strong>Goal:</strong> confirm that five scripts doing the same job <strong>all have different hashes</strong>, that decoding the encoding gives you <strong>the original code</strong>, <strong>the limits of entropy</strong>, and that <strong>grouping by lineage shows them as one</strong>. All you need is Python 3.</p>
 <p>Save this as <code>lab3_behaviour_vs_hash.py</code>.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="sd">"""Lab 3-A: same behaviour, different hashes (benign, offline simulation)."""</span>
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span><span class="p">,</span> <span class="n">defaultdict</span>
-</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>
-</span><span id="__span-11-8"><a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a><span class="n">MESSAGE</span> <span class="o">=</span> <span class="s2">"LAB3-TEST: hello from the blue team lab"</span>
-</span><span id="__span-11-9"><a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>
-</span><span id="__span-11-10"><a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a><span class="c1"># 1. Three scripts that do exactly the same harmless thing</span>
-</span><span id="__span-11-11"><a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a><span class="n">v1</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'Write-Output "</span><span class="si">{</span><span class="n">MESSAGE</span><span class="si">}</span><span class="s1">"'</span>                                   <span class="c1"># plain</span>
-</span><span id="__span-11-12"><a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a><span class="n">v2</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'$p1 = "LAB3-"; $p2 = "</span><span class="si">{</span><span class="n">MESSAGE</span><span class="p">[</span><span class="mi">5</span><span class="p">:]</span><span class="si">}</span><span class="s1">"; Write-Output ($p1 + $p2)'</span>  <span class="c1"># renamed + split string</span>
-</span><span id="__span-11-13"><a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a><span class="n">v3_encoded</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">v1</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-16-le"</span><span class="p">))</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>      <span class="c1"># what -EncodedCommand expects</span>
-</span><span id="__span-11-14"><a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a><span class="n">v3</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"powershell.exe -NoProfile -EncodedCommand </span><span class="si">{</span><span class="n">v3_encoded</span><span class="si">}</span><span class="s2">"</span>
-</span><span id="__span-11-15"><a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>
-</span><span id="__span-11-16"><a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>
-</span><span id="__span-11-17"><a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">mutate</span><span class="p">(</span><span class="n">seed</span><span class="p">):</span>
-</span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a><span class="w">    </span><span class="sd">"""Imitate 'AI rewriting': same behaviour, new variable names every run."""</span>
-</span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>    <span class="n">rnd</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
-</span><span id="__span-11-20"><a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>    <span class="n">name</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rnd</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="s2">"abcdefghijklmnopqrstuvwxyz"</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">))</span>
-</span><span id="__span-11-21"><a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a>    <span class="k">return</span> <span class="sa">f</span><span class="s1">'$</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> = "</span><span class="si">{</span><span class="n">MESSAGE</span><span class="si">}</span><span class="s1">"; Write-Output $</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span>
-</span><span id="__span-11-22"><a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>
-</span><span id="__span-11-23"><a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a>
-</span><span id="__span-11-24"><a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a><span class="n">variants</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"v1 plain"</span><span class="p">:</span> <span class="n">v1</span><span class="p">,</span> <span class="s2">"v2 renamed"</span><span class="p">:</span> <span class="n">v2</span><span class="p">,</span> <span class="s2">"v3 encoded"</span><span class="p">:</span> <span class="n">v3</span><span class="p">,</span>
-</span><span id="__span-11-25"><a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>            <span class="s2">"v4 mutated#1"</span><span class="p">:</span> <span class="n">mutate</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="s2">"v4 mutated#2"</span><span class="p">:</span> <span class="n">mutate</span><span class="p">(</span><span class="mi">2</span><span class="p">)}</span>
-</span><span id="__span-11-26"><a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>
-</span><span id="__span-11-27"><a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"=== Step 1: static view (hashes) ==="</span><span class="p">)</span>
-</span><span id="__span-11-28"><a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a><span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">variants</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-11-29"><a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;13</span><span class="si">}</span><span class="s2"> sha256=</span><span class="si">{</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">code</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
-</span><span id="__span-11-30"><a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a>
-</span><span id="__span-11-31"><a id="__codelineno-11-31" name="__codelineno-11-31" href="#__codelineno-11-31"></a><span class="c1"># 2. What the runtime sees after decoding (like PowerShell Script Block Logging, 4104)</span>
-</span><span id="__span-11-32"><a id="__codelineno-11-32" name="__codelineno-11-32" href="#__codelineno-11-32"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Step 2: decode the encoded layer ==="</span><span class="p">)</span>
-</span><span id="__span-11-33"><a id="__codelineno-11-33" name="__codelineno-11-33" href="#__codelineno-11-33"></a><span class="n">decoded</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">v3_encoded</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-16-le"</span><span class="p">)</span>
-</span><span id="__span-11-34"><a id="__codelineno-11-34" name="__codelineno-11-34" href="#__codelineno-11-34"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"v3 decoded  -&gt; </span><span class="si">{</span><span class="n">decoded</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-11-35"><a id="__codelineno-11-35" name="__codelineno-11-35" href="#__codelineno-11-35"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"same as v1? -&gt; </span><span class="si">{</span><span class="n">decoded</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">v1</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
-</span><span id="__span-11-36"><a id="__codelineno-11-36" name="__codelineno-11-36" href="#__codelineno-11-36"></a>
-</span><span id="__span-11-37"><a id="__codelineno-11-37" name="__codelineno-11-37" href="#__codelineno-11-37"></a>
-</span><span id="__span-11-38"><a id="__codelineno-11-38" name="__codelineno-11-38" href="#__codelineno-11-38"></a><span class="c1"># 3. Entropy: how 'random-looking' is a command line?</span>
-</span><span id="__span-11-39"><a id="__codelineno-11-39" name="__codelineno-11-39" href="#__codelineno-11-39"></a><span class="k">def</span><span class="w"> </span><span class="nf">entropy</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
-</span><span id="__span-11-40"><a id="__codelineno-11-40" name="__codelineno-11-40" href="#__codelineno-11-40"></a>    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
-</span><span id="__span-11-41"><a id="__codelineno-11-41" name="__codelineno-11-41" href="#__codelineno-11-41"></a>    <span class="k">return</span> <span class="o">-</span><span class="nb">sum</span><span class="p">(</span><span class="n">c</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">c</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
-</span><span id="__span-11-42"><a id="__codelineno-11-42" name="__codelineno-11-42" href="#__codelineno-11-42"></a>
-</span><span id="__span-11-43"><a id="__codelineno-11-43" name="__codelineno-11-43" href="#__codelineno-11-43"></a>
-</span><span id="__span-11-44"><a id="__codelineno-11-44" name="__codelineno-11-44" href="#__codelineno-11-44"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Step 3: Shannon entropy of the command line ==="</span><span class="p">)</span>
-</span><span id="__span-11-45"><a id="__codelineno-11-45" name="__codelineno-11-45" href="#__codelineno-11-45"></a><span class="n">samples</span> <span class="o">=</span> <span class="p">{</span>
-</span><span id="__span-11-46"><a id="__codelineno-11-46" name="__codelineno-11-46" href="#__codelineno-11-46"></a>    <span class="s2">"admin script"</span><span class="p">:</span> <span class="s2">"Get-Service -Name Spooler | Restart-Service -Verbose"</span><span class="p">,</span>
-</span><span id="__span-11-47"><a id="__codelineno-11-47" name="__codelineno-11-47" href="#__codelineno-11-47"></a>    <span class="s2">"plain v1"</span><span class="p">:</span> <span class="n">v1</span><span class="p">,</span>
-</span><span id="__span-11-48"><a id="__codelineno-11-48" name="__codelineno-11-48" href="#__codelineno-11-48"></a>    <span class="s2">"encoded v3"</span><span class="p">:</span> <span class="n">v3_encoded</span><span class="p">,</span>
-</span><span id="__span-11-49"><a id="__codelineno-11-49" name="__codelineno-11-49" href="#__codelineno-11-49"></a><span class="p">}</span>
-</span><span id="__span-11-50"><a id="__codelineno-11-50" name="__codelineno-11-50" href="#__codelineno-11-50"></a><span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">samples</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-11-51"><a id="__codelineno-11-51" name="__codelineno-11-51" href="#__codelineno-11-51"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;13</span><span class="si">}</span><span class="s2"> len=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;3</span><span class="si">}</span><span class="s2">  entropy=</span><span class="si">{</span><span class="n">entropy</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> bits/char"</span><span class="p">)</span>
-</span><span id="__span-11-52"><a id="__codelineno-11-52" name="__codelineno-11-52" href="#__codelineno-11-52"></a>
-</span><span id="__span-11-53"><a id="__codelineno-11-53" name="__codelineno-11-53" href="#__codelineno-11-53"></a><span class="c1"># 4. Behaviour view: simulated process-creation telemetry (Sysmon Event ID 1)</span>
-</span><span id="__span-11-54"><a id="__codelineno-11-54" name="__codelineno-11-54" href="#__codelineno-11-54"></a><span class="n">events</span> <span class="o">=</span> <span class="p">[</span>
-</span><span id="__span-11-55"><a id="__codelineno-11-55" name="__codelineno-11-55" href="#__codelineno-11-55"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-01"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"explorer.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"it-admin"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="s2">"Get-Service ..."</span><span class="p">},</span>
-</span><span id="__span-11-56"><a id="__codelineno-11-56" name="__codelineno-11-56" href="#__codelineno-11-56"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="n">v1</span><span class="p">},</span>
-</span><span id="__span-11-57"><a id="__codelineno-11-57" name="__codelineno-11-57" href="#__codelineno-11-57"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="n">v2</span><span class="p">},</span>
-</span><span id="__span-11-58"><a id="__codelineno-11-58" name="__codelineno-11-58" href="#__codelineno-11-58"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="n">v3</span><span class="p">},</span>
-</span><span id="__span-11-59"><a id="__codelineno-11-59" name="__codelineno-11-59" href="#__codelineno-11-59"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"whoami.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="s2">"whoami /groups"</span><span class="p">},</span>
-</span><span id="__span-11-60"><a id="__codelineno-11-60" name="__codelineno-11-60" href="#__codelineno-11-60"></a><span class="p">]</span>
-</span><span id="__span-11-61"><a id="__codelineno-11-61" name="__codelineno-11-61" href="#__codelineno-11-61"></a><span class="n">OFFICE</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"excel.exe"</span><span class="p">,</span> <span class="s2">"powerpnt.exe"</span><span class="p">,</span> <span class="s2">"outlook.exe"</span><span class="p">}</span>
-</span><span id="__span-11-62"><a id="__codelineno-11-62" name="__codelineno-11-62" href="#__codelineno-11-62"></a><span class="n">SCRIPT</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"pwsh.exe"</span><span class="p">,</span> <span class="s2">"cmd.exe"</span><span class="p">,</span> <span class="s2">"wscript.exe"</span><span class="p">,</span> <span class="s2">"cscript.exe"</span><span class="p">,</span> <span class="s2">"mshta.exe"</span><span class="p">}</span>
-</span><span id="__span-11-63"><a id="__codelineno-11-63" name="__codelineno-11-63" href="#__codelineno-11-63"></a>
-</span><span id="__span-11-64"><a id="__codelineno-11-64" name="__codelineno-11-64" href="#__codelineno-11-64"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Step 4: behaviour view (parent -&gt; child lineage) ==="</span><span class="p">)</span>
-</span><span id="__span-11-65"><a id="__codelineno-11-65" name="__codelineno-11-65" href="#__codelineno-11-65"></a><span class="n">lineage</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
-</span><span id="__span-11-66"><a id="__codelineno-11-66" name="__codelineno-11-66" href="#__codelineno-11-66"></a><span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
-</span><span id="__span-11-67"><a id="__codelineno-11-67" name="__codelineno-11-67" href="#__codelineno-11-67"></a>    <span class="n">lineage</span><span class="p">[(</span><span class="n">e</span><span class="p">[</span><span class="s2">"parent"</span><span class="p">],</span> <span class="n">e</span><span class="p">[</span><span class="s2">"image"</span><span class="p">])]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
-</span><span id="__span-11-68"><a id="__codelineno-11-68" name="__codelineno-11-68" href="#__codelineno-11-68"></a><span class="k">for</span> <span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">child</span><span class="p">),</span> <span class="n">evs</span> <span class="ow">in</span> <span class="n">lineage</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-</span><span id="__span-11-69"><a id="__codelineno-11-69" name="__codelineno-11-69" href="#__codelineno-11-69"></a>    <span class="n">hashes</span> <span class="o">=</span> <span class="p">{</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">"cmd"</span><span class="p">]</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">8</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">evs</span><span class="p">}</span>
-</span><span id="__span-11-70"><a id="__codelineno-11-70" name="__codelineno-11-70" href="#__codelineno-11-70"></a>    <span class="n">flag</span> <span class="o">=</span> <span class="s2">"ALERT"</span> <span class="k">if</span> <span class="n">parent</span> <span class="ow">in</span> <span class="n">OFFICE</span> <span class="ow">and</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">SCRIPT</span> <span class="k">else</span> <span class="s2">"ok   "</span>
-</span><span id="__span-11-71"><a id="__codelineno-11-71" name="__codelineno-11-71" href="#__codelineno-11-71"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">flag</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">parent</span><span class="si">:</span><span class="s2">&lt;15</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">child</span><span class="si">:</span><span class="s2">&lt;15</span><span class="si">}</span><span class="s2"> events=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">evs</span><span class="p">)</span><span class="si">}</span><span class="s2">  distinct command hashes=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">hashes</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="sd">"""Lab 3-A: same behaviour, different hashes (benign, offline simulation)."""</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">base64</span>
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">hashlib</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span><span class="p">,</span> <span class="n">defaultdict</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="n">MESSAGE</span> <span class="o">=</span> <span class="s2">"LAB3-TEST: hello from the blue team lab"</span>
+</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>
+</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a><span class="c1"># 1. Three scripts that do exactly the same harmless thing</span>
+</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a><span class="n">v1</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'Write-Output "</span><span class="si">{</span><span class="n">MESSAGE</span><span class="si">}</span><span class="s1">"'</span>                                   <span class="c1"># plain</span>
+</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a><span class="n">v2</span> <span class="o">=</span> <span class="sa">f</span><span class="s1">'$p1 = "LAB3-"; $p2 = "</span><span class="si">{</span><span class="n">MESSAGE</span><span class="p">[</span><span class="mi">5</span><span class="p">:]</span><span class="si">}</span><span class="s1">"; Write-Output ($p1 + $p2)'</span>  <span class="c1"># renamed + split string</span>
+</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a><span class="n">v3_encoded</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">v1</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">"utf-16-le"</span><span class="p">))</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>      <span class="c1"># what -EncodedCommand expects</span>
+</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="n">v3</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"powershell.exe -NoProfile -EncodedCommand </span><span class="si">{</span><span class="n">v3_encoded</span><span class="si">}</span><span class="s2">"</span>
+</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>
+</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>
+</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">mutate</span><span class="p">(</span><span class="n">seed</span><span class="p">):</span>
+</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="w">    </span><span class="sd">"""Imitate 'AI rewriting': same behaviour, new variable names every run."""</span>
+</span><span id="__span-14-19"><a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>    <span class="n">rnd</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span><span id="__span-14-20"><a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>    <span class="n">name</span> <span class="o">=</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">rnd</span><span class="o">.</span><span class="n">choice</span><span class="p">(</span><span class="s2">"abcdefghijklmnopqrstuvwxyz"</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">))</span>
+</span><span id="__span-14-21"><a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a>    <span class="k">return</span> <span class="sa">f</span><span class="s1">'$</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1"> = "</span><span class="si">{</span><span class="n">MESSAGE</span><span class="si">}</span><span class="s1">"; Write-Output $</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s1">'</span>
+</span><span id="__span-14-22"><a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>
+</span><span id="__span-14-23"><a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>
+</span><span id="__span-14-24"><a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a><span class="n">variants</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"v1 plain"</span><span class="p">:</span> <span class="n">v1</span><span class="p">,</span> <span class="s2">"v2 renamed"</span><span class="p">:</span> <span class="n">v2</span><span class="p">,</span> <span class="s2">"v3 encoded"</span><span class="p">:</span> <span class="n">v3</span><span class="p">,</span>
+</span><span id="__span-14-25"><a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>            <span class="s2">"v4 mutated#1"</span><span class="p">:</span> <span class="n">mutate</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span> <span class="s2">"v4 mutated#2"</span><span class="p">:</span> <span class="n">mutate</span><span class="p">(</span><span class="mi">2</span><span class="p">)}</span>
+</span><span id="__span-14-26"><a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>
+</span><span id="__span-14-27"><a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"=== Step 1: static view (hashes) ==="</span><span class="p">)</span>
+</span><span id="__span-14-28"><a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a><span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">code</span> <span class="ow">in</span> <span class="n">variants</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="__span-14-29"><a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;13</span><span class="si">}</span><span class="s2"> sha256=</span><span class="si">{</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">code</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">16</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
+</span><span id="__span-14-30"><a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a>
+</span><span id="__span-14-31"><a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a><span class="c1"># 2. What the runtime sees after decoding (like PowerShell Script Block Logging, 4104)</span>
+</span><span id="__span-14-32"><a id="__codelineno-14-32" name="__codelineno-14-32" href="#__codelineno-14-32"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Step 2: decode the encoded layer ==="</span><span class="p">)</span>
+</span><span id="__span-14-33"><a id="__codelineno-14-33" name="__codelineno-14-33" href="#__codelineno-14-33"></a><span class="n">decoded</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">v3_encoded</span><span class="p">)</span><span class="o">.</span><span class="n">decode</span><span class="p">(</span><span class="s2">"utf-16-le"</span><span class="p">)</span>
+</span><span id="__span-14-34"><a id="__codelineno-14-34" name="__codelineno-14-34" href="#__codelineno-14-34"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"v3 decoded  -&gt; </span><span class="si">{</span><span class="n">decoded</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-14-35"><a id="__codelineno-14-35" name="__codelineno-14-35" href="#__codelineno-14-35"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"same as v1? -&gt; </span><span class="si">{</span><span class="n">decoded</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">v1</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</span><span id="__span-14-36"><a id="__codelineno-14-36" name="__codelineno-14-36" href="#__codelineno-14-36"></a>
+</span><span id="__span-14-37"><a id="__codelineno-14-37" name="__codelineno-14-37" href="#__codelineno-14-37"></a>
+</span><span id="__span-14-38"><a id="__codelineno-14-38" name="__codelineno-14-38" href="#__codelineno-14-38"></a><span class="c1"># 3. Entropy: how 'random-looking' is a command line?</span>
+</span><span id="__span-14-39"><a id="__codelineno-14-39" name="__codelineno-14-39" href="#__codelineno-14-39"></a><span class="k">def</span><span class="w"> </span><span class="nf">entropy</span><span class="p">(</span><span class="n">s</span><span class="p">):</span>
+</span><span id="__span-14-40"><a id="__codelineno-14-40" name="__codelineno-14-40" href="#__codelineno-14-40"></a>    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">s</span><span class="p">)</span>
+</span><span id="__span-14-41"><a id="__codelineno-14-41" name="__codelineno-14-41" href="#__codelineno-14-41"></a>    <span class="k">return</span> <span class="o">-</span><span class="nb">sum</span><span class="p">(</span><span class="n">c</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">c</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">))</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span><span id="__span-14-42"><a id="__codelineno-14-42" name="__codelineno-14-42" href="#__codelineno-14-42"></a>
+</span><span id="__span-14-43"><a id="__codelineno-14-43" name="__codelineno-14-43" href="#__codelineno-14-43"></a>
+</span><span id="__span-14-44"><a id="__codelineno-14-44" name="__codelineno-14-44" href="#__codelineno-14-44"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Step 3: Shannon entropy of the command line ==="</span><span class="p">)</span>
+</span><span id="__span-14-45"><a id="__codelineno-14-45" name="__codelineno-14-45" href="#__codelineno-14-45"></a><span class="n">samples</span> <span class="o">=</span> <span class="p">{</span>
+</span><span id="__span-14-46"><a id="__codelineno-14-46" name="__codelineno-14-46" href="#__codelineno-14-46"></a>    <span class="s2">"admin script"</span><span class="p">:</span> <span class="s2">"Get-Service -Name Spooler | Restart-Service -Verbose"</span><span class="p">,</span>
+</span><span id="__span-14-47"><a id="__codelineno-14-47" name="__codelineno-14-47" href="#__codelineno-14-47"></a>    <span class="s2">"plain v1"</span><span class="p">:</span> <span class="n">v1</span><span class="p">,</span>
+</span><span id="__span-14-48"><a id="__codelineno-14-48" name="__codelineno-14-48" href="#__codelineno-14-48"></a>    <span class="s2">"encoded v3"</span><span class="p">:</span> <span class="n">v3_encoded</span><span class="p">,</span>
+</span><span id="__span-14-49"><a id="__codelineno-14-49" name="__codelineno-14-49" href="#__codelineno-14-49"></a><span class="p">}</span>
+</span><span id="__span-14-50"><a id="__codelineno-14-50" name="__codelineno-14-50" href="#__codelineno-14-50"></a><span class="k">for</span> <span class="n">label</span><span class="p">,</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">samples</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="__span-14-51"><a id="__codelineno-14-51" name="__codelineno-14-51" href="#__codelineno-14-51"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">label</span><span class="si">:</span><span class="s2">&lt;13</span><span class="si">}</span><span class="s2"> len=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">:</span><span class="s2">&gt;3</span><span class="si">}</span><span class="s2">  entropy=</span><span class="si">{</span><span class="n">entropy</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> bits/char"</span><span class="p">)</span>
+</span><span id="__span-14-52"><a id="__codelineno-14-52" name="__codelineno-14-52" href="#__codelineno-14-52"></a>
+</span><span id="__span-14-53"><a id="__codelineno-14-53" name="__codelineno-14-53" href="#__codelineno-14-53"></a><span class="c1"># 4. Behaviour view: simulated process-creation telemetry (Sysmon Event ID 1)</span>
+</span><span id="__span-14-54"><a id="__codelineno-14-54" name="__codelineno-14-54" href="#__codelineno-14-54"></a><span class="n">events</span> <span class="o">=</span> <span class="p">[</span>
+</span><span id="__span-14-55"><a id="__codelineno-14-55" name="__codelineno-14-55" href="#__codelineno-14-55"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-01"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"explorer.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"it-admin"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="s2">"Get-Service ..."</span><span class="p">},</span>
+</span><span id="__span-14-56"><a id="__codelineno-14-56" name="__codelineno-14-56" href="#__codelineno-14-56"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="n">v1</span><span class="p">},</span>
+</span><span id="__span-14-57"><a id="__codelineno-14-57" name="__codelineno-14-57" href="#__codelineno-14-57"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="n">v2</span><span class="p">},</span>
+</span><span id="__span-14-58"><a id="__codelineno-14-58" name="__codelineno-14-58" href="#__codelineno-14-58"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="n">v3</span><span class="p">},</span>
+</span><span id="__span-14-59"><a id="__codelineno-14-59" name="__codelineno-14-59" href="#__codelineno-14-59"></a>    <span class="p">{</span><span class="s2">"host"</span><span class="p">:</span> <span class="s2">"PC-07"</span><span class="p">,</span> <span class="s2">"parent"</span><span class="p">:</span> <span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"image"</span><span class="p">:</span> <span class="s2">"whoami.exe"</span><span class="p">,</span> <span class="s2">"user"</span><span class="p">:</span> <span class="s2">"j.lee"</span><span class="p">,</span> <span class="s2">"cmd"</span><span class="p">:</span> <span class="s2">"whoami /groups"</span><span class="p">},</span>
+</span><span id="__span-14-60"><a id="__codelineno-14-60" name="__codelineno-14-60" href="#__codelineno-14-60"></a><span class="p">]</span>
+</span><span id="__span-14-61"><a id="__codelineno-14-61" name="__codelineno-14-61" href="#__codelineno-14-61"></a><span class="n">OFFICE</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"winword.exe"</span><span class="p">,</span> <span class="s2">"excel.exe"</span><span class="p">,</span> <span class="s2">"powerpnt.exe"</span><span class="p">,</span> <span class="s2">"outlook.exe"</span><span class="p">}</span>
+</span><span id="__span-14-62"><a id="__codelineno-14-62" name="__codelineno-14-62" href="#__codelineno-14-62"></a><span class="n">SCRIPT</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"powershell.exe"</span><span class="p">,</span> <span class="s2">"pwsh.exe"</span><span class="p">,</span> <span class="s2">"cmd.exe"</span><span class="p">,</span> <span class="s2">"wscript.exe"</span><span class="p">,</span> <span class="s2">"cscript.exe"</span><span class="p">,</span> <span class="s2">"mshta.exe"</span><span class="p">}</span>
+</span><span id="__span-14-63"><a id="__codelineno-14-63" name="__codelineno-14-63" href="#__codelineno-14-63"></a>
+</span><span id="__span-14-64"><a id="__codelineno-14-64" name="__codelineno-14-64" href="#__codelineno-14-64"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">=== Step 4: behaviour view (parent -&gt; child lineage) ==="</span><span class="p">)</span>
+</span><span id="__span-14-65"><a id="__codelineno-14-65" name="__codelineno-14-65" href="#__codelineno-14-65"></a><span class="n">lineage</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+</span><span id="__span-14-66"><a id="__codelineno-14-66" name="__codelineno-14-66" href="#__codelineno-14-66"></a><span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+</span><span id="__span-14-67"><a id="__codelineno-14-67" name="__codelineno-14-67" href="#__codelineno-14-67"></a>    <span class="n">lineage</span><span class="p">[(</span><span class="n">e</span><span class="p">[</span><span class="s2">"parent"</span><span class="p">],</span> <span class="n">e</span><span class="p">[</span><span class="s2">"image"</span><span class="p">])]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">e</span><span class="p">)</span>
+</span><span id="__span-14-68"><a id="__codelineno-14-68" name="__codelineno-14-68" href="#__codelineno-14-68"></a><span class="k">for</span> <span class="p">(</span><span class="n">parent</span><span class="p">,</span> <span class="n">child</span><span class="p">),</span> <span class="n">evs</span> <span class="ow">in</span> <span class="n">lineage</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span><span id="__span-14-69"><a id="__codelineno-14-69" name="__codelineno-14-69" href="#__codelineno-14-69"></a>    <span class="n">hashes</span> <span class="o">=</span> <span class="p">{</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="s2">"cmd"</span><span class="p">]</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()[:</span><span class="mi">8</span><span class="p">]</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="n">evs</span><span class="p">}</span>
+</span><span id="__span-14-70"><a id="__codelineno-14-70" name="__codelineno-14-70" href="#__codelineno-14-70"></a>    <span class="n">flag</span> <span class="o">=</span> <span class="s2">"ALERT"</span> <span class="k">if</span> <span class="n">parent</span> <span class="ow">in</span> <span class="n">OFFICE</span> <span class="ow">and</span> <span class="n">child</span> <span class="ow">in</span> <span class="n">SCRIPT</span> <span class="k">else</span> <span class="s2">"ok   "</span>
+</span><span id="__span-14-71"><a id="__codelineno-14-71" name="__codelineno-14-71" href="#__codelineno-14-71"></a>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"[</span><span class="si">{</span><span class="n">flag</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">parent</span><span class="si">:</span><span class="s2">&lt;15</span><span class="si">}</span><span class="s2"> -&gt; </span><span class="si">{</span><span class="n">child</span><span class="si">:</span><span class="s2">&lt;15</span><span class="si">}</span><span class="s2"> events=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">evs</span><span class="p">)</span><span class="si">}</span><span class="s2">  distinct command hashes=</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">hashes</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </span></code></pre></div>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>python3<span class="w"> </span>lab3_behaviour_vs_hash.py
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>python3<span class="w"> </span>lab3_behaviour_vs_hash.py
 </span></code></pre></div>
 <p><strong>Actual output</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>=== Step 1: static view (hashes) ===
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>v1 plain      sha256=1d10a86b1133d17c...
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>v2 renamed    sha256=9d00b59154a3e61b...
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>v3 encoded    sha256=501bb9f1782c5f09...
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>v4 mutated#1  sha256=aabce38eceaa4924...
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>v4 mutated#2  sha256=65517e97e6d19f0a...
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>=== Step 2: decode the encoded layer ===
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>v3 decoded  -&gt; Write-Output "LAB3-TEST: hello from the blue team lab"
-</span><span id="__span-13-10"><a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>same as v1? -&gt; True
-</span><span id="__span-13-11"><a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>
-</span><span id="__span-13-12"><a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>=== Step 3: Shannon entropy of the command line ===
-</span><span id="__span-13-13"><a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>admin script  len= 52  entropy=3.99 bits/char
-</span><span id="__span-13-14"><a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>plain v1      len= 54  entropy=4.39 bits/char
-</span><span id="__span-13-15"><a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>encoded v3    len=144  entropy=3.80 bits/char
-</span><span id="__span-13-16"><a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>
-</span><span id="__span-13-17"><a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>=== Step 4: behaviour view (parent -&gt; child lineage) ===
-</span><span id="__span-13-18"><a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>[ok   ] explorer.exe    -&gt; powershell.exe  events=1  distinct command hashes=1
-</span><span id="__span-13-19"><a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>[ALERT] winword.exe     -&gt; powershell.exe  events=3  distinct command hashes=3
-</span><span id="__span-13-20"><a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>[ok   ] powershell.exe  -&gt; whoami.exe      events=1  distinct command hashes=1
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>=== Step 1: static view (hashes) ===
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>v1 plain      sha256=1d10a86b1133d17c...
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>v2 renamed    sha256=9d00b59154a3e61b...
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>v3 encoded    sha256=501bb9f1782c5f09...
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>v4 mutated#1  sha256=aabce38eceaa4924...
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>v4 mutated#2  sha256=65517e97e6d19f0a...
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>=== Step 2: decode the encoded layer ===
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>v3 decoded  -&gt; Write-Output "LAB3-TEST: hello from the blue team lab"
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>same as v1? -&gt; True
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>=== Step 3: Shannon entropy of the command line ===
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>admin script  len= 52  entropy=3.99 bits/char
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>plain v1      len= 54  entropy=4.39 bits/char
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>encoded v3    len=144  entropy=3.80 bits/char
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>=== Step 4: behaviour view (parent -&gt; child lineage) ===
+</span><span id="__span-16-18"><a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>[ok   ] explorer.exe    -&gt; powershell.exe  events=1  distinct command hashes=1
+</span><span id="__span-16-19"><a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>[ALERT] winword.exe     -&gt; powershell.exe  events=3  distinct command hashes=3
+</span><span id="__span-16-20"><a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>[ok   ] powershell.exe  -&gt; whoami.exe      events=1  distinct command hashes=1
 </span></code></pre></div>
 <table>
 <thead>
@@ -18578,55 +18847,62 @@
 </tbody>
 </table>
 <p><strong>Step 1: turn on script block logging (admin PowerShell)</strong></p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="nv">$key</span> <span class="p">=</span> <span class="s2">"HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging"</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="nb">New-Item</span> <span class="n">-Path</span> <span class="nv">$key</span> <span class="n">-Force</span> <span class="p">|</span> <span class="nb">Out-Null</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="nb">Set-ItemProperty</span> <span class="n">-Path</span> <span class="nv">$key</span> <span class="n">-Name</span> <span class="n">EnableScriptBlockLogging</span> <span class="n">-Value</span> <span class="n">1</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nv">$key</span> <span class="p">=</span> <span class="s2">"HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\ScriptBlockLogging"</span>
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">New-Item</span> <span class="n">-Path</span> <span class="nv">$key</span> <span class="n">-Force</span> <span class="p">|</span> <span class="nb">Out-Null</span>
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="nb">Set-ItemProperty</span> <span class="n">-Path</span> <span class="nv">$key</span> <span class="n">-Name</span> <span class="n">EnableScriptBlockLogging</span> <span class="n">-Value</span> <span class="n">1</span>
 </span></code></pre></div>
 <p><strong>Step 2: install Sysmon</strong></p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="p">.\</span><span class="n">Sysmon64</span><span class="p">.</span><span class="n">exe</span> <span class="n">-accepteula</span> <span class="n">-i</span> <span class="p">.\</span><span class="n">sysmonconfig-export</span><span class="p">.</span><span class="n">xml</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="p">.\</span><span class="n">Sysmon64</span><span class="p">.</span><span class="n">exe</span> <span class="n">-accepteula</span> <span class="n">-i</span> <span class="p">.\</span><span class="n">sysmonconfig-export</span><span class="p">.</span><span class="n">xml</span>
 </span></code></pre></div>
 <p><strong>Step 3: run three scripts that do the same thing (normal PowerShell or cmd)</strong></p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="nb">Set-Content</span> <span class="n">-Path</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Value</span> <span class="s1">'Write-Output "LAB3-TEST: hello from the blue team lab"'</span>
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="nb">Set-Content</span> <span class="n">-Path</span> <span class="p">.\</span><span class="n">v2</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Value</span> <span class="s1">'$p1 = "LAB3-"; $p2 = "TEST: hello from the blue team lab"; Write-Output ($p1 + $p2)'</span>
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a><span class="nb">Get-FileHash</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span><span class="p">,</span> <span class="p">.\</span><span class="n">v2</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">Format-Table</span> <span class="n">Hash</span><span class="p">,</span> <span class="n">Path</span>
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span>
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">v2</span><span class="p">.</span><span class="n">ps1</span>
-</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a><span class="n">cmd</span><span class="p">.</span><span class="n">exe</span> <span class="p">/</span><span class="n">c</span> <span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-EncodedCommand</span> <span class="n">VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAEwAQQBCADMALQBUAEUAUwBUADoAIABoAGUAbABsAG8AIABmAHIAbwBtACAAdABoAGUAIABiAGwAdQBlACAAdABlAGEAbQAgAGwAYQBiACIA</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nb">Set-Content</span> <span class="n">-Path</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Value</span> <span class="s1">'Write-Output "LAB3-TEST: hello from the blue team lab"'</span>
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a><span class="nb">Set-Content</span> <span class="n">-Path</span> <span class="p">.\</span><span class="n">v2</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Value</span> <span class="s1">'$p1 = "LAB3-"; $p2 = "TEST: hello from the blue team lab"; Write-Output ($p1 + $p2)'</span>
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a><span class="nb">Get-FileHash</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span><span class="p">,</span> <span class="p">.\</span><span class="n">v2</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">Format-Table</span> <span class="n">Hash</span><span class="p">,</span> <span class="n">Path</span>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span>
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a><span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-ExecutionPolicy</span> <span class="n">Bypass</span> <span class="o">-File</span> <span class="p">.\</span><span class="n">v2</span><span class="p">.</span><span class="n">ps1</span>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a><span class="n">cmd</span><span class="p">.</span><span class="n">exe</span> <span class="p">/</span><span class="n">c</span> <span class="n">powershell</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-EncodedCommand</span> <span class="n">VwByAGkAdABlAC0ATwB1AHQAcAB1AHQAIAAiAEwAQQBCADMALQBUAEUAUwBUADoAIABoAGUAbABsAG8AIABmAHIAbwBtACAAdABoAGUAIABiAGwAdQBlACAAdABlAGEAbQAgAGwAYQBiACIA</span>
 </span></code></pre></div>
 <p>All three should print the same <code>LAB3-TEST: hello from the blue team lab</code>. The Base64 on the last line is the same value as <code>v3_encoded</code> in Lab 3-A.</p>
 <p><strong>Step 3-2: build and run double obfuscation (splitting + encoding) with PowerShell itself</strong></p>
 <p>This time, build code that splits even the command name, have PowerShell encode it to Base64, and run it in a hidden window.</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="nv">$code</span> <span class="p">=</span> <span class="s1">'$x = "LAB3-"; $y = "TEST: double obfuscation"; &amp;("Write-" + "Output") ($x + $y)'</span>
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="nb">Set-Content</span> <span class="n">-Path</span> <span class="p">.\</span><span class="n">v4</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Value</span> <span class="nv">$code</span>
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="nb">Get-FileHash</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span><span class="p">,</span> <span class="p">.\</span><span class="n">v4</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">Format-Table</span> <span class="n">Hash</span><span class="p">,</span> <span class="n">Path</span>
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>
-</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="nv">$encoded</span> <span class="p">=</span> <span class="no">[Convert]</span><span class="p">::</span><span class="n">ToBase64String</span><span class="p">(</span><span class="no">[Text.Encoding]</span><span class="p">::</span><span class="n">Unicode</span><span class="p">.</span><span class="n">GetBytes</span><span class="p">(</span><span class="nv">$code</span><span class="p">))</span>
-</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="n">cmd</span><span class="p">.</span><span class="n">exe</span> <span class="p">/</span><span class="n">c</span> <span class="s2">"powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand $encoded"</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nv">$code</span> <span class="p">=</span> <span class="s1">'$x = "LAB3-"; $y = "TEST: double obfuscation"; &amp;("Write-" + "Output") ($x + $y)'</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="nb">Set-Content</span> <span class="n">-Path</span> <span class="p">.\</span><span class="n">v4</span><span class="p">.</span><span class="n">ps1</span> <span class="n">-Value</span> <span class="nv">$code</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="nb">Get-FileHash</span> <span class="p">.\</span><span class="n">v1</span><span class="p">.</span><span class="n">ps1</span><span class="p">,</span> <span class="p">.\</span><span class="n">v4</span><span class="p">.</span><span class="n">ps1</span> <span class="p">|</span> <span class="nb">Format-Table</span> <span class="n">Hash</span><span class="p">,</span> <span class="n">Path</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="nv">$encoded</span> <span class="p">=</span> <span class="no">[Convert]</span><span class="p">::</span><span class="n">ToBase64String</span><span class="p">(</span><span class="no">[Text.Encoding]</span><span class="p">::</span><span class="n">Unicode</span><span class="p">.</span><span class="n">GetBytes</span><span class="p">(</span><span class="nv">$code</span><span class="p">))</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="n">cmd</span><span class="p">.</span><span class="n">exe</span> <span class="p">/</span><span class="n">c</span> <span class="s2">"powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand $encoded"</span>
 </span></code></pre></div>
 <p>The window is hidden, so it's normal to see nothing on screen. Even so, in Steps 4 and 5 you'll find <code>-WindowStyle Hidden -EncodedCommand</code> in Sysmon 1, and in 4104 <strong>the split pieces and how they're combined</strong>, such as <code>&amp;("Write-" + "Output")</code>.</p>
+<p><strong>Step 3-3: run a renamed PowerShell (masquerading, T1036.003)</strong></p>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a><span class="nb">Copy-Item</span> <span class="s2">"$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"</span> <span class="p">.\</span><span class="n">svchost_update</span><span class="p">.</span><span class="n">exe</span>
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a><span class="p">.\</span><span class="n">svchost_update</span><span class="p">.</span><span class="n">exe</span> <span class="n">-NoProfile</span> <span class="n">-Command</span> <span class="s2">"Write-Output 'LAB3-TEST: renamed binary'"</span>
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a><span class="nb">Get-FileHash</span> <span class="s2">"$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"</span><span class="p">,</span> <span class="p">.\</span><span class="n">svchost_update</span><span class="p">.</span><span class="n">exe</span> <span class="p">|</span> <span class="nb">Format-Table</span> <span class="n">Hash</span><span class="p">,</span> <span class="n">Path</span>
+</span></code></pre></div>
+<p>You should see <code>LAB3-TEST: renamed binary</code> on screen. Only the name has changed — it's the same program — so both files show the same hash. Your security product may raise a warning on this run; if it does, that means masquerading detection is working.</p>
 <p><strong>Step 4: check lineage in Sysmon 1</strong></p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="nb">Get-WinEvent</span> <span class="n">-LogName</span> <span class="s1">'Microsoft-Windows-Sysmon/Operational'</span> <span class="n">-FilterXPath</span> <span class="s1">'*[System[EventID=1]]'</span> <span class="n">-MaxEvents</span> <span class="n">50</span> <span class="p">|</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>  <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>    <span class="nv">$d</span> <span class="p">=</span> <span class="p">@{};</span> <span class="p">(</span><span class="no">[xml]</span><span class="nv">$_</span><span class="p">.</span><span class="n">ToXml</span><span class="p">()).</span><span class="n">Event</span><span class="p">.</span><span class="n">EventData</span><span class="p">.</span><span class="n">Data</span> <span class="p">|</span> <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span> <span class="nv">$d</span><span class="p">[</span><span class="nv">$_</span><span class="p">.</span><span class="n">Name</span><span class="p">]</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="s1">'#text'</span> <span class="p">}</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>    <span class="no">[pscustomobject]</span><span class="p">@{</span> <span class="n">Time</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="n">TimeCreated</span><span class="p">;</span> <span class="n">Parent</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">ParentImage</span><span class="p">;</span> <span class="n">Image</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">Image</span><span class="p">;</span> <span class="n">CommandLine</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">CommandLine</span> <span class="p">}</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>  <span class="p">}</span> <span class="p">|</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>  <span class="nb">Where-Object</span> <span class="n">Image</span> <span class="o">-like</span> <span class="s1">'*powershell.exe'</span> <span class="p">|</span> <span class="nb">Format-List</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a><span class="nb">Get-WinEvent</span> <span class="n">-LogName</span> <span class="s1">'Microsoft-Windows-Sysmon/Operational'</span> <span class="n">-FilterXPath</span> <span class="s1">'*[System[EventID=1]]'</span> <span class="n">-MaxEvents</span> <span class="n">50</span> <span class="p">|</span>
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>  <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span>
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>    <span class="nv">$d</span> <span class="p">=</span> <span class="p">@{};</span> <span class="p">(</span><span class="no">[xml]</span><span class="nv">$_</span><span class="p">.</span><span class="n">ToXml</span><span class="p">()).</span><span class="n">Event</span><span class="p">.</span><span class="n">EventData</span><span class="p">.</span><span class="n">Data</span> <span class="p">|</span> <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span> <span class="nv">$d</span><span class="p">[</span><span class="nv">$_</span><span class="p">.</span><span class="n">Name</span><span class="p">]</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="s1">'#text'</span> <span class="p">}</span>
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>    <span class="no">[pscustomobject]</span><span class="p">@{</span> <span class="n">Time</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="n">TimeCreated</span><span class="p">;</span> <span class="n">Parent</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">ParentImage</span><span class="p">;</span> <span class="n">Image</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">Image</span>
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>                       <span class="n">OriginalFileName</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">OriginalFileName</span><span class="p">;</span> <span class="n">CommandLine</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">CommandLine</span> <span class="p">}</span>
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>  <span class="p">}</span> <span class="p">|</span>
+</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>  <span class="nb">Where-Object</span> <span class="p">{</span> <span class="nv">$_</span><span class="p">.</span><span class="n">Image</span> <span class="o">-like</span> <span class="s1">'*powershell.exe'</span> <span class="o">-or</span> <span class="nv">$_</span><span class="p">.</span><span class="n">OriginalFileName</span> <span class="o">-eq</span> <span class="s1">'PowerShell.EXE'</span> <span class="p">}</span> <span class="p">|</span> <span class="nb">Format-List</span>
 </span></code></pre></div>
 <p><strong>Step 5: check the decoded code in 4104</strong></p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a><span class="nb">Get-WinEvent</span> <span class="n">-LogName</span> <span class="s1">'Microsoft-Windows-PowerShell/Operational'</span> <span class="n">-FilterXPath</span> <span class="s1">'*[System[EventID=4104]]'</span> <span class="n">-MaxEvents</span> <span class="n">100</span> <span class="p">|</span>
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>  <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span>
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>    <span class="nv">$d</span> <span class="p">=</span> <span class="p">@{};</span> <span class="p">(</span><span class="no">[xml]</span><span class="nv">$_</span><span class="p">.</span><span class="n">ToXml</span><span class="p">()).</span><span class="n">Event</span><span class="p">.</span><span class="n">EventData</span><span class="p">.</span><span class="n">Data</span> <span class="p">|</span> <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span> <span class="nv">$d</span><span class="p">[</span><span class="nv">$_</span><span class="p">.</span><span class="n">Name</span><span class="p">]</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="s1">'#text'</span> <span class="p">}</span>
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>    <span class="no">[pscustomobject]</span><span class="p">@{</span> <span class="n">Time</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="n">TimeCreated</span><span class="p">;</span> <span class="n">ScriptBlock</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">ScriptBlockText</span> <span class="p">}</span>
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>  <span class="p">}</span> <span class="p">|</span>
-</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>  <span class="nb">Where-Object</span> <span class="n">ScriptBlock</span> <span class="o">-like</span> <span class="s1">'*LAB3*'</span> <span class="p">|</span> <span class="nb">Format-List</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a><span class="nb">Get-WinEvent</span> <span class="n">-LogName</span> <span class="s1">'Microsoft-Windows-PowerShell/Operational'</span> <span class="n">-FilterXPath</span> <span class="s1">'*[System[EventID=4104]]'</span> <span class="n">-MaxEvents</span> <span class="n">100</span> <span class="p">|</span>
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a>  <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span>
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>    <span class="nv">$d</span> <span class="p">=</span> <span class="p">@{};</span> <span class="p">(</span><span class="no">[xml]</span><span class="nv">$_</span><span class="p">.</span><span class="n">ToXml</span><span class="p">()).</span><span class="n">Event</span><span class="p">.</span><span class="n">EventData</span><span class="p">.</span><span class="n">Data</span> <span class="p">|</span> <span class="k">ForEach</span><span class="n">-Object</span> <span class="p">{</span> <span class="nv">$d</span><span class="p">[</span><span class="nv">$_</span><span class="p">.</span><span class="n">Name</span><span class="p">]</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="s1">'#text'</span> <span class="p">}</span>
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>    <span class="no">[pscustomobject]</span><span class="p">@{</span> <span class="n">Time</span> <span class="p">=</span> <span class="nv">$_</span><span class="p">.</span><span class="n">TimeCreated</span><span class="p">;</span> <span class="n">ScriptBlock</span> <span class="p">=</span> <span class="nv">$d</span><span class="p">.</span><span class="n">ScriptBlockText</span> <span class="p">}</span>
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>  <span class="p">}</span> <span class="p">|</span>
+</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>  <span class="nb">Where-Object</span> <span class="n">ScriptBlock</span> <span class="o">-like</span> <span class="s1">'*LAB3*'</span> <span class="p">|</span> <span class="nb">Format-List</span>
 </span></code></pre></div>
 <p>For a quick look at just the last five minutes, you can filter by time instead:</p>
-<div class="language-powershell highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="nb">Get-WinEvent</span> <span class="n">-FilterHashtable</span> <span class="p">@{</span>
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    <span class="n">LogName</span>   <span class="p">=</span> <span class="s1">'Microsoft-Windows-PowerShell/Operational'</span>
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    <span class="n">Id</span>        <span class="p">=</span> <span class="n">4104</span>
-</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>    <span class="n">StartTime</span> <span class="p">=</span> <span class="p">(</span><span class="nb">Get-Date</span><span class="p">).</span><span class="n">AddMinutes</span><span class="p">(-</span><span class="n">5</span><span class="p">)</span>
-</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="p">}</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">TimeCreated</span><span class="p">,</span> <span class="n">Message</span> <span class="p">|</span> <span class="nb">Format-List</span>
+<div class="language-powershell highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a><span class="nb">Get-WinEvent</span> <span class="n">-FilterHashtable</span> <span class="p">@{</span>
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>    <span class="n">LogName</span>   <span class="p">=</span> <span class="s1">'Microsoft-Windows-PowerShell/Operational'</span>
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>    <span class="n">Id</span>        <span class="p">=</span> <span class="n">4104</span>
+</span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>    <span class="n">StartTime</span> <span class="p">=</span> <span class="p">(</span><span class="nb">Get-Date</span><span class="p">).</span><span class="n">AddMinutes</span><span class="p">(-</span><span class="n">5</span><span class="p">)</span>
+</span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a><span class="p">}</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">TimeCreated</span><span class="p">,</span> <span class="n">Message</span> <span class="p">|</span> <span class="nb">Format-List</span>
 </span></code></pre></div>
 <p><strong>What to check (results may vary slightly by environment)</strong></p>
 <table>
@@ -18657,6 +18933,10 @@
 <td>Step 3-2</td>
 <td>Nothing appears on screen, but Sysmon 1 shows <code>-WindowStyle Hidden</code> and 4104 keeps the split pieces</td>
 </tr>
+<tr>
+<td>Step 3-3</td>
+<td>In Sysmon 1, <code>Image</code> is <code>…\svchost_update.exe</code> but <code>OriginalFileName</code> is <code>PowerShell.EXE</code>. Both files have the same <code>Get-FileHash</code> value</td>
+</tr>
 </tbody>
 </table>
 <div class="admonition tip">
@@ -18664,7 +18944,7 @@
 <p>Convert Sigma rule ① from section 5.2 with <code>sigma-cli</code> into a Splunk query or similar, then try a version with <code>cmd.exe</code> as the parent instead of <code>WINWORD.EXE</code> and see how it matches these lab logs.</p>
 </div>
 <p><strong>Step 6: clean up</strong></p>
-<p>Revert to the snapshot, or remove Sysmon with <code>Sysmon64.exe -u</code> and delete the registry key and <code>v1.ps1</code>, <code>v2.ps1</code> and <code>v4.ps1</code>.</p>
+<p>Revert to the snapshot, or remove Sysmon with <code>Sysmon64.exe -u</code> and delete the registry key, <code>v1.ps1</code>, <code>v2.ps1</code>, <code>v4.ps1</code> and <code>svchost_update.exe</code>.</p>
 <hr>
 <h2 id="response">7. First response for a host with suspected fileless or polymorphic activity<a class="headerlink" href="#response" title="Permanent link">¶</a></h2>
 <p>In a fileless attack, <strong>the evidence lives in memory</strong>. So "just reboot it" or "run a full scan and reimage" can destroy the most important evidence.</p>
@@ -18705,7 +18985,7 @@
 <tr>
 <td>5</td>
 <td><strong>Check scope</strong></td>
-<td>Hunt for the same parent–child lineage, command-line pattern, attachment name or external IP on other PCs (KQL ① in section 5.5, and 5.4)</td>
+<td>Hunt for the same parent–child lineage, command-line pattern, attachment name or external IP on other PCs (KQL ① in section 5.6, and 5.4)</td>
 <td>It may not be just one machine</td>
 </tr>
 <tr>
@@ -18770,6 +19050,13 @@
 <li>C) Port 443 is HTTPS, so it's safe.</li>
 <li>D) The firewall log alone is enough.</li>
 </ul>
+<p><strong>Q7. An attacker copied <code>powershell.exe</code> to <code>C:\Users\Public\update.exe</code> and ran it under the new name. An <code>Image|endswith: '\powershell.exe'</code> rule didn't fire. Which field in Sysmon 1 should you check as well to catch this masquerading?</strong></p>
+<ul>
+<li>A) <code>OriginalFileName</code> (the original name stored inside the executable, <code>PowerShell.EXE</code>)</li>
+<li>B) <code>CurrentDirectory</code></li>
+<li>C) <code>LogonId</code></li>
+<li>D) <code>TerminalSessionId</code></li>
+</ul>
 <details class="success">
 <summary>Answers and explanations (expand)</summary>
 <p><strong>Q1 answer: B</strong>
@@ -18790,6 +19077,9 @@ The key evidence of a fileless attack is in memory, so isolate the machine but k
 <p><strong>Q6 answer: B</strong>
 A LOLBin is a signed, legitimate file, so the file itself looks fine — it's <strong>what it's doing (connecting straight out)</strong> that's wrong. Link the command line and parent by process ID to confirm whether it loaded a remote scriptlet.
 <em>Why not the others:</em> A misses the whole point of LotL. With C, what matters is which process connected, not the port. D can't tell you which process it was.</p>
+<p><strong>Q7 answer: A</strong>
+Renaming the file doesn't change the original name stored inside the executable. On top of that, the copy has the same hash as the genuine <code>powershell.exe</code>, so "a built-in program's hash running from an unfamiliar path" is a clue too (section 2.2, rule ④).
+<em>Why not the others:</em> B, C and D only tell you where it ran from or which sign-in session it belonged to — not what program actually ran.</p>
 </details>
 <h2 id="glossary">Appendix A. Glossary<a class="headerlink" href="#glossary" title="Permanent link">¶</a></h2>
 <table>
@@ -18851,6 +19141,14 @@ A LOLBin is a signed, legitimate file, so the file itself looks fine — it's <s
 <tr>
 <td><strong>LOLBin / LOLBAS</strong></td>
 <td>Built-in Windows programs that can be abused in attacks / the project cataloguing them</td>
+</tr>
+<tr>
+<td><strong>Masquerading</strong></td>
+<td>An evasion technique that changes a file's name or path so it passes as a legitimate program (T1036)</td>
+</tr>
+<tr>
+<td><strong>OriginalFileName</strong></td>
+<td>The original name stored inside an executable (PE header). It survives the file being copied under a new name</td>
 </tr>
 <tr>
 <td><strong>LotL (Living-off-the-Land)</strong></td>
@@ -18947,6 +19245,9 @@ A LOLBin is a signed, legitimate file, so the file itself looks fine — it's <s
 <li><a href="https://github.com/olafhartong/sysmon-modular">Olaf Hartong — sysmon-modular</a></li>
 <li><a href="https://attack.mitre.org/techniques/T1059/001/">MITRE ATT&amp;CK T1059.001 — PowerShell</a></li>
 <li><a href="https://attack.mitre.org/techniques/T1027/">MITRE ATT&amp;CK T1027 — Obfuscated Files or Information</a></li>
+<li><a href="https://attack.mitre.org/techniques/T1036/003/">MITRE ATT&amp;CK T1036.003 — Masquerading: Rename System Utilities</a></li>
+<li><a href="https://attack.mitre.org/techniques/T1562/001/">MITRE ATT&amp;CK T1562.001 — Impair Defenses: Disable or Modify Tools</a></li>
+<li><a href="https://sigmahq.io/docs/basics/modifiers.html">Sigma — Modifiers (windash)</a></li>
 </ul>
 
 
