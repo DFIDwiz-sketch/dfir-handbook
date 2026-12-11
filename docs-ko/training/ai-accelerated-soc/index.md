@@ -62,6 +62,7 @@ tags:
 |---|---|
 | [Module 1. AI 위협 지형도와 킬체인 가속화](module-1.md) | N-day 고속 무기화, 저속·분산 정찰, JA3/JA4와 User-Agent 불일치 탐지, Lab 1(정상 vs 자동화 트래픽 비교) |
 | [Module 2. 초정교화 사회공학 및 신원 탈취 대응](module-2.md) | AiTM·디바이스 코드 피싱 원리, FIDO2 출처 바인딩, 토큰 보호와 조건부 액세스, SessionId 기반 토큰 재사용 탐지(KQL·SPL·Sigma), 침해 대응 순서, Lab 2(Python 로그 헌팅) |
+| [Module 3. AI 생성 다형성 악성코드와 LotL 회피 탐지](module-3.md) | 해시 대신 행위로 보는 이유, LOLBin, 파일리스, 로깅 기반(Sysmon·4104), 프로세스 계보·풀린 코드·메모리 접근 탐지(Sigma·KQL·SPL), 엔트로피의 한계, 휘발성 증거 우선 대응, Lab 3(Python + Windows VM) |
 
 ## 3. 모듈별 상세 뼈대 (Module Blueprint) { #module-blueprint }
 

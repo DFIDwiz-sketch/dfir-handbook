@@ -62,6 +62,7 @@ Beginners should be able to start without hitting a wall, and by the end write S
 |---|---|
 | [Module 1. The AI Threat Landscape and an Accelerated Kill Chain](module-1.md) | Rapid N-day weaponisation, low-and-slow distributed recon, detecting JA3/JA4 vs User-Agent mismatches, Lab 1 (normal vs automated traffic) |
 | [Module 2. Hyper-Realistic Social Engineering and Identity Theft](module-2.md) | How AiTM and device code phishing work, FIDO2 origin binding, Token Protection and Conditional Access, SessionId-based token replay detection (KQL, SPL, Sigma), response order, Lab 2 (Python log hunting) |
+| [Module 3. Detecting AI-Generated Polymorphic Malware and LotL Evasion](module-3.md) | Why behaviour beats hashes, LOLBins, fileless execution, the logging foundation (Sysmon, 4104), detecting lineage, decoded code and memory access (Sigma, KQL, SPL), the limits of entropy, volatile-evidence-first response, Lab 3 (Python + Windows VM) |
 
 ## 3. Module blueprints { #module-blueprint }
 
