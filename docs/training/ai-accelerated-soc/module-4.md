@@ -230,6 +230,7 @@ PCR = (orig_bytes - resp_bytes) / (orig_bytes + resp_bytes)
     - **Legitimate uploads are +1 too.** Backups, developers' `git push` and video uploads all have high PCR. So read PCR together with **"how much + from where + to where"** (tuning in section 4.6).
     - **`conn.log` is written when the connection ends.** An upload that's been running for hours may not show until it finishes, so look at settings or packages that log long connections part-way through.
     - **Beacons have positive PCR as well.** In Lab 4, the beacon was +0.40, because it sends small requests and gets even smaller responses. Don't call it "exfiltration" on PCR alone — check the total volume.
+    - **Chunked uploads make each connection look ordinary.** Send 20 MB fifty times and no single connection stands out, so work out PCR and volume from the **total** within a time window (SPL ① in section 4.2).
 
 #### ② Statistical hunting for C2 beacons { #beacon-stats }
 
@@ -341,31 +342,42 @@ The attacker **① takes over the database service account through Kerberoasting
 
 ### 4.2. Splunk SPL ① — PCR-based bulk exfiltration hunting { #spl-pcr }
 
-!!! info "Fixes to the original query"
-    The original pulled `server_name` straight from `conn.log`, but that field lives in `ssl.log`, so it would always be empty. The query now joins the two logs on `uid`, and adds a line that converts the `-` Zeek uses when it couldn't measure a value into a number.
+!!! info "How this query was fixed"
+    - The first original pulled `server_name` straight from `conn.log`, but that field lives in `ssl.log`, so it was always empty. The query now joins the two logs into one row per `uid`.
+    - **This page's previous query** kept only connections that sent more than 50 MB each. As the revised original points out, that means <strong>chunked exfiltration (T1030)</strong> — 1 GB sent as 50 pieces of 20 MB — never gets through the first filter. The query now **adds up the totals first** and only then applies PCR and the thresholds. Host `10.10.20.52` in Lab 4 is exactly this case.
+    - The revised original totals by source and **destination IP**; here we group by source and **SNI** instead. Cloud storage such as S3 can answer the same bucket from a different IP on each connection, so grouping by IP splits the total back into small pieces (Lab 4, homework 3).
 
 ```spl
-index=zeek (sourcetype="zeek:conn" OR sourcetype="zeek:ssl") earliest=-24h
-| eventstats values(server_name) as sni by uid
-| search sourcetype="zeek:conn" proto="tcp"
+index=zeek (sourcetype="zeek:conn" OR sourcetype="zeek:ssl") earliest=-1h
 | eval orig_bytes=tonumber(orig_bytes), resp_bytes=tonumber(resp_bytes)
-| where orig_bytes > 50000000
-| eval pcr = round((orig_bytes - resp_bytes) / (orig_bytes + resp_bytes), 4)
-| where pcr > 0.85
-| eval outbound_mb = round(orig_bytes / 1048576, 2)
-| stats count as sessions, sum(outbound_mb) as total_upload_mb, avg(pcr) as avg_pcr,
-        values(sni) as sni_domains by id.orig_h, id.resp_h, id.resp_p
-| where total_upload_mb > 100
-| sort - total_upload_mb
+| stats values(id.orig_h) as src_ip, values(id.resp_h) as dst_ip, values(proto) as proto,
+        max(orig_bytes) as orig_bytes, max(resp_bytes) as resp_bytes,
+        values(server_name) as sni by uid
+| where proto="tcp" AND isnotnull(orig_bytes) AND isnotnull(resp_bytes)
+| fillnull value="(no SNI)" sni
+| stats count as sessions, dc(dst_ip) as dst_ips, max(orig_bytes) as largest_conn,
+        sum(orig_bytes) as total_orig, sum(resp_bytes) as total_resp by src_ip, sni
+| eval pcr = round((total_orig - total_resp) / (total_orig + total_resp), 4)
+| eval upload_mb = round(total_orig / 1048576, 2), largest_mb = round(largest_conn / 1048576, 2)
+| where upload_mb > 100 AND pcr > 0.85
+| sort - upload_mb
+| table src_ip, sni, sessions, dst_ips, largest_mb, upload_mb, pcr
 ```
 
 | Lines | What they do |
 |---|---|
-| 1–3 | Pull `conn` and `ssl` logs together, attach the SNI from the same `uid` to `conn` events, then keep only `conn` |
-| 4 | Convert blank values such as `-` into numbers |
-| 5 | Only connections that sent more than 50 MB |
-| 6–7 | Calculate PCR and keep only values above 0.85 |
-| 8–10 | Group by source and destination, total the upload volume, and keep only more than 100 MB |
+| 1 | Pull `conn` and `ssl` logs together, for the last hour only |
+| 2 | Turn the `-` Zeek writes when it couldn't measure a value into a number (empty if it can't be converted) |
+| 3–5 | Merge into **one row per `uid`**: addresses and bytes from `conn`, SNI from `ssl` |
+| 6 | Keep only TCP connections that have byte values |
+| 7 | Label connections without an SNI so they aren't dropped (`stats … by` drops rows where the group-by value is empty) |
+| 8–9 | Per **source + SNI**: connection count, number of destination IPs, the largest single connection, and **total** bytes each way |
+| 10–12 | Work out PCR from the totals and keep anything over 100 MB sent with PCR above 0.85 |
+
+Lots of `sessions` with a small `largest_mb` means chunked exfiltration; several `dst_ips` means the uploads were spread across destination IPs.
+
+!!! tip "Use two time windows"
+    A one-hour window catches fast bulk exfiltration. For low-and-slow exfiltration spread across a day, run the same query with `earliest=-24h` and a separate threshold (say 500 MB). And remember that `conn.log` is written **when the connection ends** (section 3.2).
 
 ### 4.3. Splunk SPL ② — C2 beaconing (regular repeated connections) { #spl-beacon }
 
@@ -388,6 +400,9 @@ index=zeek sourcetype="zeek:conn" proto="tcp" id.resp_p IN (80, 443, 8080, 8443)
 | 5 | Drop gaps under 5 seconds (back-to-back requests from one page) and **an hour or more (overnight gaps)** → adaptive beacons get caught too |
 | 6–8 | Calculate CV from the mean and standard deviation of the gaps |
 | 9 | 30+ connections, CV under 0.25, average sent under 5 KB → small, regular, repeated traffic |
+
+!!! note "Should you add `conn_state=\"SF\"`?"
+    The revised original adds a condition to look only at connections that closed normally (`conn_state="SF"`). That cuts noise from scans and failed connections, but it also drops C2 that tears connections down with a reset (`RSTO`, `RSTR` and so on). Run it without the condition first, compare the results, then decide.
 
 ### 4.4. Splunk SPL ③ — remote sign-ins spreading from one staff PC to many { #spl-lateral }
 
@@ -492,6 +507,7 @@ Tell the following apart in two days of mock network records.
 | 10.10.20.45 → 198.51.100.88 | Classic jitter beacon (60 s ± 20%) | Detected as a beacon |
 | 10.10.20.77 → 198.51.100.99 | **AI adaptive beacon** (business hours only) | Missed by naive CV, caught once gaps are dropped |
 | 10.10.20.45 → 203.0.113.99 | 650 MB exfiltration | Detected by PCR |
+| 10.10.20.52 → 203.0.113.120 | <strong>Chunked exfiltration</strong> (20 MB × 33) | Each connection is small, but caught on the **total** |
 
 ### Step 1: write the script (`lab4_beacon_exfil_hunt.py`) { #lab-step-1 }
 
@@ -544,6 +560,13 @@ for day in range(2):
 # [Threat 3] bulk exfiltration: 650 MB upload to an external bucket
 conn("10.10.20.45", "203.0.113.99", DAY + 4 * HOUR, 681_574_400, 32_400, "exfil-bucket.s3.example.org")
 
+# [Threat 4] chunked exfiltration (T1030): 33 uploads of 20 MB each, a few minutes apart
+t = DAY + 13 * HOUR
+for _ in range(33):
+    conn("10.10.20.52", "203.0.113.120", t, 20 * 1024 * 1024, random.randint(9_000, 12_000),
+         "staging-sync.s3.example.org")
+    t += random.uniform(120, 300)
+
 ALLOWLIST_SNI = {"update.vendor.example"}   # verified vendor service (tuning)
 
 # 2. Group by (source, destination)
@@ -569,6 +592,9 @@ for (src, dst), recs in sorted(flows.items()):
     # Detection A: bulk exfiltration (>= 100 MB sent and PCR > 0.85)
     if sent > 100 * 1024 * 1024 and pcr > 0.85:
         verdicts.append(f"CRITICAL exfil {sent / 1048576:.0f} MB")
+        biggest = max(r["orig_bytes"] for r in recs)
+        if biggest < 50 * 1024 * 1024:   # a per-connection 50 MB filter would never see this
+            verdicts.append(f"chunked: largest single conn {biggest / 1048576:.0f} MB")
 
     cv_all = cv_session = None
     if len(recs) >= 30:
@@ -596,7 +622,7 @@ for (src, dst), recs in sorted(flows.items()):
 | `random.seed(42)` | Generates the same "random" data every run so you can compare results | — |
 | The `conn(...)` calls | Build two days of connection records | Zeek `conn.log` |
 | Grouping into `flows` | Collects records per source–destination pair | SPL's `by id.orig_h, id.resp_h` |
-| Detection A | More than 100 MB sent and PCR > 0.85 | SPL ① |
+| Detection A | More than 100 MB sent **in total** across the flow and PCR > 0.85; flags "chunked" if the largest single connection is under 50 MB | SPL ① |
 | `cv_all` vs `cv_session` | CV over every gap vs CV **after dropping gaps over an hour** | SPL ②'s `delta < 3600` |
 | `ALLOWLIST_SNI` | Excludes verified vendor services | Tuning in section 4.6 |
 
@@ -616,6 +642,7 @@ source -> destination          conns      PCR  CV(all)  CV(<1h)  verdict
 10.10.20.30 -> 192.0.2.80        193  -0.5190    0.065    0.065  periodic, but allowlisted vendor
 10.10.20.45 -> 198.51.100.88    2882  +0.4002    0.115    0.115  HIGH beacon
 10.10.20.45 -> 203.0.113.99        1  +0.9999        -        -  CRITICAL exfil 650 MB
+10.10.20.52 -> 203.0.113.120      33  +0.9990    0.275    0.275  CRITICAL exfil 660 MB; chunked: largest single conn 20 MB
 10.10.20.77 -> 198.51.100.99     218  +0.4057    6.698    0.147  HIGH beacon (missed by naive CV)
 ```
 
@@ -625,16 +652,17 @@ source -> destination          conns      PCR  CV(all)  CV(<1h)  verdict
 | Update check | CV 0.065 — more regular than the beacons — but it's on the **allowlist**, so it's noted instead of alerted → a false positive without tuning |
 | Jitter beacon | Despite 60 s ± 20%, CV is 0.115 → adding randomness still looks like a "machine" statistically |
 | 650 MB exfil | PCR +0.9999 in a single connection → bulk upload |
+| **Chunked exfil** | 33 uploads of 20 MB, 660 MB in total, PCR +0.9990 → caught. The largest connection is 20 MB, so **a 50 MB per-connection filter applied first would catch none of it** |
 | **AI adaptive beacon** | CV over every gap is **6.698** (because of the overnight gap), so it's missed. **Drop gaps over an hour and it's 0.147** → caught |
 
 !!! info "Fixes to the original lab"
-    With the original script's beacon data (intervals of 55, 66, 58, 63 and 56 seconds), the actual CV is **0.079**, not the 0.095 stated in the original. The original also said the normal browsing PCR would be printed, but the script had no such output. The script above prints PCR and CV for every flow, and adds an **adaptive beacon** and **periodic legitimate traffic (a false-positive trap)** that the original didn't have.
+    With the original script's beacon data (intervals of 55, 66, 58, 63 and 56 seconds), the actual CV is **0.079**, not the 0.095 stated in the original. The original also said the normal browsing PCR would be printed, but the script had no such output. The script above prints PCR and CV for every flow, and adds an **adaptive beacon** and **periodic legitimate traffic (a false-positive trap)** that the original didn't have. Following the revised original, we've also added a **chunked exfiltration** flow (the revised original's lab uses 3 × 40 MB; we've matched the 20 MB pieces in its quiz).
 
 ### Step 4: try changing it (homework) { #lab-step-4 }
 
 1. Change `ALLOWLIST_SNI` to an empty set (`set()`) and run it again. How is the update check flow judged now? Think about the problems a SOC would have without an allowlist.
 2. Widen the adaptive beacon's interval to `300 * random.uniform(0.25, 1.75)`. Once CV goes over 0.25, it gets missed. Add code that catches it by its time pattern instead: **"starts and stops at the same times every day"**.
-3. Split the exfiltration into **33 pieces of 20 MB** rather than one 650 MB transfer (T1030). Check that it's still caught, since detection A works on **the total for the whole flow**, not a single connection.
+3. Spread the chunked exfiltration across 10 destination IPs, one per connection (`conn("10.10.20.52", f"203.0.113.{120 + _ % 10}", t, …`). This is what happens when one S3 bucket answers from several IPs. Grouped by source and destination IP, each IP only gets 60–80 MB, so every row comes out `ok`. Then change the `flows` grouping key to `(row["orig_h"], row["sni"])` and check it's caught again. That's why SPL ① groups by SNI rather than IP.
 
 ---
 
@@ -647,13 +675,16 @@ When there are signs of lateral movement and exfiltration, **stopping further ex
 | 1 | **Isolate and block the way out** (target: within minutes) | Isolate the compromised host (`10.10.20.45`) through the EDR. At the same time, block the C2 IP (`198.51.100.88`) and the exfiltration destination (bucket domain) **organisation-wide** at the perimeter firewall and proxy | Also cuts off any other infected PCs using the same C2 |
 | 2 | **Preserve evidence** | Capture memory and process evidence before and after isolation (Module 3); extend retention for Zeek, firewall and database audit logs | The basis for scoping and the notification decision |
 | 3 | **Invalidate credentials** | Change the passwords of the stolen service account (`svc_mssql_prod`) and user accounts, and restart the service with the new password. **Move to gMSA** where possible | So the cracked password and existing tickets can't be used |
-| 3-2 | **If Tier 0 compromise is suspected** | If the attacker reached domain admin rights, reset the `krbtgt` account password **twice, with a replication interval in between** | Also invalidates forged TGTs (golden tickets) |
+| 3-2 | **If Tier 0 compromise is suspected** | If the attacker reached domain admin rights, reset the `krbtgt` account password **twice**: confirm the first reset has replicated to every DC, then wait **at least the maximum ticket lifetime (10 hours by default)** before the second | Also invalidates forged TGTs (golden tickets) |
 | 4 | **Trace the lateral movement** | Use SMB (445), WinRM (5985) and RDP (3389) connections from the compromised host, plus 4624 and 7045 logs, to list **every server it passed through**, and check them | Removes footholds the attacker left elsewhere |
 | 5 | **Scope the exfiltration** | Compare the database audit log's queries, rows returned and columns (names, addresses, dates of birth, driver licence, passport or Medicare numbers, card details) with the actual bytes sent in Zeek and firewall logs | Establishes "what, how many records, and whose data" left |
 | 6 | **Decide on notification** | Australia: under the Notifiable Data Breaches (NDB) scheme, complete the **assessment within 30 days**, and if it's an eligible data breach likely to cause serious harm, notify the OAIC and affected individuals **as soon as practicable**. Korea: check the notification and reporting deadline (72 hours) under the Personal Information Protection Act | A legal obligation. Step 5's scoping is the key evidence |
 
 !!! info "Fix to the original: 'change the password twice'"
     The original said changing the service account password "twice in a row is standard practice", but **the double reset is the rule for the `krbtgt` account**. Because domain controllers remember `krbtgt`'s previous password, it has to be changed twice to fully invalidate forged tickets. An ordinary service account just needs **one reset and a restart of the service with the new password** — and moving it to gMSA is the more fundamental fix.
+
+!!! warning "Why you wait before the second `krbtgt` reset"
+    Domain controllers check tickets against `krbtgt`'s current and previous passwords. Do the second reset straight after the first and every still-valid legitimate ticket is invalidated at once, so users and services can start failing authentication across the board. That's why Microsoft's forest recovery guidance says to leave at least the default maximum ticket lifetime — **10 hours**, or longer if your policy extends it — between the two resets. If an attacker is actively using forged tickets and has to be cut off immediately, two resets in quick succession are an option, but you have to accept organisation-wide re-authentication and service restarts, so plan and decide that in advance.
 
 !!! note "Notification timeframes under discussion in Australia"
     After the Woolworths and Australia Post incidents, the Australian Government said it was proposing privacy law changes that would shorten the time organisations have to report data breaches. Check the current requirement with the OAIC when you teach.
@@ -700,6 +731,20 @@ When there are signs of lateral movement and exfiltration, **stopping further ex
 - C) No need to change passwords — just reimage the PC.
 - D) Changing krbtgt once fixes everything.
 
+**Q6. In Zeek, you want to see both how much was uploaded over encrypted HTTPS and which domain (SNI) it went to. How do you do it?**
+
+- A) Join `dns.log` and `ftp.log` on MAC address.
+- B) Bytes are in `conn.log` and the SNI (`server_name`) is in `ssl.log`, so join the two logs on the unique connection ID `uid`.
+- C) Join `http.log` and `dhcp.log` on `user_agent`.
+- D) Look up `server_name` directly in `conn.log` alone.
+
+**Q7. An attacker uploaded a 1 GB database dump to an external S3 bucket as 50 pieces of 20 MB. Which query design won't miss it?**
+
+- A) Filter first on a single connection's `orig_bytes` being over 50 MB.
+- B) Within a time window, **add up** bytes sent and received per source (ideally per source + SNI) **first**, then apply PCR and a total-volume threshold.
+- C) Look only at connections with PCR of −0.9 or below.
+- D) Exclude port 443 from the query.
+
 ??? success "Answers and explanations (expand)"
     **Q1 answer: B**
     The closer PCR is to +1, the more sending dominates. Legitimate uploads such as backups are high too, so check the source (a jump server), the destination (owned by the organisation or not) and the total volume.
@@ -720,6 +765,14 @@ When there are signs of lateral movement and exfiltration, **stopping further ex
     **Q5 answer: B**
     The double reset is for `krbtgt`, whose previous password the DC remembers. A service account just needs one change and a restart.
     *Why not the others:* A misapplies the rule. C leaves the stolen password in place. D leaves the stolen service account in place.
+
+    **Q6 answer: B**
+    Zeek writes a connection's byte counts to `conn.log` and the TLS SNI to `ssl.log`, and both entries for the same connection carry the same `uid` (the log in section 4.1).
+    *Why not the others:* A and C use the wrong logs and fields. D: `conn.log` has no `server_name` field.
+
+    **Q7 answer: B**
+    Each 20 MB connection looks ordinary; only the total reveals the 1 GB (SPL ①, host `10.10.20.52` in Lab 4). S3 can change IP from one connection to the next, so grouping by SNI beats grouping by destination IP.
+    *Why not the others:* A catches none of the chunks. C is a condition for finding downloads. D throws away the exfiltration path entirely.
 
 ## Appendix A. Glossary { #glossary }
 

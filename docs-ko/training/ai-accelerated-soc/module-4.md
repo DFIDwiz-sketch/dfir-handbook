@@ -227,9 +227,10 @@ PCR = (orig_bytes - resp_bytes) / (orig_bytes + resp_bytes)
 | **+1에 가까움** | 보내기만 함 (업로드형) | **대량 데이터 유출**, 백업 전송, 대용량 파일 업로드 |
 
 !!! warning "PCR을 쓸 때 주의할 점"
-    - **정상 업로드도 +1입니다.** 백업, 개발자의 `git push`, 영상 업로드도 PCR이 높습니다. 그래서 PCR은 <strong>"얼마나 많이 + 어디서 + 어디로"</strong>와 함께 봐야 합니다(4.4절 튜닝).
+    - **정상 업로드도 +1입니다.** 백업, 개발자의 `git push`, 영상 업로드도 PCR이 높습니다. 그래서 PCR은 <strong>"얼마나 많이 + 어디서 + 어디로"</strong>와 함께 봐야 합니다(4.6절 튜닝).
     - **`conn.log`는 연결이 끝날 때 기록됩니다.** 몇 시간째 이어지는 업로드는 끝나기 전까지 안 보일 수 있으므로, 긴 연결을 중간에 기록해 주는 설정·패키지를 함께 검토하세요.
     - **비커닝도 PCR이 양수입니다.** Lab 4에서 비커닝은 +0.40이었습니다. 작은 요청을 보내고 더 작은 응답을 받기 때문입니다. PCR만 보고 "유출"이라 단정하지 말고 총량을 함께 보세요.
+    - **쪼개 보내면 연결 하나하나는 평범해 보입니다.** 20MB씩 50번 보내면 어느 연결도 눈에 띄지 않으므로, 일정 시간 창 안의 **합계**로 PCR과 총량을 계산해야 합니다(4.2절 SPL ①).
 
 #### ② C2 비커닝 통계 헌팅 { #beacon-stats }
 
@@ -341,31 +342,42 @@ PCR = (orig_bytes - resp_bytes) / (orig_bytes + resp_bytes)
 
 ### 4.2. Splunk SPL ① — PCR 기반 대량 유출 헌팅 { #spl-pcr }
 
-!!! info "원문 쿼리에서 고친 점"
-    원문은 `conn.log`에서 바로 `server_name`을 꺼냈는데, 이 필드는 `ssl.log`에 있어 항상 비어 있게 됩니다. `uid`로 두 로그를 이어 붙이도록 고쳤고, Zeek이 값을 못 쟀을 때 쓰는 `-`를 숫자로 바꾸는 줄도 넣었습니다.
+!!! info "이 쿼리를 고친 과정"
+    - 처음 원문은 `conn.log`에서 바로 `server_name`을 꺼냈는데, 이 필드는 `ssl.log`에 있어 항상 비어 있었습니다. 지금은 `uid`로 두 로그를 한 줄로 묶습니다.
+    - **이 페이지의 이전 쿼리**는 연결 하나에 50MB가 넘는 것만 먼저 골랐습니다. 개정 원문의 지적대로, 이렇게 하면 1GB를 20MB씩 50번 나눠 보내는 <strong>분할 유출(T1030)</strong>은 한 건도 걸리지 않습니다. 지금은 **합계를 먼저 낸 뒤** PCR과 기준을 적용합니다. Lab 4의 `10.10.20.52`가 바로 이 경우입니다.
+    - 개정 원문은 출발지·**목적지 IP**별로 합계를 냈지만, 여기서는 출발지·**SNI**별로 묶었습니다. S3 같은 클라우드 저장소는 같은 버킷이라도 연결마다 다른 IP로 응답할 수 있어, IP별로 묶으면 합계가 다시 잘게 쪼개지기 때문입니다(Lab 4 과제 3).
 
 ```spl
-index=zeek (sourcetype="zeek:conn" OR sourcetype="zeek:ssl") earliest=-24h
-| eventstats values(server_name) as sni by uid
-| search sourcetype="zeek:conn" proto="tcp"
+index=zeek (sourcetype="zeek:conn" OR sourcetype="zeek:ssl") earliest=-1h
 | eval orig_bytes=tonumber(orig_bytes), resp_bytes=tonumber(resp_bytes)
-| where orig_bytes > 50000000
-| eval pcr = round((orig_bytes - resp_bytes) / (orig_bytes + resp_bytes), 4)
-| where pcr > 0.85
-| eval outbound_mb = round(orig_bytes / 1048576, 2)
-| stats count as sessions, sum(outbound_mb) as total_upload_mb, avg(pcr) as avg_pcr,
-        values(sni) as sni_domains by id.orig_h, id.resp_h, id.resp_p
-| where total_upload_mb > 100
-| sort - total_upload_mb
+| stats values(id.orig_h) as src_ip, values(id.resp_h) as dst_ip, values(proto) as proto,
+        max(orig_bytes) as orig_bytes, max(resp_bytes) as resp_bytes,
+        values(server_name) as sni by uid
+| where proto="tcp" AND isnotnull(orig_bytes) AND isnotnull(resp_bytes)
+| fillnull value="(no SNI)" sni
+| stats count as sessions, dc(dst_ip) as dst_ips, max(orig_bytes) as largest_conn,
+        sum(orig_bytes) as total_orig, sum(resp_bytes) as total_resp by src_ip, sni
+| eval pcr = round((total_orig - total_resp) / (total_orig + total_resp), 4)
+| eval upload_mb = round(total_orig / 1048576, 2), largest_mb = round(largest_conn / 1048576, 2)
+| where upload_mb > 100 AND pcr > 0.85
+| sort - upload_mb
+| table src_ip, sni, sessions, dst_ips, largest_mb, upload_mb, pcr
 ```
 
 | 줄 | 하는 일 |
 |---|---|
-| 1~3 | `conn`과 `ssl` 로그를 함께 가져와, 같은 `uid`의 SNI를 `conn` 이벤트에 붙인 뒤 `conn`만 남김 |
-| 4 | `-` 같은 빈 값을 숫자로 변환 |
-| 5 | 한 연결에서 50MB 넘게 보낸 것만 |
-| 6~7 | PCR 계산, 0.85 넘는 것만 |
-| 8~10 | 출발지·목적지별로 묶어 총 업로드량 계산, 100MB 넘는 것만 |
+| 1 | `conn`·`ssl` 로그를 함께, 최근 1시간 치만 가져옴 |
+| 2 | Zeek이 값을 못 쟀을 때 쓰는 `-`를 숫자로 바꿈(바꿀 수 없으면 빈 값) |
+| 3~5 | **`uid`별로 한 줄**로 합침: `conn`의 주소·바이트 + `ssl`의 SNI |
+| 6 | TCP이고 바이트 값이 있는 연결만 남김 |
+| 7 | SNI가 없는 연결도 버려지지 않게 이름표를 붙임 (`stats … by`는 묶는 값이 빈 줄을 버림) |
+| 8~9 | <strong>출발지 + SNI</strong>별로 연결 수, 목적지 IP 수, 가장 큰 연결 하나, 송수신 **합계** |
+| 10~12 | 합계로 PCR을 계산하고, 100MB 넘게 보냈고 PCR 0.85 넘는 것만 |
+
+`sessions`가 많은데 `largest_mb`가 작으면 분할 유출, `dst_ips`가 여러 개면 목적지 IP를 바꿔 가며 보낸 경우입니다.
+
+!!! tip "시간 창은 두 가지로"
+    1시간 창은 빠른 대량 유출을 잡습니다. 하루에 걸쳐 조금씩 내보내는 저속 유출은 같은 쿼리를 `earliest=-24h`로 돌리고 기준을 따로(예: 500MB) 잡으세요. `conn.log`는 연결이 **끝날 때** 기록된다는 점(3.2절)도 함께 기억하세요.
 
 ### 4.3. Splunk SPL ② — C2 비커닝 (주기적 반복 통신) { #spl-beacon }
 
@@ -388,6 +400,9 @@ index=zeek sourcetype="zeek:conn" proto="tcp" id.resp_p IN (80, 443, 8080, 8443)
 | 5 | 5초 미만(같은 페이지의 연속 요청)과 <strong>1시간 이상(야간 공백)</strong>은 제외 → 적응형 비커닝도 잡힘 |
 | 6~8 | 간격의 평균·표준편차로 CV 계산 |
 | 9 | 30회 이상, CV 0.25 미만, 평균 송신 5KB 미만 → 작고 규칙적인 반복 통신 |
+
+!!! note "`conn_state=\"SF\"` 조건을 넣을까?"
+    개정 원문은 정상적으로 끝난 연결(`conn_state="SF"`)만 보도록 조건을 넣었습니다. 스캔이나 실패한 연결의 노이즈가 줄어드는 장점이 있지만, 연결을 RST로 끊는 C2(`RSTO`, `RSTR` 등)는 빠집니다. 처음에는 조건 없이 돌려 결과를 비교한 뒤 정하세요.
 
 ### 4.4. Splunk SPL ③ — 직원 PC에서 여러 대로 퍼지는 원격 로그인 { #spl-lateral }
 
@@ -492,6 +507,7 @@ level: high
 | 10.10.20.45 → 198.51.100.88 | 고전적 지터 비커닝 (60초 ± 20%) | 비커닝 탐지 |
 | 10.10.20.77 → 198.51.100.99 | **AI 적응형 비커닝** (업무 시간에만) | 단순 CV로는 놓치고, 공백을 빼면 탐지 |
 | 10.10.20.45 → 203.0.113.99 | 650MB 유출 | PCR로 탐지 |
+| 10.10.20.52 → 203.0.113.120 | <strong>분할 유출</strong> (20MB × 33번) | 연결 하나는 작아도 **합계**로 탐지 |
 
 ### Step 1: 스크립트 작성 (`lab4_beacon_exfil_hunt.py`) { #lab-step-1 }
 
@@ -544,6 +560,13 @@ for day in range(2):
 # [Threat 3] bulk exfiltration: 650 MB upload to an external bucket
 conn("10.10.20.45", "203.0.113.99", DAY + 4 * HOUR, 681_574_400, 32_400, "exfil-bucket.s3.example.org")
 
+# [Threat 4] chunked exfiltration (T1030): 33 uploads of 20 MB each, a few minutes apart
+t = DAY + 13 * HOUR
+for _ in range(33):
+    conn("10.10.20.52", "203.0.113.120", t, 20 * 1024 * 1024, random.randint(9_000, 12_000),
+         "staging-sync.s3.example.org")
+    t += random.uniform(120, 300)
+
 ALLOWLIST_SNI = {"update.vendor.example"}   # verified vendor service (tuning)
 
 # 2. Group by (source, destination)
@@ -569,6 +592,9 @@ for (src, dst), recs in sorted(flows.items()):
     # Detection A: bulk exfiltration (>= 100 MB sent and PCR > 0.85)
     if sent > 100 * 1024 * 1024 and pcr > 0.85:
         verdicts.append(f"CRITICAL exfil {sent / 1048576:.0f} MB")
+        biggest = max(r["orig_bytes"] for r in recs)
+        if biggest < 50 * 1024 * 1024:   # a per-connection 50 MB filter would never see this
+            verdicts.append(f"chunked: largest single conn {biggest / 1048576:.0f} MB")
 
     cv_all = cv_session = None
     if len(recs) >= 30:
@@ -596,7 +622,7 @@ for (src, dst), recs in sorted(flows.items()):
 | `random.seed(42)` | 무작위 데이터를 매번 똑같이 만들어 결과를 비교할 수 있게 | — |
 | `conn(...)` 호출들 | 이틀 치 연결 기록 생성 | Zeek `conn.log` |
 | `flows` 묶기 | 출발지·목적지 쌍별로 모음 | SPL의 `by id.orig_h, id.resp_h` |
-| 탐지 A | 100MB 넘게 보내고 PCR > 0.85 | SPL ① |
+| 탐지 A | 흐름 **합계**로 100MB 넘게 보내고 PCR > 0.85. 가장 큰 연결이 50MB 미만이면 "chunked" 표시 | SPL ① |
 | `cv_all` vs `cv_session` | 모든 간격의 CV vs **1시간 넘는 공백을 뺀** CV | SPL ②의 `delta < 3600` |
 | `ALLOWLIST_SNI` | 검증된 벤더 서비스 제외 | 4.6절 튜닝 |
 
@@ -616,6 +642,7 @@ source -> destination          conns      PCR  CV(all)  CV(<1h)  verdict
 10.10.20.30 -> 192.0.2.80        193  -0.5190    0.065    0.065  periodic, but allowlisted vendor
 10.10.20.45 -> 198.51.100.88    2882  +0.4002    0.115    0.115  HIGH beacon
 10.10.20.45 -> 203.0.113.99        1  +0.9999        -        -  CRITICAL exfil 650 MB
+10.10.20.52 -> 203.0.113.120      33  +0.9990    0.275    0.275  CRITICAL exfil 660 MB; chunked: largest single conn 20 MB
 10.10.20.77 -> 198.51.100.99     218  +0.4057    6.698    0.147  HIGH beacon (missed by naive CV)
 ```
 
@@ -625,16 +652,17 @@ source -> destination          conns      PCR  CV(all)  CV(<1h)  verdict
 | 업데이트 확인 | CV 0.065로 비커닝보다 더 규칙적이지만 **허용 목록**에 있어 경보 대신 표시만 → 튜닝 없이는 오탐 |
 | 지터 비커닝 | 60초 ± 20%인데도 CV 0.115 → 무작위를 섞어도 통계에는 '기계'로 보임 |
 | 650MB 유출 | 연결 한 번에 PCR +0.9999 → 대량 업로드 |
+| **분할 유출** | 20MB씩 33번, 합계 660MB, PCR +0.9990 → 탐지. 가장 큰 연결이 20MB라 **연결 하나에 50MB 필터를 먼저 걸었다면 한 건도 안 걸림** |
 | **AI 적응형 비커닝** | 모든 간격으로 계산하면 CV **6.698**(밤 공백 때문)로 놓침. **1시간 넘는 공백을 빼면 0.147** → 탐지 |
 
 !!! info "원문 실습에서 고친 점"
-    원문 스크립트의 비커닝 데이터(간격 55·66·58·63·56초)로 실제 CV를 계산하면 원문에 적힌 0.095가 아니라 **0.079**입니다. 또 원문은 정상 웹 서핑의 PCR이 출력된다고 했지만 스크립트에는 그 출력이 없었습니다. 위 스크립트는 모든 흐름의 PCR과 CV를 출력하고, 원문에 없던 **적응형 비커닝**과 <strong>주기적인 정상 통신(오탐 함정)</strong>을 추가했습니다.
+    원문 스크립트의 비커닝 데이터(간격 55·66·58·63·56초)로 실제 CV를 계산하면 원문에 적힌 0.095가 아니라 **0.079**입니다. 또 원문은 정상 웹 서핑의 PCR이 출력된다고 했지만 스크립트에는 그 출력이 없었습니다. 위 스크립트는 모든 흐름의 PCR과 CV를 출력하고, 원문에 없던 **적응형 비커닝**과 <strong>주기적인 정상 통신(오탐 함정)</strong>을 추가했습니다. 이번 개정 원문을 반영해 <strong>분할 유출</strong> 흐름도 추가했습니다(개정 원문 실습은 40MB × 3번, 여기서는 원문 퀴즈의 20MB 단위에 맞춤).
 
 ### Step 4: 직접 바꿔 보기 (과제) { #lab-step-4 }
 
 1. `ALLOWLIST_SNI`를 빈 집합(`set()`)으로 바꾸고 다시 실행해 보세요. 업데이트 확인 흐름이 어떻게 판정되나요? 허용 목록이 없을 때 SOC가 겪을 문제를 생각해 보세요.
 2. 적응형 비커닝의 간격을 `300 * random.uniform(0.25, 1.75)`로 넓혀 보세요. CV가 0.25를 넘으면 놓치게 됩니다. 이때 <strong>"매일 같은 시각에 시작·종료"</strong>라는 시간 패턴으로 잡는 코드를 추가해 보세요.
-3. 유출을 650MB 한 번이 아니라 **20MB씩 33번**으로 쪼개 보세요(T1030). 탐지 A의 조건이 연결 하나가 아니라 **흐름 전체 합계** 기준이라 여전히 잡히는지 확인하세요.
+3. 분할 유출의 목적지를 연결마다 IP 10개로 돌려 보세요(`conn("10.10.20.52", f"203.0.113.{120 + _ % 10}", t, …`). S3처럼 한 버킷이 여러 IP로 응답하는 상황입니다. 출발지·목적지 IP로 묶으면 IP마다 60~80MB라 모두 `ok`로 놓칩니다. 이어서 `flows`의 묶음 키를 `(row["orig_h"], row["sni"])`로 바꿔 다시 잡히는지 확인하세요. SPL ①이 IP가 아니라 SNI로 묶는 이유입니다.
 
 ---
 
@@ -647,13 +675,16 @@ source -> destination          conns      PCR  CV(all)  CV(<1h)  verdict
 | 1 | **격리와 반출 경로 차단** (목표: 몇 분 안) | 침해 호스트(`10.10.20.45`)를 EDR로 네트워크 격리. 동시에 경계 방화벽·프록시에서 C2 IP(`198.51.100.88`)와 유출 목적지(버킷 도메인)를 **회사 전체**에서 차단 | 같은 C2를 쓰는 다른 감염 PC도 함께 끊기 위해 |
 | 2 | **증거 보존** | 격리 전후로 메모리·프로세스 증거 확보(Module 3), Zeek·방화벽·DB 감사 로그 보존 기간 연장 | 범위 산정과 신고 판단의 근거 |
 | 3 | **자격증명 무효화** | 탈취된 서비스 계정(`svc_mssql_prod`)과 사용자 계정 비밀번호 변경, 해당 서비스를 새 비밀번호로 재시작. 가능하면 **gMSA로 전환** | 크래킹된 비밀번호와 기존 티켓을 못 쓰게 |
-| 3-2 | **Tier 0 침해가 의심되면** | 도메인 관리자 권한까지 갔다면 `krbtgt` 계정 비밀번호를 **복제 주기를 두고 두 번** 재설정 | 위조된 TGT(골든 티켓)까지 무효화 |
+| 3-2 | **Tier 0 침해가 의심되면** | 도메인 관리자 권한까지 갔다면 `krbtgt` 계정 비밀번호를 **두 번** 재설정. 첫 재설정이 모든 DC에 복제된 것을 확인하고, **최대 티켓 수명(기본 10시간) 이상** 기다린 뒤 두 번째 진행 | 위조된 TGT(골든 티켓)까지 무효화 |
 | 4 | **내부 확산 경로 추적** | 침해 호스트에서 나간 SMB(445)·WinRM(5985)·RDP(3389) 연결과 4624·7045 로그로 **거쳐 간 모든 서버** 목록을 만들어 점검 | 공격자가 다른 곳에 남긴 발판 제거 |
 | 5 | **유출 범위 산정** | DB 감사 로그의 쿼리·반환 행 수·컬럼(이름, 주소, 생년월일, 운전면허·여권·Medicare 번호, 카드 정보 포함 여부)과 Zeek·방화벽의 실제 송신량을 대조 | "무엇이, 몇 건, 누구의 정보가" 나갔는지 확정 |
 | 6 | **신고 판단** | 호주: 개인정보 침해 신고 제도(NDB)에 따라 **30일 안에 평가**를 마치고, 심각한 피해 가능성이 있는 '신고 대상 침해'라면 **가능한 한 빨리** OAIC와 당사자에게 통지. 한국: 개인정보 보호법상 유출 통지·신고 기한(72시간) 확인 | 법적 의무. 5번의 범위 산정이 핵심 근거 |
 
 !!! info "원문에서 고친 점: '비밀번호 두 번 변경'"
     원문은 서비스 계정 비밀번호를 "2회 연속 변경하는 것이 실무 표준"이라고 했지만, **두 번 재설정은 `krbtgt` 계정의 원칙**입니다. 도메인 컨트롤러가 `krbtgt`의 직전 비밀번호까지 기억하기 때문에, 위조 티켓을 완전히 무효화하려면 두 번 바꿔야 합니다. 일반 서비스 계정은 **한 번 재설정하고 서비스를 새 비밀번호로 재시작**하면 되며, 더 근본적으로는 gMSA로 바꾸는 것이 좋습니다.
+
+!!! warning "`krbtgt` 두 번째 재설정까지 기다리는 이유"
+    도메인 컨트롤러는 `krbtgt`의 현재·직전 비밀번호 두 개로 티켓을 확인합니다. 첫 재설정 직후 곧바로 두 번째를 하면 아직 유효한 정상 티켓까지 한꺼번에 무효가 되어, 사용자와 서비스가 줄줄이 인증에 실패할 수 있습니다. 그래서 Microsoft 포리스트 복구 가이드는 두 재설정 사이에 기본 최대 티켓 수명인 **10시간 이상**(정책에서 수명을 늘렸다면 그보다 길게)을 두라고 합니다. 공격자가 위조 티켓으로 지금 활동 중이라 즉시 끊어야 한다면 짧은 간격으로 두 번 바꾸는 선택지도 있지만, 전사적인 재인증과 서비스 재시작을 감수해야 하므로 미리 계획하고 결정해야 합니다.
 
 !!! note "호주의 신고 기한 논의"
     울워스·호주 우체국 사고 이후 호주 정부는 조직이 데이터 침해를 신고해야 하는 기한을 줄이는 개인정보법 개정을 제안했다고 밝혔습니다. 강의 시점의 최신 기준을 OAIC에서 확인하세요.
@@ -700,6 +731,20 @@ source -> destination          conns      PCR  CV(all)  CV(<1h)  verdict
 - C) 비밀번호는 바꿀 필요 없고 PC만 재설치하면 된다.
 - D) krbtgt만 한 번 바꾸면 모든 것이 해결된다.
 
+**Q6. Zeek에서 암호화된 HTTPS 업로드의 전송량과 목적지 도메인(SNI)을 함께 보려고 합니다. 어떻게 해야 하나요?**
+
+- A) `dns.log`와 `ftp.log`를 MAC 주소로 결합한다.
+- B) 바이트는 `conn.log`, SNI(`server_name`)는 `ssl.log`에 있으므로 두 로그를 연결 고유 ID `uid`로 결합한다.
+- C) `http.log`와 `dhcp.log`를 `user_agent`로 결합한다.
+- D) `conn.log` 하나에서 `server_name`을 바로 조회한다.
+
+**Q7. 공격자가 1GB DB 덤프를 20MB씩 50번 나눠 외부 S3 버킷으로 올렸습니다. 이것을 놓치지 않는 쿼리 설계는?**
+
+- A) 연결 하나의 `orig_bytes`가 50MB를 넘는 것만 먼저 거른다.
+- B) 일정 시간 창 안에서 출발지별(가능하면 출발지 + SNI별)로 송수신 바이트를 **먼저 합산한 뒤** PCR과 총량 기준을 적용한다.
+- C) PCR이 −0.9 이하인 연결만 본다.
+- D) 443 포트를 쿼리에서 뺀다.
+
 ??? success "정답 및 해설 (펼치기)"
     **Q1 정답: B**
     PCR이 +1에 가까울수록 보낸 양이 압도적이라는 뜻입니다. 다만 백업 같은 정상 업로드도 높으므로, 출발지(점프 서버)와 목적지(회사 소유 여부), 총량을 함께 확인합니다.
@@ -720,6 +765,14 @@ source -> destination          conns      PCR  CV(all)  CV(<1h)  verdict
     **Q5 정답: B**
     두 번 재설정은 DC가 직전 비밀번호를 기억하는 `krbtgt`를 위한 원칙입니다. 서비스 계정은 한 번 바꾸고 재시작하면 됩니다.
     *오답 풀이:* A는 원칙을 잘못 적용했습니다. C는 탈취된 비밀번호를 그대로 둡니다. D는 탈취된 서비스 계정을 그대로 둡니다.
+
+    **Q6 정답: B**
+    Zeek은 연결의 바이트 통계는 `conn.log`에, TLS의 SNI는 `ssl.log`에 따로 기록하고, 두 로그는 같은 연결이면 같은 `uid`를 가집니다(4.1절 로그).
+    *오답 풀이:* A·C는 엉뚱한 로그와 필드입니다. D의 `conn.log`에는 `server_name` 필드가 없습니다.
+
+    **Q7 정답: B**
+    연결 하나는 20MB로 평범해 보이므로, 합계를 먼저 내야 1GB가 드러납니다(SPL ①, Lab 4의 `10.10.20.52`). S3는 연결마다 IP가 바뀔 수 있어 목적지 IP보다 SNI로 묶는 편이 낫습니다.
+    *오답 풀이:* A는 분할 유출을 한 건도 못 잡습니다. C는 다운로드를 찾는 조건입니다. D는 유출 경로를 통째로 버립니다.
 
 ## 부록 A. 용어집 { #glossary }
 
