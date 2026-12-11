@@ -64,6 +64,7 @@ tags:
 | [Module 2. 초정교화 사회공학 및 신원 탈취 대응](module-2.md) | AiTM·디바이스 코드 피싱 원리, FIDO2 출처 바인딩, 토큰 보호와 조건부 액세스, SessionId 기반 토큰 재사용 탐지(KQL·SPL·Sigma), 침해 대응 순서, Lab 2(Python 로그 헌팅) |
 | [Module 3. AI 생성 다형성 악성코드와 LotL 회피 탐지](module-3.md) | 해시 대신 행위로 보는 이유, LOLBin, 파일리스, 로깅 기반(Sysmon·4104), 프로세스 계보·풀린 코드·메모리 접근 탐지(Sigma·KQL·SPL), 엔트로피의 한계, 휘발성 증거 우선 대응, Lab 3(Python + Windows VM) |
 | [Module 4. 자율형 내부 확산과 고속 데이터 유출 탐지](module-4.md) | 돌파 시간, 공격 경로와 계층화 관리, Kerberoasting·Pass-the-Hash, RC4 퇴출과 gMSA, 적응형 C2 비커닝(공백을 뺀 CV), PCR 기반 유출 탐지, 4769·4624·DB 감사 교차 분석, 유출 범위 산정과 신고 판단, Lab 4(Python 비커닝·유출 헌팅) |
+| [Module 5. AI로 AI를 막다 — AI-Augmented SOC, SOAR와 방어 AI 보안](module-5.md) | MTTD·MTTI·MTTR, 방어 AI를 노리는 네 가지 공격(알럿 폭주·로그 기반 간접 프롬프트 인젝션·SOAR 역이용·RAG 오염), 실제 사례(Check Point "Skynet", EchoLeak), "AI는 조언하고 코드가 결정한다" SOAR 설계와 자동화 매트릭스, 다섯 겹 가드레일과 NFKC의 한계, 인젝션·폭주 헌팅(SPL·Sigma), Lab 5(Python 보안 강화 트리아지) |
 
 ## 3. 모듈별 상세 뼈대 (Module Blueprint) { #module-blueprint }
 

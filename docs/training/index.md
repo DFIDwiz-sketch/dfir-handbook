@@ -14,7 +14,7 @@ Notes from courses and training I've taken, re-worked into my own reference and 
 
     ---
 
-    A five-module course on how AI speeds up attacks and how SOC analysts move to behaviour, telemetry and automation-based defence. Starts with the course overview; Module 1 covers rapid N-day weaponisation and JA3/JA4-based recon detection, Module 2 covers AiTM and device code phishing and token replay detection, Module 3 covers behaviour-based detection of AI polymorphic malware and LotL, and Module 4 covers lateral movement, C2 beaconing and exfiltration detection, each with a local lab.
+    A five-module course on how AI speeds up attacks and how SOC analysts move to behaviour, telemetry and automation-based defence. Starts with the course overview; Module 1 covers rapid N-day weaponisation and JA3/JA4-based recon detection, Module 2 covers AiTM and device code phishing and token replay detection, Module 3 covers behaviour-based detection of AI polymorphic malware and LotL, Module 4 covers lateral movement, C2 beaconing and exfiltration detection, and Module 5 covers AI-augmented SOC and SOAR design and defending the SOC's own AI against prompt injection, each with a local lab.
 
     [:octicons-arrow-right-24: AI-Accelerated SOC](ai-accelerated-soc/index.md)
 
