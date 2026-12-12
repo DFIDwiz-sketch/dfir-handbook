@@ -18,7 +18,7 @@ tags:
 | [4.2](smtp-dialogue.md) | Reading the SMTP dialogue: commands and replies, MIME attachments, authentication, STARTTLS | Published |
 | [4.3](networkminer-caploader.md) | Automated extraction tools: NetworkMiner and CapLoader | Published |
 | [4.4](lab-phishing-smtp.md) | Lab guide: finding phishing mail and risky attachments in a mail capture | Published |
-| 4.5 | Wireless basics: BSS, ESS, IBSS, monitor mode and capture hardware | In preparation |
+| [4.5](wireless-basics.md) | Wireless basics: BSS, ESS, IBSS, monitor mode and capture hardware | Published |
 | 4.6 | Reading 802.11 frames: management, control and data frames, four addresses and ToDS/FromDS | In preparation |
 | 4.7 | Wireless attacks and their traces: deauthentication, rogue APs, key reinstallation and detection | In preparation |
 | 4.8 | A command-line toolkit: tcpflow, ngrep, editcap, tcpxtract, scapy and more | In preparation |

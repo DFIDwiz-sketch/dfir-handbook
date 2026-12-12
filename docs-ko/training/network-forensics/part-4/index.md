@@ -18,7 +18,7 @@ tags:
 | [4.2강](smtp-dialogue.md) | SMTP 대화 읽기: 명령과 응답, MIME 첨부, 인증, STARTTLS | 게시 |
 | [4.3강](networkminer-caploader.md) | 자동 추출 도구: NetworkMiner와 CapLoader | 게시 |
 | [4.4강](lab-phishing-smtp.md) | 실습 가이드: 메일 캡처에서 피싱 메일과 위험한 첨부 찾기 | 게시 |
-| 4.5강 | 무선 네트워크 기초: BSS·ESS·IBSS, 모니터 모드와 수집 장비 | 준비 중 |
+| [4.5강](wireless-basics.md) | 무선 네트워크 기초: BSS·ESS·IBSS, 모니터 모드와 수집 장비 | 게시 |
 | 4.6강 | 802.11 프레임 읽기: 관리·제어·데이터 프레임, 주소 네 개와 ToDS/FromDS | 준비 중 |
 | 4.7강 | 무선 공격과 흔적: 인증 해제, 가짜 AP, 키 재설치 공격과 탐지 | 준비 중 |
 | 4.8강 | 명령줄 도구 모음: tcpflow, ngrep, editcap, tcpxtract, scapy 등 | 준비 중 |
