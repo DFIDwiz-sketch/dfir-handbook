@@ -17381,7 +17381,39 @@
 <p><strong>Time-to-Exploit(TTE)</strong>은 취약점이 공개된 시점부터 공격자가 실제로 쓸 수 있는 공격 코드가 나오기까지 걸리는 시간입니다.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../figures/time-to-exploit.svg" data-desc-position="bottom"><img alt="과거에는 패치 공개부터 공격 코드 등장까지 수일에서 수주가 걸려 방어자가 패치할 시간이 넉넉했다. 현재는 수시간에서 수일로 줄어 그 시간이 짧아졌다. 2026년 12월 ASD 정보보안 매뉴얼은 악용이 감지되면 1시간 안에 임시 완화하고 24시간 안에 근본 조치하도록 권고한다." src="../figures/time-to-exploit.svg"></a></p>
 <p>호주신호정보국(ASD)은 이미 수년 전부터, 인터넷에 노출된 서비스의 취약점이 공개되면 <strong>48시간 안에, 때로는 24시간 안에</strong> 악성 코드가 만들어질 수 있다고 안내해 왔습니다(<a href="https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf">ASD 패치 지침</a>). 그리고 2026년 12월 3일, ASD 산하 ACSC는 <strong>AI 기반 공격 도구가 호주 조직을 상대로 실제로 쓰이고 있으며, 조직이 탐지·대응하는 속도보다 빠른 경우가 많다</strong>고 경고하는 권고문을 냈습니다. 같은 날 개정된 정보보안 매뉴얼(ISM)은 패치 기한을 시간 단위로 다시 정했습니다. 악용이 감지되면 <strong>1시간 안에 임시 완화</strong>하라는 기준이 대표적입니다(3.1절 참고).</p>
-<p><strong>실제 예: .NET 취약점 (2026년 12월).</strong> Microsoft가 12월 정기 패치(미국 시간 12월 8일)로 .NET Framework 취약점을 고치자, 곧바로 원인 분석과 기본 PoC가 공개됐고 <strong>몇 시간 만에</strong> 악용 시도가 시작됐습니다. ASD도 이 취약점을 통한 호주 조직 공격을 확인했다고 밝혔습니다. "패치 공개 → 몇 시간 안에 공격"이 더 이상 이론이 아니라는 뜻입니다. (<a href="https://itwire.com/business-it-news/security/asds-acsc-the-patch-now-people-has-issued-a-new-statement-as-hackers-hit-australian-net-servers">iTWire</a>)</p>
+<h4 id="nemesiis">사례 연구: NemesIIS — AI가 찾고, 몇 시간 만에 악용된 취약점<a class="headerlink" href="#nemesiis" title="Permanent link">¶</a></h4>
+<p><strong>NemesIIS</strong>(CVE-2026-142748)는 'Nemesis'와 'IIS'를 합친 이름입니다. 구형 ASP.NET(.NET Framework)이 페이지를 실행 중에 컴파일하는 과정에 있는 <strong>코드 주입</strong> 취약점으로, 인증 없이 <strong>HTTP 요청 하나</strong>로 IIS 서버에서 코드를 실행할 수 있습니다(CVSS 9.8). 기본 설치된 IIS에 ASP.NET만 켜져 있어도 공격이 가능하고, Exchange OWA·RD Web Access·WSUS 같은 제품도 노출됩니다. 최신 ASP.NET Core는 해당되지 않습니다.</p>
+<table>
+<thead>
+<tr>
+<th>날짜 (2026년 12월)</th>
+<th>일어난 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2일</td>
+<td>Searchlight Cyber가 OpenAI와 함께 Microsoft에 보고. <strong>AI 도구로 찾은 취약점</strong>으로, 보안 연구자 Kevin Beaumont는 "실제로 큰 영향을 준 첫 AI 보조 취약점"이라고 평가</td>
+</tr>
+<tr>
+<td>8일</td>
+<td>Microsoft가 .NET Framework 보안 업데이트 배포, 취약점 공개</td>
+</tr>
+<tr>
+<td>9일</td>
+<td>공개 <strong>몇 시간 만에</strong> 실제 악용 시작. 미국 CISA가 '실제 악용 취약점(KEV)' 목록에 추가. ACSC도 호주 조직에 경보</td>
+</tr>
+<tr>
+<td>9~10일</td>
+<td>Bitdefender: AI 에이전트 프레임워크가 몇 시간 안에 공격에 가세했고, 분석한 피해 조직 약 7곳 중 1곳에서 에이전트 활동 의심. Huntress: 약 2,900개 조직의 서버 3,200여 대에서 악용 관찰</td>
+</tr>
+</tbody>
+</table>
+<p>이 사례는 이 과정이 경고하는 흐름을 한 번에 보여 줍니다. <strong>AI가 취약점 발견을 앞당기고, 공개 → 악용이 몇 시간으로 줄고, 공격 자체도 AI 에이전트가 자동화</strong>합니다. 3.1절의 "1시간 안에 임시 완화" 기준이 왜 필요한지도 여기서 드러납니다. 대응은 업데이트 설치 후 <strong>재부팅</strong>, 인터넷에 노출된 IIS부터 패치, 그리고 패치만으로는 이미 침투한 공격자가 사라지지 않으므로 로그를 거슬러 확인하는 것입니다. 공격 뒤 서버에서 보이는 흔적은 <a href="../module-3/#nemesiis-lineage">Module 3</a>에서 다룹니다.</p>
+<div class="admonition warning">
+<p class="admonition-title">강사 참고: NemesIIS를 특정 기업 침해의 원인으로 말하지 마세요</p>
+<p>Bitdefender는 Guardian Australia에 최근 호주 공격 <strong>일부</strong>가 AI 도구로 NemesIIS를 악용했다고 높은 확신을 밝혔고, 호주 기업 대상 공격의 31%가 AI 주도라고 추정했습니다. 하지만 같은 보도에서도 이번 주 공개된 침해 중 이 취약점이 쓰인 것이 있는지는 분명하지 않다고 했습니다. 시간 순서도 맞지 않습니다. 울워스의 첫 침해 공개(12월 4일)는 NemesIIS 공개(12월 8일)보다 앞섭니다.</p>
+</div>
 <h4 id="australian-cases">호주의 최근 사례 (2026년 12월 11일 기준 공개 보도)<a class="headerlink" href="#australian-cases" title="Permanent link">¶</a></h4>
 <table>
 <thead>
@@ -18592,6 +18624,8 @@ Chrome은 지문이 고정되는 것을 막으려고 TLS 확장 순서를 섞습
 <li><a href="https://woolworthsgroup.com.au/au/en/cyber-incident.html">Woolworths Group 사이버 사고 공지</a></li>
 <li><a href="https://bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians">BleepingComputer — Woolworths discloses data breach affecting up to 14 million Australians (2026-12-04)</a></li>
 <li><a href="https://www.thenewdaily.com.au/themoneyedition/ai-and-technology/2026/12/07/wooloworths-dan-murphys-monash-ivf-can-aussie-businesses-protect-customer-data">The New Daily — Woolies, Dan's, Monash IVF: Can Aussie businesses protect customer data? (2026-12-07)</a></li>
+<li><a href="https://huntress.com/blog/nemesiis-exploitation-iis-aspnet">Huntress — Exploitation of NemesIIS (CVE-2026-142748) Targets IIS Servers Running ASP.NET</a></li>
+<li><a href="https://securityboulevard.com/2026/12/cve-2026-142748-nemesiis-frequently-asked-questions-about-remote-code-execution-in-microsoft-iis-and-asp-net-framework/">Tenable — CVE-2026-142748 (NemesIIS) FAQ</a></li>
 </ul>
 
 
