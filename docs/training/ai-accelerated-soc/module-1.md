@@ -90,7 +90,21 @@ Plenty of people think "hacking = 0-days", but many big incidents actually come 
 
 The Australian Signals Directorate (ASD) has advised for years that once a vulnerability in an internet-facing service is public, malicious code can appear **within 48 hours, sometimes within 24** ([ASD patching guidance](https://www.cyber.gov.au/sites/default/files/2026-10/Patching%20applications%20and%20operating%20systems%20%28November%202023%29.pdf)). Then, on 3 December 2026, ASD's ACSC published an advisory warning that **AI-enabled attack tools are being used against Australian organisations, often faster than those organisations can detect or respond**. The Information Security Manual (ISM) update released the same day redefined patching deadlines in hours. The headline change: if exploitation is detected, **apply a temporary mitigation within one hour** (see section 3.1).
 
-**A real example: the .NET vulnerability (December 2026).** When Microsoft fixed a .NET Framework vulnerability in its December Patch Tuesday (8 December, US time), a root-cause analysis and a basic PoC were published almost straight away, and exploitation attempts began **within hours**. ASD said it was aware of Australian organisations being actively exploited through the flaw. "Patch released → attacks within hours" is no longer theory. ([iTWire](https://itwire.com/business-it-news/security/asds-acsc-the-patch-now-people-has-issued-a-new-statement-as-hackers-hit-australian-net-servers))
+#### Case study: NemesIIS — found by AI, exploited within hours { #nemesiis }
+
+**NemesIIS** (CVE-2026-142748) — a play on "Nemesis" and "IIS" — is a **code injection** flaw in the way classic ASP.NET (.NET Framework) compiles pages at run time. It lets an unauthenticated attacker run code on an IIS server with **a single HTTP request** (CVSS 9.8). A default IIS install with ASP.NET switched on is enough, and products such as Exchange OWA, RD Web Access and WSUS are exposed too. Modern ASP.NET Core isn't affected.
+
+| Date (December 2026) | What happened |
+|---|---|
+| 2nd | Searchlight Cyber reports it to Microsoft together with OpenAI. It was **found with AI tools**, and security researcher Kevin Beaumont called it "the first real and impactful AI-assisted" vulnerability |
+| 8th | Microsoft ships .NET Framework security updates and publishes the flaw |
+| 9th | Exploitation in the wild begins **within hours** of disclosure. US CISA adds it to its Known Exploited Vulnerabilities (KEV) catalogue, and the ACSC alerts Australian organisations |
+| 9th–10th | Bitdefender: AI agent frameworks joined the attacks within hours, with suspected agentic activity at about one in seven victim organisations it analysed. Huntress: exploitation seen on about 3,200 servers across roughly 2,900 organisations |
+
+This one case shows the whole trend the course warns about: **AI brings vulnerability discovery forward, disclosure-to-exploitation shrinks to hours, and the attacks themselves are automated by AI agents.** It also shows why the "temporary mitigation within one hour" baseline in section 3.1 exists. The response: install the update and **reboot**, patch internet-facing IIS first, and — because patching doesn't remove an attacker who's already in — go back through the logs. The traces left on a server after exploitation are covered in [Module 3](module-3.md#nemesiis-lineage).
+
+!!! warning "Note for instructors: don't present NemesIIS as the cause of any specific breach"
+    Bitdefender told Guardian Australia it had high confidence that **some** recent Australian attacks exploited NemesIIS using AI tools, and estimated that 31% of attacks on Australian businesses are now AI-driven. But the same reporting said it wasn't clear whether any of the breaches disclosed that week used this flaw. The timeline doesn't fit either: Woolworths disclosed its first breach on 4 December, before NemesIIS was published on 8 December.
 
 #### Recent Australian cases (public reporting as of 11 Dec 2026) { #australian-cases }
 
@@ -830,3 +844,5 @@ python3 -c "import requests, urllib3; urllib3.disable_warnings(); requests.get('
 - [Woolworths Group — cyber incident updates](https://woolworthsgroup.com.au/au/en/cyber-incident.html)
 - [BleepingComputer — Woolworths discloses data breach affecting up to 14 million Australians (4 Dec 2026)](https://bleepingcomputer.com/news/security/woolworths-discloses-data-breach-affecting-14-million-australians)
 - [The New Daily — Woolies, Dan's, Monash IVF: Can Aussie businesses protect customer data? (7 Dec 2026)](https://www.thenewdaily.com.au/themoneyedition/ai-and-technology/2026/12/07/wooloworths-dan-murphys-monash-ivf-can-aussie-businesses-protect-customer-data)
+- [Huntress — Exploitation of NemesIIS (CVE-2026-142748) Targets IIS Servers Running ASP.NET](https://huntress.com/blog/nemesiis-exploitation-iis-aspnet)
+- [Tenable — CVE-2026-142748 (NemesIIS) FAQ](https://securityboulevard.com/2026/12/cve-2026-142748-nemesiis-frequently-asked-questions-about-remote-code-execution-in-microsoft-iis-and-asp-net-framework/)

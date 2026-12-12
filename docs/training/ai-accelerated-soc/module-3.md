@@ -250,6 +250,22 @@ Instead of hashes, watch **four behavioural areas that are hard to hide** no mat
 
 Check child processes by **`OriginalFileName` as well as** the file name in `Image`. That way a renamed `powershell.exe` still trips the same lineage rule (section 2.2).
 
+#### Real-world case: web shell lineage after NemesIIS exploitation { #nemesiis-lineage }
+
+On servers where the December 2026 IIS flaw NemesIIS ([Module 1 case study](module-1.md#nemesiis)) was exploited, what Huntress observed was the "web server → shell" row of the table above, exactly.
+
+| Stage | What was observed | How to read it |
+|---|---|---|
+| Checking access | `w3wp.exe` → `cmd.exe` → `whoami.exe`, `hostname.exe`, `cmd /c echo NEMESIIS-RCE:… & whoami` | Testing whether code execution works |
+| Discovery | `ipconfig`, `tasklist`, `netstat -ano`, `net user`, `route print` | The last row of the table in 4.1 (discovery right after initial access) |
+| Collecting output | Command output saved to `C:\Windows\TEMP\o_[6 chars].txt`, then read back with a web request | How a screenless web shell gets its output |
+| Bringing in tools | `certutil` downloads a privilege escalation tool (GodPotato) to `C:\Windows\Temp\gp.exe` | LOLBin external communication from 4.4 |
+| Persistence | <code>_vti_&lt;hex&gt;.aspx</code> web shells in writable IIS folders, a scheduled task named <code>MicrosoftEdgeUpdateTask&lt;hex&gt;</code> | Masquerading as legitimate names |
+| Further goals | Searching for `machineKey` / `validationKey`, cryptocurrency miners | Stealing ASP.NET machine keys can let attackers back in even after patching |
+
+!!! tip "`vbc.exe` on its own isn't an alert"
+    NemesIIS exploitation compiles code, so `w3wp.exe` starts `vbc.exe` (the VB.NET compiler). But ASP.NET compiles pages this way the first time they're opened anyway, so **compilation itself is normal**. Huntress also treats compilation alone as low confidence, and as a strong signal only **together with** a record of `w3wp.exe` reading a particular `default.aspx` under `WinSxS` (Security event 4663, which needs file auditing set up). Starting shells and discovery tools is a different matter — rule ⑥ in section 5.5 catches that directly.
+
 ### 4.2. Pillar ②: script decoding and content analysis { #script-content }
 
 ![Obfuscation unravels just before it runs. At the command-line stage, powershell.exe -EncodedCommand is visible in Sysmon 1 and Security 4688. PowerShell decodes the Base64 into a script block, and the actual code just before it runs — Write-Output "LAB3-TEST: …" — is scanned by AMSI and recorded in PowerShell 4104. Strings built and run with Invoke-Expression are logged again as their own 4104 blocks.](figures/deobfuscation-layers.svg)
@@ -584,7 +600,7 @@ DeviceNetworkEvents
           InitiatingProcessParentFileName, RemoteIP, RemotePort, RemoteUrl
 ```
 
-### 5.5. Sigma rules ④ and ⑤ — renamed tools and AMSI/ETW bypass attempts { #sigma-masquerade-amsi }
+### 5.5. Sigma rules ④–⑥ — renamed tools, AMSI/ETW bypass and shells from the web server { #sigma-masquerade-amsi }
 
 #### Rule ④: a Windows tool run under a different name (T1036.003) { #sigma-renamed-binary }
 
@@ -717,6 +733,60 @@ level: high
 
 !!! info "What we changed from the revised original's rule"
     The revised original set this rule to `status: production` and `level: critical`. Security checks and red team scripts use the same strings, so we recommend `experimental` and `high`, raising the severity when rule ① fires on the same PC. The tags are also updated to the current format (`attack.defense-evasion`).
+
+#### Rule ⑥: the IIS worker process starting a shell or discovery tool (web shell, NemesIIS) { #sigma-iis-shell }
+
+As in the NemesIIS case in 4.1, this catches the moment the web server process `w3wp.exe` starts a shell or a Windows discovery tool. Whatever flaw the attacker came in through, **what they do once inside** looks much the same, so the rule works for the next IIS vulnerability too.
+
+```yaml
+title: IIS Worker Process Spawning a Shell or Discovery Tool
+id: 2c7e4b91-5d3a-4f68-8b1e-9a0d6c3f7e25
+status: experimental
+description: |
+    Detects the IIS worker process (w3wp.exe) starting command shells or
+    built-in discovery tools, as seen in NemesIIS (CVE-2026-142748)
+    exploitation and in web shell activity in general.
+references:
+    - https://huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://attack.mitre.org/techniques/T1505/003/
+author: BlueTeam SOC Course
+date: 2026-12-12
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\w3wp.exe'
+    selection_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\whoami.exe'
+            - '\hostname.exe'
+            - '\ipconfig.exe'
+            - '\tasklist.exe'
+            - '\netstat.exe'
+            - '\net.exe'
+            - '\net1.exe'
+            - '\route.exe'
+            - '\certutil.exe'
+    condition: all of selection_*
+falsepositives:
+    - Legacy web applications that legitimately shell out (rare; confirm, then exclude by exact CommandLine)
+level: high
+```
+
+| Part | Explanation |
+|---|---|
+| `ParentImage`: `w3wp.exe` | IIS's application pool worker process |
+| Child list | Shells (`cmd`, `powershell`), discovery tools, and `certutil` for downloading files |
+| Why `vbc.exe` and `csc.exe` aren't included | They also appear in normal ASP.NET compilation (the tip in 4.1), so correlate them separately |
+| Tags `t1190` · `t1505.003` | Exploiting a public-facing application · web shell |
 
 ### 5.6. KQL (Microsoft Defender for Endpoint advanced hunting) { #kql }
 
@@ -1195,3 +1265,5 @@ In a fileless attack, **the evidence lives in memory**. So "just reboot it" or "
 - [MITRE ATT&CK T1036.003 — Masquerading: Rename System Utilities](https://attack.mitre.org/techniques/T1036/003/)
 - [MITRE ATT&CK T1562.001 — Impair Defenses: Disable or Modify Tools](https://attack.mitre.org/techniques/T1562/001/)
 - [Sigma — Modifiers (windash)](https://sigmahq.io/docs/basics/modifiers.html)
+- [Huntress — Exploitation of NemesIIS (CVE-2026-142748) Targets IIS Servers Running ASP.NET](https://huntress.com/blog/nemesiis-exploitation-iis-aspnet)
+- [MITRE ATT&CK T1505.003 — Web Shell](https://attack.mitre.org/techniques/T1505/003/)

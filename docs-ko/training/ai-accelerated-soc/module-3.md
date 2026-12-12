@@ -250,6 +250,22 @@ Sysmon 설정은 처음부터 직접 쓰기보다 **SwiftOnSecurity** 또는 <st
 
 자식 프로세스는 `Image`의 파일 이름뿐 아니라 **`OriginalFileName`으로도** 확인해야 합니다. 그래야 이름을 바꾼 `powershell.exe`도 같은 계보 룰에 걸립니다(2.2절).
 
+#### 실제 사례: NemesIIS 악용 뒤의 웹셸 계보 { #nemesiis-lineage }
+
+2026년 12월 IIS 취약점 NemesIIS([Module 1 사례 연구](module-1.md#nemesiis))가 악용된 서버에서 Huntress가 관찰한 모습은 위 표의 "웹 서버 → 셸" 줄 그대로였습니다.
+
+| 단계 | 관찰된 흔적 | 읽는 법 |
+|---|---|---|
+| 침투 확인 | `w3wp.exe` → `cmd.exe` → `whoami.exe`, `hostname.exe`, `cmd /c echo NEMESIIS-RCE:… & whoami` | 코드 실행이 되는지 시험 |
+| 탐색 | `ipconfig`, `tasklist`, `netstat -ano`, `net user`, `route print` | 4.1절 표의 마지막 줄(침투 직후 탐색) |
+| 결과 회수 | 명령 결과를 `C:\Windows\TEMP\o_[6글자].txt`로 저장한 뒤 웹 요청으로 읽어 감 | 화면이 없는 웹셸에서 출력을 얻는 방법 |
+| 도구 반입 | `certutil`로 권한 상승 도구(GodPotato)를 `C:\Windows\Temp\gp.exe`로 내려받음 | 4.4절 LOLBin의 외부 통신 |
+| 지속성 | 쓰기 가능한 IIS 폴더에 <code>_vti_&lt;16진수&gt;.aspx</code> 웹셸, <code>MicrosoftEdgeUpdateTask&lt;16진수&gt;</code> 이름의 예약 작업 | 정상 이름을 흉내 낸 위장 |
+| 추가 목표 | `machineKey`·`validationKey` 검색, 암호화폐 채굴기 | ASP.NET 머신 키를 훔치면 패치 후에도 다시 들어올 수 있음 |
+
+!!! tip "`vbc.exe`는 그것만으로는 경보가 아닙니다"
+    NemesIIS 공격은 코드를 컴파일하므로 `w3wp.exe`가 `vbc.exe`(VB.NET 컴파일러)를 띄웁니다. 하지만 ASP.NET은 원래 페이지를 처음 열 때 이렇게 컴파일하므로, **컴파일 자체는 정상**입니다. Huntress도 컴파일만으로는 낮은 신뢰도로 보고, `w3wp.exe`가 `WinSxS` 폴더의 특정 `default.aspx`를 읽은 기록(보안 4663, 파일 감사 설정 필요)과 **함께** 나타날 때 강한 신호로 봅니다. 셸과 탐색 도구를 띄우는 것은 다릅니다. 이건 5.5절 룰 ⑥으로 바로 잡습니다.
+
 ### 4.2. 축 ②: 스크립트 복호화와 내용 분석 { #script-content }
 
 ![난독화는 실행 직전에 풀린다. 명령줄 단계의 powershell.exe -EncodedCommand는 Sysmon 1과 보안 4688에 보인다. PowerShell이 Base64를 풀어 스크립트 블록을 만들고, 실행 직전의 실제 코드인 Write-Output "LAB3-TEST: …"는 AMSI 검사를 거쳐 PowerShell 4104에 기록된다. Invoke-Expression으로 만든 문자열도 실행될 때 별도 4104 블록으로 다시 기록된다.](figures/deobfuscation-layers.svg)
@@ -584,7 +600,7 @@ DeviceNetworkEvents
           InitiatingProcessParentFileName, RemoteIP, RemotePort, RemoteUrl
 ```
 
-### 5.5. Sigma 룰 ④·⑤ — 이름 바꾼 도구, AMSI·ETW 우회 시도 { #sigma-masquerade-amsi }
+### 5.5. Sigma 룰 ④~⑥ — 이름 바꾼 도구, AMSI·ETW 우회, 웹 서버의 셸 실행 { #sigma-masquerade-amsi }
 
 #### 룰 ④: 이름을 바꿔 실행한 윈도우 도구 (T1036.003) { #sigma-renamed-binary }
 
@@ -717,6 +733,60 @@ level: high
 
 !!! info "개정 원문의 룰에서 바꾼 점"
     개정 원문은 이 룰을 `status: production`, `level: critical`로 두었습니다. 보안 점검·레드팀 스크립트도 같은 문자열을 쓰므로 `experimental`·`high`로 두고, 룰 ①과 같은 PC에서 함께 울리면 심각도를 올리는 방식을 권합니다. 태그도 최신 형식(`attack.defense-evasion`)으로 바꿨습니다.
+
+#### 룰 ⑥: IIS 작업자 프로세스가 셸·탐색 도구를 실행 (웹셸, NemesIIS) { #sigma-iis-shell }
+
+4.1절의 NemesIIS 사례처럼, 웹 서버 프로세스 `w3wp.exe`가 셸이나 윈도우 탐색 도구를 띄우는 순간을 잡습니다. 어떤 취약점으로 들어왔든 **들어온 뒤의 행동**은 비슷하므로, 다음 IIS 취약점에도 그대로 쓸 수 있습니다.
+
+```yaml
+title: IIS Worker Process Spawning a Shell or Discovery Tool
+id: 2c7e4b91-5d3a-4f68-8b1e-9a0d6c3f7e25
+status: experimental
+description: |
+    Detects the IIS worker process (w3wp.exe) starting command shells or
+    built-in discovery tools, as seen in NemesIIS (CVE-2026-142748)
+    exploitation and in web shell activity in general.
+references:
+    - https://huntress.com/blog/nemesiis-exploitation-iis-aspnet
+    - https://attack.mitre.org/techniques/T1505/003/
+author: BlueTeam SOC Course
+date: 2026-12-12
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.persistence
+    - attack.t1505.003
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_parent:
+        ParentImage|endswith: '\w3wp.exe'
+    selection_child:
+        Image|endswith:
+            - '\cmd.exe'
+            - '\powershell.exe'
+            - '\whoami.exe'
+            - '\hostname.exe'
+            - '\ipconfig.exe'
+            - '\tasklist.exe'
+            - '\netstat.exe'
+            - '\net.exe'
+            - '\net1.exe'
+            - '\route.exe'
+            - '\certutil.exe'
+    condition: all of selection_*
+falsepositives:
+    - Legacy web applications that legitimately shell out (rare; confirm, then exclude by exact CommandLine)
+level: high
+```
+
+| 부분 | 설명 |
+|---|---|
+| `ParentImage`: `w3wp.exe` | IIS의 애플리케이션 풀 작업자 프로세스 |
+| 자식 목록 | 셸(`cmd`, `powershell`), 탐색 도구, 파일을 내려받는 `certutil` |
+| `vbc.exe`·`csc.exe`를 넣지 않은 이유 | ASP.NET의 정상 컴파일에도 나타나므로(4.1절 팁) 별도로 상관 분석 |
+| 태그 `t1190` · `t1505.003` | 외부 노출 앱 취약점 악용 · 웹셸 |
 
 ### 5.6. KQL (Microsoft Defender for Endpoint 고급 헌팅) { #kql }
 
@@ -1195,3 +1265,5 @@ Get-WinEvent -FilterHashtable @{
 - [MITRE ATT&CK T1036.003 — Masquerading: Rename System Utilities](https://attack.mitre.org/techniques/T1036/003/)
 - [MITRE ATT&CK T1562.001 — Impair Defenses: Disable or Modify Tools](https://attack.mitre.org/techniques/T1562/001/)
 - [Sigma — Modifiers (windash)](https://sigmahq.io/docs/basics/modifiers.html)
+- [Huntress — Exploitation of NemesIIS (CVE-2026-142748) Targets IIS Servers Running ASP.NET](https://huntress.com/blog/nemesiis-exploitation-iis-aspnet)
+- [MITRE ATT&CK T1505.003 — Web Shell](https://attack.mitre.org/techniques/T1505/003/)

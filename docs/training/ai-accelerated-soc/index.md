@@ -31,8 +31,14 @@ The government issued formal warnings too. Home Affairs Minister Tony Burke said
 
 That said, none of the breached companies has itself attributed its incident to AI, and experts — including a former ASD director-general — point out that no forensic evidence of AI use in a specific intrusion has been made public. This course doesn't wait for that debate to settle. The goal is to build **detection and response that hold up when attacks get faster and more frequent**.
 
+!!! info "The other big event that week: NemesIIS (CVE-2026-142748)"
+    On 8 December Microsoft patched **NemesIIS**, a remote code execution flaw in classic ASP.NET (.NET Framework). It lets an unauthenticated attacker run code on an IIS server with a single HTTP request (CVSS 9.8), and it was **found with the help of AI tools**. Mass exploitation began worldwide the day after disclosure, and the ACSC issued an alert to Australian organisations. Bitdefender said it had high confidence that **some** attacks in Australia exploited the flaw using AI tools.
+    
+    But **none of the organisations in the table above has named NemesIIS as the cause of its breach.** Woolworths disclosed its first breach on 4 December — before NemesIIS was published on 8 December. See the [case study in Module 1](module-1.md#nemesiis) for details.
+
 !!! note "Revision history"
     - **11 Dec 2026 (second revision):** The first revision removed the **Australia Post and Megaport breaches**, the **Woolworths online shopping shutdown** and the **government's warnings about AI-enabled attacks**, claiming they couldn't be confirmed. All of them were in fact reported, so they're back in. The first revision was a fact-checking error. The 3 December ASD advisory and ISM changes have also been added.
+    - **12 Dec 2026:** Added the NemesIIS (CVE-2026-142748) event, noting that no link to individual company breaches has been confirmed.
     - These investigations are ongoing, so check for updates right before you teach.
 
 ### Audience and teaching approach: the "Vertical Deep-Dive" model { #teaching-model }
