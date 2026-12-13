@@ -25,7 +25,7 @@ tags:
 
 ## 1. The situation: mail that arrived but can't be found { #situation }
 
-**(Hypothetical case)** On the afternoon of Thursday 19 November 2026, Jisu Kim (`jkim@corp.example`) and Younghee Han (`yhan@corp.example`) from Finance tell the security team much the same story: "This morning I got an English email inviting me to speak at an overseas materials forum. I nearly opened the attachment but it felt off, so I didn't. Now I can't find it in my inbox." Neither of them remembers the sender's address or the exact subject. A search on the mailbox server using the words they do remember finds nothing.
+**(Hypothetical case)** On the afternoon of Thursday 19 November 2026, Jisoo Kim (`jkim@corp.example`) and Younghee Han (`yhan@corp.example`) from Finance tell the security team much the same story: "This morning I got an English email inviting me to speak at an overseas materials forum. I nearly opened the attachment but it felt off, so I didn't. Now I can't find it in my inbox." Neither of them remembers the sender's address or the exact subject. A search on the mailbox server using the words they do remember finds nothing.
 
 The security team has three sources of evidence.
 
@@ -590,7 +590,7 @@ I typed `forum-invite` into the Messages tab's keyword box.
 
 **(Checked first-hand)**
 
-- The recipient is a **bare address**, such as `jkim@corp.example`, with no display name. Every other message to staff used the `김지수 <jkim@corp.example>` form. Bare addresses are typical of bulk sends built from bought or scraped address lists.
+- The recipient is a **bare address**, such as `jkim@corp.example`, with no display name. Every other message to staff used the `김지수 <jkim@corp.example>` form (the display name in Korean, then the address). Bare addresses are typical of bulk sends built from bought or scraped address lists.
 - "Dear ???" is the Korean name showing as `?` under Mono (lesson 4.3).
 - The attachment pane listed not only the selected message's attachments but also same-named items with `[1]`. It's safer to confirm which message an attachment belongs to by its **frame number** in the Files tab.
 - The separate `Invitation.html` and `.eml` exist because of `multipart/alternative` (a plain-text and an HTML version of the same content, lesson 4.2). They look like attachments but they're the message body.
@@ -744,7 +744,7 @@ zeek-cut -d ts mime_type filename md5 < files.log | grep -i hta
 
 (I used `zeek-cut -d` for readable times. The blank line just separates the two commands' output.)
 
-- `ts` is **when the connection actually started**. Jisu Kim's message arrived at 01:51:58 UTC (10:51:58 KST) and Younghee Han's at 01:55:31 UTC (10:55:31 KST).
+- `ts` is **when the connection actually started**. Jisoo Kim's message arrived at 01:51:58 UTC (10:51:58 KST) and Younghee Han's at 01:55:31 UTC (10:55:31 KST).
 - In `files.log`, `mime_type` is also **`text/html`**. Like NetworkMiner, Zeek decides the type from the content, not from the `Content-Type: application/hta` in the message. Filter on type and the HTA is buried among the HTML. **Search on file name as well.**
 - `path` collects the IPs in the Received headers, **top down**. The final `192.0.2.212` is only written in a header; nothing in the capture actually connected from it. The next section looks at whether that line is genuine.
 
@@ -839,11 +839,11 @@ To: user463@remote-b.example
 Subject: Overdue invoice - action required
 ```
 
-**(Lab output: the original inside the bounce sent to Jisu Kim)** It claims to be "an overdue invoice sent by one of our staff", yet the original **never went through our relay**. `192.0.2.181` handed it straight to someone else's server (`mail.remote-b.example`), and there's no record of it **leaving** in our port 25 capture either. Someone **spoofed** a staff address as the sender to spray spam, the recipient didn't exist, and the bounce came back **to the spoofed address**. This is called **backscatter**.
+**(Lab output: the original inside the bounce sent to Jisoo Kim)** It claims to be "an overdue invoice sent by one of our staff", yet the original **never went through our relay**. `192.0.2.181` handed it straight to someone else's server (`mail.remote-b.example`), and there's no record of it **leaving** in our port 25 capture either. Someone **spoofed** a staff address as the sender to spray spam, the recipient didn't exist, and the bounce came back **to the spoofed address**. This is called **backscatter**.
 
 - Of the six bounces, four (real staff addresses) reached the mailbox server. The two addressed to non-existent mailboxes such as `payment@` and `billing@` were refused by the relay at the RCPT stage with `550`.
 - **Interpretation.** This is evidence that our domain is being used for spoofing. If `corp.example`'s DMARC policy is `p=none`, or there's no DMARC record at all, receivers can't filter out forged mail like this. Separately from the phishing response, it's grounds to consider moving DMARC to `quarantine` or `reject` (lesson 4.1).
-- In this case the spoofed staff (Jisu Kim, Younghee Han) overlap with the phishing recipients, which **may be coincidence**. Don't conclude it's the same attacker from the overlap alone.
+- In this case the spoofed staff (Jisoo Kim, Younghee Han) overlap with the phishing recipients, which **may be coincidence**. Don't conclude it's the same attacker from the overlap alone.
 
 ## 10. Step 6: the link's domain in passive DNS { #step6-passive-dns }
 
@@ -1016,7 +1016,7 @@ ad885ea97c557b73c2819ddee0f4379d  -
 | Tue 17 Nov 22:02 to Wed 18 Nov 12:47 | 17 Nov 13:02 to 18 Nov 03:47 | Six bounces for spam spoofing staff addresses (4 accepted, 2 refused) | Port 25 capture, originals inside the bounces |
 | Wed 18 Nov 23:07 onwards | 18 Nov 14:07 onwards | DMZ web server tries outside port 25 every five minutes (never answered) | Port 25 capture |
 | (forged) 19 Nov 10:10:50 | (forged) 01:10:50 | Received line written to look like a webmail relay | Identical line in both messages |
-| Thu 19 Nov 10:51:58 | 01:51:58 | `192.0.2.147` → relay, phishing to Jisu Kim (HTA attached) | Port 25 capture, Zeek `ts`, mx1's Received line |
+| Thu 19 Nov 10:51:58 | 01:51:58 | `192.0.2.147` → relay, phishing to Jisoo Kim (HTA attached) | Port 25 capture, Zeek `ts`, mx1's Received line |
 | 19 Nov 10:55:31 | 01:55:31 | Same IP → same message to Younghee Han | As above |
 | 19 Nov 11:12:05 | 02:12:05 | `forum-invite.example` → `192.0.2.80` (TTL 300) | Passive DNS |
 | 19 Nov 11:12:06 | 02:12:06 | Proxy successfully downloads the HTA for `10.10.6.31` | Proxy capture, `X-Forwarded-For` |
