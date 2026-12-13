@@ -18,7 +18,7 @@ tags:
 | [5.2](tls-handshake.md) | Reading the TLS handshake: Client and Server Hello, SNI, certificates, TLS 1.3 and ECH | Published |
 | [5.3](tls-profiling.md) | Profiling encrypted traffic: JA3/JA3S and JA4, size and timing, certificate logging | Published |
 | [5.4](tls-decryption.md) | Decrypting TLS: server private keys, key log files, Wireshark and tshark, HTTP/2 | Published |
-| 5.5 | Lab: profiling HTTPS traffic with client fingerprints | In preparation |
+| [5.5](lab-tls-profiling.md) | Lab: profiling HTTPS traffic with client fingerprints | Published |
 | 5.6 | Meddler-in-the-middle attacks and their traces: ARP spoofing, port stealing, first-response-wins UDP | In preparation |
 | 5.7 | Enterprise TLS inspection: intercepting proxies, certificate pinning, Certificate Transparency | In preparation |
 | 5.8 | Analysing undocumented protocols: odd HTTP headers, XOR, binary protocols | In preparation |
