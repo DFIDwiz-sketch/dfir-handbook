@@ -1,0 +1,32 @@
+---
+title: "Part 5 — Encryption, Protocol Reversing, OPSEC & Intel"
+tags:
+  - training
+  - network-forensics
+---
+
+# Part 5 — Encryption, Protocol Reversing, OPSEC & Intel { #part-5 }
+
+!!! abstract "What Part 5 covers"
+    Most traffic these days is **encrypted**. Part 5 starts with the basics of encoding and encryption, then shows how to find leads in **TLS** traffic you can't read, using the handshake, certificates and client fingerprints, and how to decrypt it when the conditions are right. After that come **meddler-in-the-middle attacks** and enterprise TLS inspection, taking apart **malware protocols** that have no documentation, **OPSEC** so investigators don't tip off the attacker, and **threat intelligence** for sharing what you find. It wraps up with a comprehensive lab that uses the methods from Parts 1–5 on a single case.
+
+## Lessons { #lessons }
+
+| Lesson | Topic | Status |
+| --- | --- | --- |
+| [5.1](encoding-and-encryption.md) | Encoding and encryption: Base64, XOR, symmetric and asymmetric ciphers, Diffie-Hellman and forward secrecy | Published |
+| 5.2 | Reading the TLS handshake: Client and Server Hello, SNI, certificates, TLS 1.3 and ECH | In preparation |
+| 5.3 | Profiling encrypted traffic: JA3/JA3S and JA4, size and timing, certificate extraction | In preparation |
+| 5.4 | Decrypting TLS: server private keys, key log files, Wireshark and tshark, HTTP/2 | In preparation |
+| 5.5 | Lab: profiling HTTPS traffic with client fingerprints | In preparation |
+| 5.6 | Meddler-in-the-middle attacks and their traces: ARP spoofing, port stealing, first-response-wins UDP | In preparation |
+| 5.7 | Enterprise TLS inspection: intercepting proxies, certificate pinning, Certificate Transparency | In preparation |
+| 5.8 | Analysing undocumented protocols: odd HTTP headers, XOR, binary protocols | In preparation |
+| 5.9 | Lab: pulling indicators and a command list out of malware traffic | In preparation |
+| 5.10 | Investigator OPSEC: investigation traces the attacker can see, blocking too early | In preparation |
+| 5.11 | Threat intelligence and sharing: the Pyramid of Pain, ISACs, TLP, MISP and STIX | In preparation |
+| 5.12 | Comprehensive lab: rebuilding an incident from NetFlow, pcap and TLS decryption | In preparation |
+
+## Back to the series { #back }
+
+[Network Forensics home](../index.md)
