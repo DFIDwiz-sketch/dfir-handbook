@@ -20,11 +20,11 @@ tags:
     - **[Supplement]** MTA-STS and DANE, the timeline for retiring Basic auth for SMTP AUTH in Exchange Online, and research into STARTTLS implementation flaws
 
 !!! note "Lab environment and notation"
-    **(Actual output)** was produced in this working environment (Ubuntu 24.04) around midday on 2026-12-10 (KST). Two servers were run with Python's aiosmtpd 1.4.6 (one set up properly, one set up the old way), the client was `smtplib` from the Python 3.13 standard library, and the certificate was made with OpenSSL 3.0.13. Capture used dumpcap 4.2.2, and analysis used tshark 4.2.2 and Zeek 9.0.1 (the official Docker image). The case is **(Hypothetical)**, and every account, password and token was made up for practice.
+    **(Lab output)** was produced in this working environment (Ubuntu 24.04) around midday on 2026-12-10 (KST). Two servers were run with Python's aiosmtpd 1.4.6 (one set up properly, one set up the old way), the client was `smtplib` from the Python 3.13 standard library, and the certificate was made with OpenSSL 3.0.13. Capture used dumpcap 4.2.2, and analysis used tshark 4.2.2 and Zeek 9.0.1 (the official Docker image). The case is **(Hypothetical)**, and every account, password and token was made up for practice.
 
 ## 1. Situation: an all-staff email I never sent { #situation }
 
-**(Hypothetical)** An email titled "Please check the Q3 settlement statement" went out to all staff under the name of Han Younghee (`yhan@corp.example`) from the finance team. Opening the attached HTML file leads to an outside address dressed up as a login page. Younghee says she never sent it. The company mail server's log shows that the message didn't come in through the usual submission server (`smtp.corp.example`) but through an **old relay** (`relay-old.corp.example`) kept around for the multifunction printers' "scan to email" feature. Luckily, there's a capture taken in front of that server.
+**(Hypothetical)** An email titled "Please check the Q3 settlement statement" went out to all staff under the name of Younghee Han (`yhan@corp.example`) from the finance team. Opening the attached HTML file leads to an outside address dressed up as a login page. Younghee says she never sent it. The company mail server's log shows that the message didn't come in through the usual submission server (`smtp.corp.example`) but through an **old relay** (`relay-old.corp.example`) kept around for the multifunction printers' "scan to email" feature. Luckily, there's a capture taken in front of that server.
 
 In lesson 4.1 you used headers to read **where a message had been**. This lesson reads **the dialogue itself** on a single leg: how to pull out of a capture who logged in with which account, what was attached, and from what point things are encrypted and out of sight.
 
@@ -84,7 +84,9 @@ SMTP was originally built to carry **short texts in English characters (7-bit US
 2. **Splitting with a boundary string.** The header `Content-Type: multipart/mixed; boundary="..."` gives a boundary string used only within this message. Each line in the body starting with `--boundary` begins a new part, and `--boundary--` ends the lot. Each part has **its own headers** (type, encoding, file name), a blank line, then the content.
 3. **Non-ASCII characters in headers.** Korean in a subject or name is written as an **encoded-word** (RFC 2047) such as `=?utf-8?b?7ZWc7JiB7Z2s?=`. The shape is `=?charset?encoding?content?=`, where the encoding is `b` (base64) or `q` (a quoted-printable-like scheme).
 
-**(Actual output)** Here's the message from the section 1 incident as it arrived at the server.
+    The character set isn't always UTF-8. Older mail programs and Western European mail often use `=?iso-8859-1?q?Caf=E9?=` (latin-1), and Korean mail commonly uses `=?euc-kr?b?...?=` or `=?ks_c_5601-1987?b?...?=`. Decode with the wrong character set and the text comes out garbled, so always use the one named in the header. To decode by hand, use Python's `email.header.decode_header()` or an offline copy of CyberChef (lesson 1.14), and don't paste case material into online decoders.
+
+**(Lab output)** Here's the message from the section 1 incident as it arrived at the server.
 
 ```text
 From: =?utf-8?b?7ZWc7JiB7Z2s?= <yhan@corp.example>
@@ -299,7 +301,7 @@ Then four sessions were sent.
 
 ### 6.1 The sessions at a glance { #overview }
 
-**(Actual output)** Trimmed to the client's commands and the server's authentication replies (the `EHLO` reply lines and `250 OK`s have been cut).
+**(Lab output)** Trimmed to the client's commands and the server's authentication replies (the `EHLO` reply lines and `250 OK`s have been cut).
 
 ```text
 $ tshark -r sub.pcap -Y smtp -T fields -e frame.number -e ip.src -e ip.dst \
@@ -338,7 +340,7 @@ The proper server (`10.10.1.25`) **didn't advertise** `AUTH` in its first extens
 
 base64 comes straight apart with `base64 -d`.
 
-**(Actual output)**
+**(Lab output)**
 
 ```text
 $ echo c2Nhbi1tZnA= | base64 -d; echo; echo c2NhbjEyMzQ= | base64 -d; echo
@@ -362,7 +364,7 @@ $ echo UGFzc3dvcmQA | base64 -d | od -c
 
 Wireshark can decode these values too, but it's **off by default**.
 
-**(Actual output)** With default settings the value stays in base64, and `PLAIN` gets a warning.
+**(Lab output)** With default settings the value stays in base64, and `PLAIN` gets a warning.
 
 ```text
 $ tshark -r sub.pcap -V -Y frame.number==50 | sed -n '/Simple Mail/,$p'
@@ -411,7 +413,7 @@ Putting it together, this is what the capture tells you.
 
 ### 6.3 Pulling out attachments { #carving }
 
-**(Actual output)** Wireshark can export messages sent with `DATA` as `.eml` files (the `imf` object type).
+**(Lab output)** Wireshark can export messages sent with `DATA` as `.eml` files (the `imf` object type).
 
 ```text
 $ tshark -r sub.pcap -q --export-objects imf,imf
@@ -447,7 +449,7 @@ for i, part in enumerate(msg.walk()):
         print(f'     sha256 {hashlib.sha256(data).hexdigest()}')
 ```
 
-**(Actual output)**
+**(Lab output)**
 
 ```text
 ## imf/=%3futf-8%3fb%3fM+u2hOq4sCDsoJXsgrAg64K07JetIO2ZleyduCDsmpTssq0=%3f=.eml
@@ -472,7 +474,7 @@ Python's `email` library decoded the encoded-words and showed `From` and `Subjec
 
 ### 6.4 The same capture in Zeek { #zeek }
 
-**(Actual output)** The main columns of `smtp.log` (selected columns only).
+**(Lab output)** The main columns of `smtp.log` (selected columns only).
 
 ```text
 id.orig_h   id.resp_h   helo                mailfrom               rcptto                 subject                                                  tls  path
@@ -487,7 +489,7 @@ id.orig_h   id.resp_h   helo                mailfrom               rcptto       
 - On the line where `tls` is `T`, Zeek can't see past `STARTTLS`, so the envelope and subject are empty and `last_reply` was `220 Ready to start TLS`. The TLS details for that connection are recorded separately in `ssl.log` (`version` was `TLSv13`).
 - `path` is Zeek's summary of the `Received:` path from lesson 4.1. First comes this connection's server, and further along are earlier hop addresses read from the message's `Received:` headers (this lab's servers don't add `Received:`, so there are only two).
 
-**(Actual output)** Attachments are recorded in `files.log`. With Zeek 9.0.1's default settings, though, the `md5`, `sha1` and `sha256` columns were all `-` (empty). You need to load the `frameworks/files/hash-all-files` script as well to get hashes.
+**(Lab output)** Attachments are recorded in `files.log`. With Zeek 9.0.1's default settings, though, the `md5`, `sha1` and `sha256` columns were all `-` (empty). You need to load the `frameworks/files/hash-all-files` script as well to get hashes.
 
 ```text
 $ zeek -C -r sub.pcap frameworks/files/hash-all-files
