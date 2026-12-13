@@ -13,12 +13,12 @@ tags:
     - What **Arkime** is, and how its three parts (**capture**, **OpenSearch/Elasticsearch** and the **viewer**) split the work
     - Taking in evidence pcaps: **hash first, then load with tags (`capture -R … --copy -t …`)**, and how the copy Arkime keeps differs from the original
     - The Sessions view and **SPI** (Session Profile Information), plus the **query syntax** (tokens, lists, wildcards, regex, IPs, numbers, dates, `EXISTS!`)
-    - **Pulling files and images** out of a session (`.pellet`), **exporting session pcaps and CSVs** and recording their hashes, and the investigation trail left in **History**
+    - **Pulling files and images** out of a session (`.pellet`), peeling layered encoding with the built-in **CyberChef**, **exporting session pcaps and CSVs** and recording their hashes, and the investigation trail left in **History**
     - The **Connections** graph and **Hunt**: finding content in the raw packets that the SPI doesn't hold
     - **Fingerprints** such as JA3, JA4 and HASSH, and **enrichment** such as GeoIP and WISE
 
 !!! note "Lab environment and notation"
-    I installed **Arkime 6.9.3** (the stable release published on 10 December 2026) and **OpenSearch 3.3.2** in this working environment (Ubuntu 24.04) and ran everything for real. The **(hands-on output)** was captured on the afternoon of 2026-12-13 (KST). The case is **(hypothetical)**, and every name and address is invented. The lab capture is built by the script on this page.
+    I installed **Arkime 6.9.3** (the stable release published on 10 December 2026) and **OpenSearch 3.3.2** in this working environment (Ubuntu 24.04) and ran everything for real. The **(hands-on output)** was captured on the afternoon of 2026-12-13 (KST); the CyberChef, query-syntax detail and hunt-deletion parts were checked against the same data that evening (KST) and added afterwards. The case is **(hypothetical)**, and every name and address is invented. The lab capture is built by the script on this page.
 
 ## 1. Why Arkime? { #why }
 
@@ -58,8 +58,8 @@ This design also lets you **manage full packets and SPI separately**: different 
 
 - **Strengths**: it's free, it scales, and it puts full packets and fast search in one interface. Per-session export is easy, which makes it especially good for **data reduction** — picking out just what you need from a huge data set and handing it to other tools.
 - **The load of live capture**: with heavy traffic, the protocol parsers can fall behind and **data can be lost**. The hardware and configuration need to be designed for the throughput.
-- **Protocol coverage**: Arkime parses fewer protocols than Wireshark or commercial products. Obscure protocols aren't supported out of the box, and adding them takes development work. (Arkime 6 lets you write protocol parsers in Python as well.)
-- **Running it**: the bigger and more varied the environment, the more you need to know about tuning both capture and the search engine. Help mostly comes from the community, through the official Slack and GitHub Discussions.
+- **Protocol coverage**: Arkime parses fewer protocols than Wireshark or commercial products. Obscure protocols aren't supported out of the box, and adding them takes development work. (Arkime 6 lets you write protocol parsers in Python as well. The same release notes say the `disablePython` setting now defaults to `true`, though, so you have to change that first.)
+- **Running it**: the bigger and more varied the environment, the more you need to know about tuning both capture and the search engine. Help mostly comes from the community, through the official Slack and GitHub Discussions. The official docs don't offer any paid support, and community help comes with no guaranteed response time (no SLA). Teams that need support at a business level sometimes turn to outside consultants with Arkime experience.
 
 ## 4. Setting up the lab { #lab-setup }
 
@@ -357,18 +357,34 @@ The originals were split into ten-minute files of **648 + 468** packets, but the
 
 ## 7. The Sessions view and SPI { #sessions }
 
+!!! tip "[Extra] The viewer's tabs at a glance (6.9.3)"
+    | Tab | What it does |
+    |---|---|
+    | **Sessions** | The session list, with unrolled SPI and packets. The heart of the interface. |
+    | **SPI View** | Shows which values appear in each field and how often. Click a value to add it to the search. |
+    | **SPI Graph** | Draws a graph over time for each value of a chosen field. |
+    | **Connections** | A graph of the relationships between two fields' values (Section 11). |
+    | **Hunt** | Raw packet search jobs (Section 12). Needs the `packetSearch` permission. |
+    | **Files** | The pcap files that have been loaded and stored (Section 6). |
+    | **Stats** | The data processed and the health of the search cluster. |
+    | **History** | The pages viewed and API calls made by each account (Section 10). |
+    | **Settings** | Interface preferences for the logged-in user (column layouts, time display and so on). Admins also get user management. |
+
+    Lesson 4.11 uses SPI View and SPI Graph properly. The help behind the owl icon at the top left includes **the full list of known fields**, which is a handy way to see which protocol fields a new version has added.
+
 ![Arkime Sessions view: tags == case-2026-114, 14:00–14:20](../../../assets/network-forensics/arkime-sessions-en.png)
 
 - **Each row is one session.** Arkime **merges both directions of a conversation into a single record**, so you can put conditions on client-side and server-side values at the same time. That's different from Wireshark, which matches packet by packet, and from NetFlow (Lesson 3.1), which records each direction separately.
 - The graph at the top shows sessions, packets or bytes over time, and you can select a stretch of it to narrow the time range. This install is set to hide the graph when the time range is 30 days or more, so until I set a time range a "Fetch Viz Data" button appeared instead.
 - **Times are shown in the browser's time zone.** The stored values are UTC (05:00–05:20), but this browser was set to KST, so they appear as 14:00–14:20. Always note the time zone when you copy times into a report.
 - Click the **+** at the left of a row to unroll that session's SPI. Any value you see there can be clicked to add it to the search expression.
+- **You can change the columns.** Use the column button at the right of the table header (Toggle visible columns) to search for a field and add it as a column, and **Hide column** in a column header's menu to take one away. Layouts you use often can be saved as a **Custom Column Layout** and loaded again later. When you're looking at HTTP, for example, adding `http.user-agent` and `http.statuscode` columns lets you spot patterns just by skimming the list.
 
 ![An unrolled session: SPI and packets, with the gzip body decompressed](../../../assets/network-forensics/arkime-session-detail-en.png)
 
 - The top half is the SPI. Beyond generic fields such as IPs, ports and bytes, the protocols Arkime parses (DNS, HTTP, SMB, TLS and so on) add many more. Here you can see the response headers, the server version, **Body MD5s** (hashes of the bodies) and the libfile content type (`application/x-gzip`).
 - **SPI is built at load time and stored in the search engine.** That's why searching is fast, and why **the SPI survives even after the original pcap is gone** (checked in Section 12).
-- The bottom half is the raw packets, which you can only see while the pcap still exists. This response was gzip-compressed; turning on **Packet Options → Enable Uncompressing** made the HTML readable straight away.
+- The bottom half is the raw packets, which you can only see while the pcap still exists. As in Wireshark, **the source (client) side is shown in red and the destination (server) side in blue**, so you can tell the directions apart at a glance. This response was gzip-compressed; turning on **Packet Options → Enable Uncompressing** made the HTML readable straight away.
 
 ## 8. Query syntax { #query }
 
@@ -382,9 +398,9 @@ Like Wireshark, Arkime has its own query language — but it **isn't compatible 
 | `[a, b]` | shorthand for OR on the same field | `host.dns == [weather.example, intranet.corp.example]` |
 | `*` | wildcard (zero or more characters) | `host.dns == *.newsportal.example` |
 | `/regex/` | regular expression (must match the whole value) | `host.dns == /.*cloud.*/` |
-| IP fields | full or partial address, CIDR, `address:port` | `ip.src == 10.10.6.0/24`, `ip.dst == 198.51.100.44:80` |
+| IP fields | full or partial address, CIDR, `address:port`, lists | `ip.src == 10.10.6.0/24`, `ip.dst == 198.51.100.44:80`, `ip.dst == [198.51.100.44:80, 10.10.1.22]` |
 | Numeric fields | `>`, `<`, `>=`, `<=` | `bytes > 5000` |
-| Date fields | equality and range comparisons | `starttime >= "2026/11/24 05:10:00"` |
+| Date fields | equality and range comparisons, times relative to now | `starttime >= "2026/11/24 05:10:00"`, `starttime >= "-30d"` |
 
 I threw a set of expressions at the same data through the viewer API and counted the matching sessions. The helper script is below.
 
@@ -436,12 +452,30 @@ I threw a set of expressions at the same data through the viewer API and counted
 
 A few things stand out.
 
-- **Token searches use the `.tokens` fields.** Older material explains that Arkime splits strings on separators such as `.`, `-` and `/` (tokenises them) when indexing, so `www.example.org` can be found with `www` or `example`. On 6.9.3 here, though, `host.dns == newsportal` returned **0**, while `host.dns.tokens == newsportal` found **27**. The host field itself matches the whole value; when you want to search by token, use the field with `.tokens` on the end.
+- **Token searches use the `.tokens` fields.** You'll often read that Arkime splits strings on separators such as `.`, `-` and `/` (tokenises them) when indexing, so `www.example.org` can be found with `www` or `example`. On 6.9.3 here, though, `host.dns == newsportal` returned **0**, while `host.dns.tokens == newsportal` found **27**. The host field itself matches the whole value; when you want to search by token, use the field with `.tokens` on the end.
 - **The `?` wildcard only worked alongside `*`.** `host.dns == weathe?.example` gave 0, but `"weathe?.example*"` gave 10. Looking at this version's expression parser (`arkimeparser.js`), it only switches to a wildcard query when the value contains `*`, and only then is `?` treated as a single character. On its own, `?` is just a literal character.
 - **Regular expressions match the whole value.** You need `/.*cloud.*/`, not `/cloud/`. The engine is OpenSearch/Elasticsearch regex, which isn't as fully featured as PCRE.
 - **Check the time zone of date strings.** Run through the API here, `"2026/11/24 05:10:00"` was read as UTC and returned 66, while the same moment written in KST, `"2026/11/24 14:10:00"`, returned 0. In the interface it's less confusing to set the range with the Start and End boxes at the top.
 - **`http.uri` is stored with the host name in front** (`cdn.newsportal.example/img/logo.png`). So `/img/logo.*` doesn't match, but `*/img/logo.*` does.
 - **`host.http` also holds the TLS SNI.** `host.http == sync.cloudnote-app.example` found ten sessions: one cleartext HTTP and nine TLS.
+- **Case sensitivity depends on the field.** Fields that are **lower-cased when indexed**, such as host names, lower-case the search term too, so upper case still matches. SSH version strings are stored in lower case as well (see `ssh-2.0-openssh_9.6p1 …` in the Section 13 output). `http.user-agent`, on the other hand, is stored exactly as received, so **the case has to match**.
+- **Relative times** work too. `"-30d"` means "30 days before now". The data is about 19 days old, so `-30d` matched all 146 sessions and `-1d` matched none. If you also set the time range boxes, bear in mind that both limits apply.
+- **IP lists can mix in `address:port`.** `ip.dst == [198.51.100.44, 10.10.1.22]` matched 11 (9 TLS + 1 HTTP + 1 SSH), and `[198.51.100.44:80, 10.10.1.22]` matched 2.
+
+**(Hands-on output)**
+
+```text
+# 146 sessions match: starttime >= "-30d"
+# 0 sessions match: starttime >= "-1d"
+# 11 sessions match: ip.dst == [198.51.100.44, 10.10.1.22]
+# 2 sessions match: ip.dst == [198.51.100.44:80, 10.10.1.22]
+# 10 sessions match: host.dns == WEATHER.EXAMPLE
+# 10 sessions match: host.http == SYNC.CLOUDNOTE-APP.EXAMPLE
+# 1 sessions match: ssh.ver == "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.8"
+# 1 sessions match: ssh.ver == "ssh-2.0-openssh_9.6p1 ubuntu-3ubuntu13.8"
+# 1 sessions match: http.user-agent == "python-requests/2.32.3"
+# 0 sessions match: http.user-agent == "PYTHON-REQUESTS/2.32.3"
+```
 
 ```text
 # 10 sessions match: host.http == sync.cloudnote-app.example
@@ -491,6 +525,61 @@ export/logo.png.pellet: PNG image data, 120 x 60, 8-bit/color RGB, non-interlace
 - The MD5 of the downloaded file **matched** the `http.md5` indexed in the SPI, and also matched the MD5 of the PNG produced by the generator script.
 - `http.md5` is the hash of the **body exactly as it was transferred**. The `a3fb059f…` for the gzip-encoded page is the MD5 of the compressed bytes, not of the decompressed HTML. Bear that in mind when you compare against files extracted with other tools.
 - When both the request and the response have a body, as in the POST session, two MD5s are recorded.
+
+### Carrying on in CyberChef { #cyberchef }
+
+Plenty of content won't come apart with uncompressing or image display: gzip inside Base64, a body hidden with XOR, web shell traffic wrapped in several layers. That's when you hand it over to **CyberChef**, the decoding tool open-sourced by the UK's GCHQ. The idea of a **recipe**, where you stack operations in order, came up in [Lesson 1.14](../part-1/working-environment-tips.md#cyberchef).
+
+**CyberChef ships with the Arkime viewer.** The 6.9.3 install here had `viewer/public/CyberChef_v11.5.0.zip` (CyberChef 11.5.0), which the viewer serves itself. Unroll a session, then choose **Packet Options → Open src packets with CyberChef** or **Open dst packets with CyberChef**, and it opens in a new tab. The **UnXOR Brute GZip Header**, **UnXOR** and **Unbase64** buttons on the same row are simple decoders you can try in place.
+
+![The CyberChef items in the Packet Options menu](../../../assets/network-forensics/arkime-cyberchef-menu-en.png)
+
+Here's how it works (checked in the viewer code, `apiMisc.js` and `public/cyberchef.html`):
+
+- The viewer returns **one direction of the session, joined together, as a hex string** from `/cyberchef/<node>/session/<session ID>?type=src` or `type=dst`. Source (`src`) is what the client sent; destination (`dst`) is what the server sent. Packet headers are left out, so you only get the TCP payload.
+- The CyberChef page drops that value into the input pane and pre-loads **From Hex** into the recipe, so you see the original bytes as soon as it opens.
+- This route is **blocked for accounts with `hidePcap` or `disablePcapDownload`.** Calling the same URL with a `--disablePcapDownload` account and a `--hidePcap` account both returned `You do not have permission to access this resource`. In other words, someone who isn't allowed to see packet contents can't get round it through CyberChef.
+
+I opened the response side of the gzip page from Section 9 (`www.newsportal.example/today`) and added **Strip HTTP headers → Gunzip** to the recipe.
+
+![Built-in CyberChef: From Hex → Strip HTTP headers → Gunzip decompressing the response body](../../../assets/network-forensics/arkime-cyberchef-en.png)
+
+**(Hands-on output)**
+
+```text
+Recipe (Save recipe → Clean JSON)
+[
+  { "op": "From Hex", "args": ["Auto"] },
+  { "op": "Strip HTTP headers", "args": [] },
+  { "op": "Gunzip", "args": [] }
+]
+Output: <html><head><title>Newsportal - Today</title></head><body><p>Story 0: markets, weather and sport round-up ...
+Output after adding MD5 to the end of the recipe: 925db111c59183c20a7fdb4cecb40ae8
+```
+
+I checked CyberChef's result separately on the command line, taking exactly the data the viewer hands to CyberChef and decoding it in Python (session IDs change every time you load the data).
+
+```sh
+curl -s --digest -u analyst1:<password> \
+  'http://localhost:8005/cyberchef/arkime-lab/session/3@261124-MAh1_yyQ2XJKOohfLLKxT_2U?type=dst' > cc_dst.json
+python3 -c '
+import sys, json, gzip, hashlib
+raw = bytes.fromhex(json.load(open(sys.argv[1]))["data"])
+head, body = raw.split(b"\r\n\r\n", 1)
+html = gzip.decompress(body)
+print("dst bytes", len(raw), "| body md5", hashlib.md5(body).hexdigest(), "| gunzip md5", hashlib.md5(html).hexdigest(), len(html), "bytes")' cc_dst.json
+```
+
+**(Hands-on output)**
+
+```text
+dst bytes 418 | body md5 a3fb059f8a3f1cad267113f7b2789407 | gunzip md5 925db111c59183c20a7fdb4cecb40ae8 4322 bytes
+```
+
+- The MD5 of the compressed body (`a3fb059f…`) matches the **Body MD5s** in the SPI, and the MD5 of the decompressed HTML (`925db111…`) matches what I got by adding **MD5** to the end of the CyberChef recipe. When you put something you decoded in the interface into a report, **cross-checking it with a second tool** like this makes it much easier to stand behind.
+- **Keep the recipe as part of your notes.** The Save recipe dialog lets you copy it in Chef format, as JSON or as a deep link (URL). Paste it into the report as is, and someone else can reproduce exactly how you got the result.
+- **Only handle sensitive data in the built-in copy.** The public CyberChef website is convenient, but pasting case data into a page served from someone else's server is best avoided as a rule. The built-in copy is served by the viewer itself: while this page was open and the recipe was running, the browser made no requests to anywhere other than the viewer (I logged every request with Playwright to check). If you want to use it on its own, download the official ZIP and open it offline.
+- What CyberChef receives is **the whole of one direction joined together**. If a connection carries several requests and responses (keep-alive), several responses arrive as one lump, so you may need a step at the start of the recipe to cut out the part you want.
 
 ## 10. Exporting sessions and handling evidence { #export }
 
@@ -559,6 +648,14 @@ login.saas-office.example            6  ...
 - Two names are **asked for by only one PC**. `10.10.6.23` alone asked for `sync.cloudnote-app.example` ten times in twenty minutes, and `10.10.6.25` asked for `updates.vendor.example` once. "Only one PC" isn't enough to call something bad on its own. Add the repetition, the fingerprints (Section 13) and the content (Section 12) before you decide.
 - Plenty of other pairings work too: `ip.src`–`ip.dst` (who talks to whom), `ip.src`–`host.http` (who visits which website), SMB user–file name, and so on.
 
+It's worth knowing the controls above the graph too (going by the interface's own tooltips):
+
+- **Node/Link weight**: the field that sets node size and **link width**. It defaults to sessions, so a thicker line means more sessions share those two values. Switch it to bytes or packets to see the relationships that carry the most traffic.
+- **Min connections**: hides relationships with fewer sessions than this. Useful when the graph gets too crowded.
+- **Query size**: how many connections to draw. It defaults to **100**, so on a large dataset you only see part of the picture. Raise it into the thousands as in Lesson 4.11, but going too high will slow the interface down.
+- **Baseline**: runs a separate search over the period **before** the current time range, so you can show or hide each node depending on whether it was there in the baseline as well. Good for spotting "peers we hadn't seen before".
+- **Hide Node** in the node info panel lets you clear away nodes you've already checked. If you've dragged nodes into place, a button at the top unlocks them again.
+
 ## 12. Hunt: searching the raw packets { #hunt }
 
 SPI is fast, but it can only find **fields that were indexed**. Content that isn't indexed, such as text inside a request body, won't show up in an SPI search. That's what **Hunt** is for: it **reopens the raw pcap** of the sessions selected by your session search and looks for text or byte patterns.
@@ -617,6 +714,33 @@ name=q4-forecast status=finished search='Q4-forecast' type=reassembled searched=
 - The SPI search (`http.uri == *Q4-forecast*`) found **only the intranet download**. The upload request's URI is `/api/v2/upload`, so the file name wasn't in the SPI.
 - The hunt went through the packets of all 146 sessions and found **2**. The second is the **upload body** that `10.10.6.23` sent out.
 - Sessions matched by a hunt get **`huntName` and `huntId`** fields. These are stored in the SPI, so afterwards you can search straight away with `huntName == q4-forecast`.
+- **These fields stay even if you delete the hunt job.** I deleted a re-run hunt (`huntId` `2CArcKIBR9cFTXilFeSq`) through the API, leaving the hunt list empty, and searching on `huntName` and `huntId` still found the same two sessions. Tidying up the job list doesn't lose the record of which sessions matched; that lives with the sessions.
+
+??? example "delhunt.py (a helper that deletes one hunt job through the API)"
+    ```python
+    #!/usr/bin/env python3
+    """delhunt.py: delete one Arkime hunt job by id (the session fields it added stay).   Usage: python3 delhunt.py HUNT_ID"""
+    import sys, json, urllib.request, http.cookiejar
+    BASE = 'http://localhost:8005'
+    pm = urllib.request.HTTPPasswordMgrWithDefaultRealm(); pm.add_password(None, BASE, 'analyst1', 'lab410pw')
+    jar = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPDigestAuthHandler(pm), urllib.request.HTTPCookieProcessor(jar))
+    op.open(BASE + '/api/hunts?history=false').read()          # hands us the ARKIME-COOKIE token
+    tok = next(c.value for c in jar if c.name == 'ARKIME-COOKIE')
+    req = urllib.request.Request(BASE + '/api/hunt/' + sys.argv[1], method='DELETE', headers={'x-arkime-cookie': tok})
+    print(op.open(req).read().decode())
+    print('remaining hunts:', len(json.load(op.open(BASE + '/api/hunts?history=true&length=100'))['data']))
+    ```
+
+**(Hands-on output)**
+
+```text
+$ python3 delhunt.py 2CArcKIBR9cFTXilFeSq      # DELETE /api/hunt/<id>
+{"success":true,"text":"Deleted hunt successfully","i18n":"api.hunts.deleted"}
+remaining hunts: 0
+# 2 sessions match: huntName == q4-forecast
+# 2 sessions match: huntId == 2CArcKIBR9cFTXilFeSq
+```
 
 I also checked what happens once the original pcap is gone, by temporarily moving the files out of the storage folder and trying again.
 
@@ -665,7 +789,7 @@ While parsing, Arkime calculates several **fingerprints** and stores them in the
 
 **Enrichment** adds outside information to the SPI.
 
-- **GeoIP and ASN**: country and AS for each IP, from local copies of MaxMind databases. MaxMind's licensing means they can't ship with Arkime, so you need to create a free account and licence key and download them yourself. I didn't set this up for the lab, so the capture log showed `No Geo Country file could be loaded` and the country fields were empty.
+- **GeoIP and ASN**: country and AS for each IP, from local copies of MaxMind databases. MaxMind's licensing means they can't ship with Arkime, so you need to create a free account and licence key and download them yourself. I didn't set this up for the lab, so the capture log showed `No Geo Country file could be loaded` and the country fields were empty. Downloading them once isn't the end of it; they need **regular updates**. `/opt/arkime/bin/arkime_update_geo.sh` fetches the OUI file and, if MaxMind's `geoipupdate` program is installed, runs that too. Scheduling the script with cron or similar is the usual approach.
 - **Yara and Suricata**: when they run on the same box, Yara rule matches or Suricata alerts can be stored in the SPI of the matching session.
 - **WISE** ("With Intelligence See Everything"): looks up values such as IPs, domains, email addresses, file hashes and URLs against external threat intelligence services or **internal data** (other search indices, Redis, LDAP, local JSON or CSV files and more), and attaches the results to the SPI. Using internal sources lets you enrich without sending sensitive values to outside services.
 
@@ -681,8 +805,8 @@ While parsing, Arkime calculates several **fingerprints** and stores them in the
 
 - Arkime is made up of **capture** (parsing, SPI, writing pcap), **OpenSearch/Elasticsearch** (storing and searching the SPI) and the **viewer** (web interface and API), and each part scales on its own. Today's names and paths are `/opt/arkime/…`.
 - Load evidence in the order **hash → `capture -R … --copy -t case-number -t location`**. The stored copy is a working copy rewritten with zstd, so its hashes and file boundaries differ from the original (the packets are identical).
-- Each row is a **session with both directions merged**; unroll it to see the SPI and packets. Enable Uncompressing and Show Images & Files (`.pellet`) let you check the contents straight away, and you can match a downloaded file's hash against `http.md5`.
-- The query syntax supports `==`, `!=`, `&&`, `||`, `EXISTS!`, lists, wildcards, regex, CIDR, `address:port` and numeric ranges. On 6.9.3, token searches went through `.tokens` fields, and `?` only worked together with `*`.
+- Each row is a **session with both directions merged**; unroll it to see the SPI and packets. Enable Uncompressing and Show Images & Files (`.pellet`) let you check the contents straight away, and you can match a downloaded file's hash against `http.md5`. For trickier encoding, send one direction of the data to the built-in **CyberChef**, decode it with a recipe, and record both the recipe and the hash of the result.
+- The query syntax supports `==`, `!=`, `&&`, `||`, `EXISTS!`, lists, wildcards, regex, CIDR, `address:port` and numeric ranges. On 6.9.3, token searches went through `.tokens` fields, and `?` only worked together with `*`. Dates also take relative times such as `"-30d"`, and case sensitivity varies by field.
 - Exported pcaps can be out of order, and **re-exporting can change the hash**, so record the hash immediately. History keeps the investigation trail.
 - **Connections** shows the relationship between two fields, and **Hunt** finds content that isn't in the SPI by searching the raw pcap, tagging matches with `huntName` and `huntId`. Once the pcap is gone, only the SPI remains and the contents can't be viewed.
 - JA3, JA3S, JA4 and HASSH fingerprints and GeoIP, Yara, Suricata and WISE enrichment make the SPI richer.
@@ -716,9 +840,9 @@ While parsing, Arkime calculates several **fingerprints** and stores them in the
 
 ## References { #references }
 
-- Tools used in the working environment: Arkime 6.9.3 (published 10 December 2026), OpenSearch 3.3.2, Python 3.13, scapy 2.8.0, tshark/capinfos/reordercap 4.2.2, zstd, and Playwright (screenshots). The output was captured on the afternoon of 2026-12-13 (KST).
+- Tools used in the working environment: Arkime 6.9.3 (published 10 December 2026, with CyberChef 11.5.0 built in), OpenSearch 3.3.2, Python 3.13, scapy 2.8.0, tshark/capinfos/reordercap 4.2.2, zstd, and Playwright (screenshots). The output was captured on the afternoon of 2026-12-13 (KST).
 - Official Arkime documentation: [FAQ (supported search engine versions, loading pcaps)](https://arkime.com/faq), [Arkime 5 release notes](https://arkime.com/release-v5), [Arkime 6 release notes](https://arkime.com/release-v6), [Arkime 7 (RC) release notes](https://arkime.com/release-v7), [settings](https://arkime.com/settings).
-- In this series: [Lesson 1.11](../part-1/network-evidence-acquisition.md) (evidence acquisition and hashing), [Lesson 2.8](../part-2/zeek.md) (Zeek and JA3), [Lesson 2.13](../part-2/elastic-stack-sof-elk.md) (the Elastic Stack), [Lesson 3.1](../part-3/netflow-concepts.md) (flow records), [Lesson 4.8](cli-tools.md) (command-line tools such as editcap and reordercap) and [Lesson 4.9](cli-intrusion-lab.md) (a command-line intrusion analysis). Next up, [Lesson 4.11](arkime-lab.md) is a proper hunting lab in Arkime.
+- In this series: [Lesson 1.11](../part-1/network-evidence-acquisition.md) (evidence acquisition and hashing), [Lesson 2.8](../part-2/zeek.md) (Zeek and JA3), [Lesson 2.13](../part-2/elastic-stack-sof-elk.md) (the Elastic Stack), [Lesson 3.1](../part-3/netflow-concepts.md) (flow records), [Lesson 1.14](../part-1/working-environment-tips.md#cyberchef) (CyberChef recipes), [Lesson 4.8](cli-tools.md) (command-line tools such as editcap and reordercap) and [Lesson 4.9](cli-intrusion-lab.md) (a command-line intrusion analysis). Next up, [Lesson 4.11](arkime-lab.md) is a proper hunting lab in Arkime.
 
 !!! note "About this page"
     A personal study note, rewritten from scratch from a range of learning materials. The lab capture was built with the script on this page, and the output and screenshots were obtained in this environment. The case, names and addresses are hypothetical.

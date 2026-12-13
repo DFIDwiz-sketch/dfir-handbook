@@ -13,12 +13,12 @@ tags:
     - **Arkime**가 무엇이고, 세 부품(**capture**, **OpenSearch/Elasticsearch**, **viewer**)이 어떻게 나뉘어 일하는지
     - 증거 pcap을 **해시 → 태그를 붙여 적재(`capture -R … --copy -t …`)** 하는 흐름과, Arkime가 보관하는 사본이 원본과 어떻게 다른지
     - 세션 화면과 **SPI**(Session Profile Information), 그리고 **검색 문법**(토큰·목록·와일드카드·정규식·IP·숫자·날짜·`EXISTS!`)
-    - 세션에서 **파일과 이미지 꺼내기**(`.pellet`), **세션 pcap·CSV 내보내기**와 해시 기록, **기록(History)** 으로 남는 조사 행적
+    - 세션에서 **파일과 이미지 꺼내기**(`.pellet`), 내장 **CyberChef**로 여러 겹의 인코딩 풀기, **세션 pcap·CSV 내보내기**와 해시 기록, **기록(History)** 으로 남는 조사 행적
     - **연결(Connections)** 그래프와 **사냥(Hunt)**: SPI에 없는 내용을 원본 패킷에서 찾기
     - JA3·JA4·HASSH 같은 **지문**과 GeoIP·WISE 같은 **보강(enrichment)**
 
 !!! note "실습 환경과 표기"
-    이 작업 환경(Ubuntu 24.04)에 **Arkime 6.9.3**(2026-12-10 배포된 안정판)과 **OpenSearch 3.3.2**를 설치해 직접 실행했어요. **(직접 실행 결과)** 는 2026-12-13 오후(KST)에 얻었습니다. 화면은 Arkime의 **한국어 번역 UI**로 찍었는데, 메뉴와 버튼은 한국어로 나오고 표의 열 이름이나 필드 이름은 영어 그대로예요. 사례는 **(가상 사례)** 이고, 이름과 주소는 모두 지어낸 것이에요. 실습 캡처는 이 페이지의 스크립트로 만들었습니다.
+    이 작업 환경(Ubuntu 24.04)에 **Arkime 6.9.3**(2026-12-10 배포된 안정판)과 **OpenSearch 3.3.2**를 설치해 직접 실행했어요. **(직접 실행 결과)** 는 2026-12-13 오후(KST)에 얻었고, CyberChef·검색 문법 세부·Hunt 삭제 부분은 같은 날 밤(KST)에 같은 데이터로 다시 확인해 보탰습니다. 화면은 Arkime의 **한국어 번역 UI**로 찍었는데, 메뉴와 버튼은 한국어로 나오고 표의 열 이름이나 필드 이름은 영어 그대로예요. 사례는 **(가상 사례)** 이고, 이름과 주소는 모두 지어낸 것이에요. 실습 캡처는 이 페이지의 스크립트로 만들었습니다.
 
 ## 1. 왜 Arkime인가 { #why }
 
@@ -58,8 +58,8 @@ flowchart LR
 
 - **강점**: 무료이고, 대규모로 키울 수 있고, 전체 패킷과 빠른 검색을 한 화면에서 제공해요. 세션 단위 내보내기가 쉬워서, 큰 데이터에서 필요한 부분만 골라 다른 도구로 넘기는 **데이터 축소**에 특히 좋아요.
 - **실시간 수집의 부담**: 트래픽이 많으면 프로토콜 파서가 따라가지 못해 **데이터를 놓칠 수 있어요**. 처리량에 맞춰 장비와 설정을 설계해야 해요.
-- **프로토콜 지원 범위**: Wireshark나 상용 제품보다 파싱하는 프로토콜이 적어요. 흔치 않은 프로토콜은 기본 지원이 없고, 추가하려면 개발이 필요해요. (Arkime 6은 프로토콜 파서를 Python으로도 쓸 수 있게 했어요.)
-- **운영 난도**: 환경이 크고 다양할수록 capture와 검색 엔진을 함께 조정하는 지식이 필요해요. 도움은 주로 공식 Slack과 GitHub Discussions 같은 커뮤니티에서 받아요.
+- **프로토콜 지원 범위**: Wireshark나 상용 제품보다 파싱하는 프로토콜이 적어요. 흔치 않은 프로토콜은 기본 지원이 없고, 추가하려면 개발이 필요해요. (Arkime 6은 프로토콜 파서를 Python으로도 쓸 수 있게 했어요. 다만 같은 릴리스 노트에 따르면 `disablePython` 설정의 기본값이 `true`라서, 쓰려면 이 설정부터 바꿔야 해요.)
+- **운영 난도**: 환경이 크고 다양할수록 capture와 검색 엔진을 함께 조정하는 지식이 필요해요. 도움은 주로 공식 Slack과 GitHub Discussions 같은 커뮤니티에서 받아요. 공식 문서에는 유료 지원 안내가 없고, 커뮤니티 도움은 응답 시간을 보장하지 않아요(SLA 없음). 업무에 필요한 수준의 지원이 있어야 한다면 Arkime 운영 경험이 있는 외부 업체를 찾는 경우도 있어요.
 
 ## 4. 실습 환경 만들기 { #lab-setup }
 
@@ -357,18 +357,34 @@ $ curl -s --digest -u analyst1:lab410pw 'http://localhost:8005/api/files?length=
 
 ## 7. 세션 화면과 SPI { #sessions }
 
+!!! tip "[보충] viewer의 탭 한눈에 보기(6.9.3 한국어 화면 기준)"
+    | 탭 | 하는 일 |
+    |---|---|
+    | **세션** | 세션 목록과 펼친 SPI·패킷. 화면의 중심이에요. |
+    | **SPI 뷰** | 필드별로 어떤 값이 몇 번 나왔는지 모아 보여 줘요. 값을 누르면 검색식에 더해져요. |
+    | **SPI 그래프** | 고른 필드의 값마다 시간에 따른 그래프를 그려요. |
+    | **연결** | 두 필드 값의 관계 그래프(11절). |
+    | **사냥(Hunt)** | 원본 패킷 검색 작업(12절). `packetSearch` 권한이 있어야 해요. |
+    | **파일** | 적재·보관된 pcap 파일 목록(6절). |
+    | **통계** | 처리한 데이터와 검색 클러스터의 상태. |
+    | **기록** | 조사 계정이 본 화면과 부른 API의 기록(10절). |
+    | **설정** | 로그인한 사용자의 화면 설정(열 배치, 시간대 표시 등). 관리자에게는 사용자 관리 화면도 있어요. |
+
+    SPI 뷰와 SPI 그래프는 4.11강 실습에서 본격적으로 써요. 왼쪽 위 올빼미 아이콘의 도움말에는 **알려진 필드 전체 목록**이 있어서, 새 버전에서 어떤 프로토콜 필드가 늘었는지 확인할 때도 좋아요.
+
 ![Arkime 세션 화면: tags == case-2026-114, 14:00–14:20](../../../assets/network-forensics/arkime-sessions-ko.png)
 
 - **한 줄이 한 세션**이에요. Arkime는 대화의 양쪽 방향을 **하나의 기록으로 합쳐요**. 그래서 클라이언트 쪽 값과 서버 쪽 값을 한 번에 조건으로 걸 수 있어요. 패킷 단위로 맞추는 Wireshark나, 한 방향씩 기록하는 NetFlow(3.1강)와 다른 점이에요.
 - 위쪽 그래프는 시간대별 세션·패킷·바이트 수예요. 그래프에서 구간을 골라 시간 범위를 좁힐 수 있어요. 이 설치본은 시간 범위가 30일 이상이면 그래프를 숨기도록 설정돼 있어서, 시간 범위를 정하기 전에는 "시각화 데이터 가져오기" 버튼이 대신 보였어요.
 - **시각은 브라우저의 시간대로 보여요.** 저장된 값은 UTC(05:00–05:20)이지만 이 화면은 KST 브라우저라 14:00–14:20으로 나와요. 보고서에 옮길 때 어느 시간대인지 꼭 적어요.
 - 줄 왼쪽의 **+** 를 누르면 그 세션의 SPI가 펼쳐져요. 펼친 값은 눌러서 바로 검색식에 더할 수 있어요.
+- **열은 바꿀 수 있어요.** 표 머리글 오른쪽의 열 버튼(가시 열 전환)에서 필드를 검색해 열로 더하고, 열 머리글 메뉴의 **열 숨기기**로 빼요. 자주 쓰는 배치는 **사용자 지정 열 레이아웃**으로 저장해 두고 불러 쓸 수 있어요. 예를 들어 HTTP를 볼 때는 `http.user-agent`, `http.statuscode` 열을 더해 두면 목록만 훑어도 패턴이 보여요.
 
 ![세션 펼치기: SPI와 패킷, gzip 본문을 풀어 본 모습](../../../assets/network-forensics/arkime-session-detail-ko.png)
 
 - 위쪽은 SPI예요. IP·포트·바이트 같은 일반 정보에 더해, Arkime가 파싱하는 프로토콜(DNS, HTTP, SMB, TLS 등)은 필드가 훨씬 많아요. 여기서는 응답 헤더, 서버 버전, **Body MD5s**(본문 해시), libfile content type(`application/x-gzip`)이 보여요.
 - **SPI는 적재할 때 만들어져 검색 엔진에 저장돼요.** 그래서 검색이 빠르고, **원본 pcap이 사라져도 SPI는 남아요**(12절에서 확인).
-- 아래쪽은 원본 패킷이에요. pcap이 아직 있어야 보여요. 이 응답은 gzip으로 압축돼 있었는데, **패킷 옵션 → 압축 해제 활성화**를 켜자 HTML이 바로 읽혔어요.
+- 아래쪽은 원본 패킷이에요. pcap이 아직 있어야 보여요. Wireshark처럼 **출발지(클라이언트) 쪽은 빨간색, 목적지(서버) 쪽은 파란색**으로 나와서 방향을 바로 구별할 수 있어요. 이 응답은 gzip으로 압축돼 있었는데, **패킷 옵션 → 압축 해제 활성화**를 켜자 HTML이 바로 읽혔어요.
 
 ## 8. 검색 문법 { #query }
 
@@ -382,9 +398,9 @@ Wireshark처럼 Arkime에도 자기 검색 문법이 있어요. 다만 **Wiresha
 | `[a, b]` | 같은 필드에 대한 OR의 줄임 | `host.dns == [weather.example, intranet.corp.example]` |
 | `*` | 와일드카드(아무 글자 0개 이상) | `host.dns == *.newsportal.example` |
 | `/정규식/` | 정규식(값 전체에 맞춰야 함) | `host.dns == /.*cloud.*/` |
-| IP 필드 | 전체·일부 주소, CIDR, `주소:포트` | `ip.src == 10.10.6.0/24`, `ip.dst == 198.51.100.44:80` |
+| IP 필드 | 전체·일부 주소, CIDR, `주소:포트`, 목록 | `ip.src == 10.10.6.0/24`, `ip.dst == 198.51.100.44:80`, `ip.dst == [198.51.100.44:80, 10.10.1.22]` |
 | 숫자 필드 | `>`, `<`, `>=`, `<=` | `bytes > 5000` |
-| 날짜 필드 | 같음·범위 비교 | `starttime >= "2026/11/24 05:10:00"` |
+| 날짜 필드 | 같음·범위 비교, 지금 기준 상대 시각 | `starttime >= "2026/11/24 05:10:00"`, `starttime >= "-30d"` |
 
 viewer API로 같은 데이터에 여러 식을 던져, 맞는 세션 수를 셌어요. 쓴 도우미 스크립트는 아래에 있어요.
 
@@ -436,12 +452,30 @@ viewer API로 같은 데이터에 여러 식을 던져, 맞는 세션 수를 셌
 
 여기서 눈여겨볼 점이 몇 가지 있어요.
 
-- **토큰 검색은 `.tokens` 필드로 해요.** 오래된 자료는 "Arkime가 문자열을 `.`, `-`, `/` 같은 구분자로 잘라(토큰화) 색인하므로 `www.example.org`는 `www`나 `example`로도 찾힌다"고 설명해요. 그런데 이 환경의 6.9.3에서 `host.dns == newsportal`은 **0개**였고, `host.dns.tokens == newsportal`이 **27개**를 찾았어요. 호스트 필드 자체는 값 전체로 맞추고, 토큰으로 찾고 싶을 때는 `.tokens`가 붙은 필드를 쓰면 돼요.
+- **토큰 검색은 `.tokens` 필드로 해요.** 흔히 "Arkime가 문자열을 `.`, `-`, `/` 같은 구분자로 잘라(토큰화) 색인하므로 `www.example.org`는 `www`나 `example`로도 찾힌다"고 설명해요. 그런데 이 환경의 6.9.3에서 `host.dns == newsportal`은 **0개**였고, `host.dns.tokens == newsportal`이 **27개**를 찾았어요. 호스트 필드 자체는 값 전체로 맞추고, 토큰으로 찾고 싶을 때는 `.tokens`가 붙은 필드를 쓰면 돼요.
 - **`?` 와일드카드는 `*`와 함께 있어야 동작했어요.** `host.dns == weathe?.example`은 0개, `"weathe?.example*"`은 10개였어요. 이 버전의 검색식 해석기(`arkimeparser.js`)를 보니, 값에 `*`가 있을 때만 와일드카드 검색으로 바꾸고 그때 `?`가 한 글자로 처리돼요. `?`만 있으면 그냥 글자로 취급돼요.
 - **정규식은 값 전체에 맞춰요.** `/cloud/`가 아니라 `/.*cloud.*/`처럼 앞뒤를 열어 줘야 해요. 엔진은 OpenSearch/Elasticsearch의 정규식이라 PCRE만큼 기능이 많지 않아요.
 - **날짜 문자열의 시간대를 확인해요.** API로 실행한 이 환경에서는 `"2026/11/24 05:10:00"`이 UTC로 해석돼 66개가 나왔고, 같은 순간을 KST로 쓴 `"2026/11/24 14:10:00"`은 0개였어요. 화면에서는 위쪽의 시작·종료 칸으로 범위를 정하는 편이 헷갈리지 않아요.
 - **`http.uri`에는 호스트 이름이 앞에 붙어 저장돼요**(`cdn.newsportal.example/img/logo.png`). 그래서 `/img/logo.*`로는 안 찾히고 `*/img/logo.*`로 찾아야 했어요.
 - **`host.http`에는 TLS의 SNI도 들어가요.** `host.http == sync.cloudnote-app.example`은 평문 HTTP 1개와 TLS 9개, 모두 10개를 찾았어요.
+- **대소문자는 필드마다 달라요.** 호스트 이름처럼 **소문자로 바꿔 색인하는 필드**는 검색어도 소문자로 바꿔 맞춰서, 대문자로 써도 찾혀요. SSH 버전 문자열도 소문자로 저장돼요(13절 결과의 `ssh-2.0-openssh_9.6p1 …`). 반면 `http.user-agent`는 받은 그대로 저장돼서 **대소문자가 정확해야** 찾혀요.
+- **상대 시각**도 쓸 수 있어요. `"-30d"`는 "지금부터 30일 전"이에요. 데이터가 약 19일 전 것이라 `-30d`는 146개 전부, `-1d`는 0개였어요. 시간 범위 칸과 함께 쓸 때는 둘 다 걸린다는 점을 기억해요.
+- **IP 목록에는 `주소:포트`도 섞을 수 있어요.** `ip.dst == [198.51.100.44, 10.10.1.22]`는 11개(TLS 9 + HTTP 1 + SSH 1), `[198.51.100.44:80, 10.10.1.22]`는 2개였어요.
+
+**(직접 실행 결과)**
+
+```text
+# 146 sessions match: starttime >= "-30d"
+# 0 sessions match: starttime >= "-1d"
+# 11 sessions match: ip.dst == [198.51.100.44, 10.10.1.22]
+# 2 sessions match: ip.dst == [198.51.100.44:80, 10.10.1.22]
+# 10 sessions match: host.dns == WEATHER.EXAMPLE
+# 10 sessions match: host.http == SYNC.CLOUDNOTE-APP.EXAMPLE
+# 1 sessions match: ssh.ver == "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.8"
+# 1 sessions match: ssh.ver == "ssh-2.0-openssh_9.6p1 ubuntu-3ubuntu13.8"
+# 1 sessions match: http.user-agent == "python-requests/2.32.3"
+# 0 sessions match: http.user-agent == "PYTHON-REQUESTS/2.32.3"
+```
 
 ```text
 # 10 sessions match: host.http == sync.cloudnote-app.example
@@ -491,6 +525,61 @@ export/logo.png.pellet: PNG image data, 120 x 60, 8-bit/color RGB, non-interlace
 - 받은 파일의 MD5가 SPI에 색인된 `http.md5`와 **같았고**, 생성 스크립트가 만든 PNG의 MD5와도 같았어요.
 - `http.md5`는 **전송된 그대로의 본문** 해시예요. gzip으로 보낸 페이지의 `a3fb059f…`는 압축된 바이트의 MD5였어요(풀어낸 HTML의 MD5와 다름). 다른 도구로 뽑은 파일과 비교할 때 이 차이를 기억해요.
 - POST 세션처럼 요청과 응답 모두 본문이 있으면 MD5가 두 개 기록돼요.
+
+### CyberChef로 이어서 풀기 { #cyberchef }
+
+압축 해제나 이미지 표시로 풀리지 않는 내용도 많아요. Base64 안에 gzip이 들어 있거나, XOR로 가린 본문이거나, 여러 겹으로 감싼 웹 셸 통신 같은 것들이에요. 이럴 때는 **CyberChef**로 넘겨요. CyberChef는 영국 GCHQ가 공개한 디코딩 도구이고, 연산을 차례로 쌓는 **레시피** 개념은 [1.14강](../part-1/working-environment-tips.md#cyberchef)에서 봤어요.
+
+**Arkime viewer에는 CyberChef가 함께 들어 있어요.** 이 환경의 6.9.3에는 `viewer/public/CyberChef_v11.5.0.zip`(CyberChef 11.5.0)이 있었고, viewer가 이 파일을 직접 내줘요. 세션을 펼친 뒤 **패킷 옵션 → CyberChef로 출발지 패킷 열기** 또는 **CyberChef로 목적지 패킷 열기**를 고르면 새 탭에 열려요. 같은 줄의 **UnXOR Brute GZip Header**, **UnXOR**, **Unbase64** 버튼은 화면 안에서 바로 해 보는 간단한 디코더예요.
+
+![패킷 옵션 메뉴의 CyberChef 항목](../../../assets/network-forensics/arkime-cyberchef-menu-ko.png)
+
+열리는 방식은 이래요(viewer 코드 `apiMisc.js`, `public/cyberchef.html`에서 확인).
+
+- viewer가 `/cyberchef/<노드>/session/<세션 ID>?type=src` 또는 `type=dst`로 그 세션의 **한쪽 방향 데이터를 이어 붙여 16진수 문자열로** 돌려줘요. 출발지(`src`)는 클라이언트가 보낸 쪽, 목적지(`dst`)는 서버가 보낸 쪽이에요. 패킷 헤더는 빠지고 TCP 내용만 들어가요.
+- CyberChef 페이지가 이 값을 입력 칸에 넣고, 레시피에 **From Hex**를 미리 넣어 둬요. 그래서 열자마자 원래 바이트가 보여요.
+- 이 경로는 **`hidePcap`이나 `disablePcapDownload`가 걸린 계정에는 막혀요.** 실습에서 `--disablePcapDownload` 계정과 `--hidePcap` 계정으로 같은 주소를 불러 보니 둘 다 `You do not have permission to access this resource`가 나왔어요. 패킷 내용을 못 보게 한 사람이 CyberChef로 돌아서 보는 일은 없다는 뜻이에요.
+
+9절의 gzip 페이지(`www.newsportal.example/today`)의 응답 쪽을 열고, 레시피에 **Strip HTTP headers → Gunzip**을 더했어요.
+
+![내장 CyberChef: From Hex → Strip HTTP headers → Gunzip으로 압축된 응답 본문을 푼 모습](../../../assets/network-forensics/arkime-cyberchef-ko.png)
+
+**(직접 실행 결과)**
+
+```text
+Recipe (Save recipe → Clean JSON)
+[
+  { "op": "From Hex", "args": ["Auto"] },
+  { "op": "Strip HTTP headers", "args": [] },
+  { "op": "Gunzip", "args": [] }
+]
+Output: <html><head><title>Newsportal - Today</title></head><body><p>Story 0: markets, weather and sport round-up ...
+Output after adding MD5 to the end of the recipe: 925db111c59183c20a7fdb4cecb40ae8
+```
+
+CyberChef의 결과를 명령줄로 따로 확인했어요. viewer가 CyberChef에 넘긴 데이터를 그대로 받아 파이썬으로 풀었어요(세션 ID는 적재할 때마다 달라져요).
+
+```sh
+curl -s --digest -u analyst1:<비밀번호> \
+  'http://localhost:8005/cyberchef/arkime-lab/session/3@261124-MAh1_yyQ2XJKOohfLLKxT_2U?type=dst' > cc_dst.json
+python3 -c '
+import sys, json, gzip, hashlib
+raw = bytes.fromhex(json.load(open(sys.argv[1]))["data"])
+head, body = raw.split(b"\r\n\r\n", 1)
+html = gzip.decompress(body)
+print("dst bytes", len(raw), "| body md5", hashlib.md5(body).hexdigest(), "| gunzip md5", hashlib.md5(html).hexdigest(), len(html), "bytes")' cc_dst.json
+```
+
+**(직접 실행 결과)**
+
+```text
+dst bytes 418 | body md5 a3fb059f8a3f1cad267113f7b2789407 | gunzip md5 925db111c59183c20a7fdb4cecb40ae8 4322 bytes
+```
+
+- 압축된 본문의 MD5(`a3fb059f…`)는 SPI의 **Body MD5s**와 같고, 풀어낸 HTML의 MD5(`925db111…`)는 CyberChef 레시피 끝에 **MD5**를 더해 얻은 값과 같았어요. 화면에서 푼 결과를 보고서에 쓸 때는 이렇게 **다른 도구로 한 번 더 맞춰 보면** 근거가 단단해져요.
+- **레시피는 기록으로 남겨요.** 레시피 저장(Save recipe) 창에서 Chef 형식, JSON, 딥 링크(URL)로 복사할 수 있어요. 어떤 순서로 풀었는지 보고서에 그대로 붙이면 다른 사람이 같은 결과를 재현할 수 있어요.
+- **민감한 데이터는 내장판에서만 다뤄요.** 인터넷에 공개된 CyberChef 사이트는 편하지만, 사건 데이터를 남의 서버에 올린 페이지에 붙여 넣는 건 피하는 게 원칙이에요. 내장판은 viewer가 파일을 내주는 방식이라, 이 화면을 열고 레시피를 돌리는 동안 브라우저가 viewer 말고 다른 곳으로 보낸 요청은 없었어요(Playwright로 요청을 모두 기록해 확인). 따로 쓰고 싶으면 공식 ZIP을 받아 오프라인으로 열면 돼요.
+- CyberChef에 넘어가는 건 **한 방향 전체를 이어 붙인 데이터**예요. 한 연결 안에 요청·응답이 여러 번 오가면(keep-alive) 여러 응답이 한 덩어리로 들어오니, 레시피 앞에 필요한 부분을 잘라 내는 단계가 필요할 수 있어요.
 
 ## 10. 세션 내보내기와 증거 관리 { #export }
 
@@ -559,6 +648,14 @@ login.saas-office.example            6  ...
 - **한 대만 묻는 이름**이 두 개 있어요. `sync.cloudnote-app.example`은 `10.10.6.23` 혼자 20분 동안 10번 물었고, `updates.vendor.example`은 `10.10.6.25`가 한 번 물었어요. "한 대만"이라는 사실만으로 나쁘다고 볼 수는 없어요. 반복되는 패턴, 지문(13절), 내용(12절)을 더해 판단해요.
 - 다른 조합도 얼마든지 돼요. `ip.src`–`ip.dst`(누가 누구와), `ip.src`–`host.http`(누가 어느 웹사이트에), SMB 사용자–파일 이름 같은 식으로요.
 
+그래프 위쪽의 조절 항목도 알아 두면 좋아요(화면의 도움말 문구 기준).
+
+- **노드/링크 가중치**: 노드 크기와 **링크 굵기**를 정하는 기준이에요. 기본값은 세션 수라서, 굵은 선일수록 두 값이 함께 나온 세션이 많다는 뜻이에요. 바이트나 패킷으로 바꿔 "양이 많은 관계"를 볼 수도 있어요.
+- **최소 연결**: 이 수보다 세션이 적은 관계는 숨겨요. 그래프가 너무 빽빽할 때 써요.
+- **쿼리 크기**: 그래프에 그릴 연결 수예요. 기본값이 **100**이라 큰 데이터에서는 일부만 보여요. 4.11강처럼 수천으로 늘리되, 너무 크게 잡으면 화면이 느려져요.
+- **기준점(Baseline)**: 지금 시간 범위 **앞의 기간**을 기준으로 따로 검색해, 노드마다 기준 기간에도 있었는지에 따라 보이거나 숨길 수 있게 해 줘요. "그전에는 없던 상대"를 찾을 때 좋아요.
+- 노드 정보 창의 **노드 숨기기**로 이미 확인한 노드를 치워 가며 볼 수 있어요. 노드를 끌어 둔 자리는 위쪽 버튼으로 풀 수 있어요.
+
 ## 12. 사냥(Hunt): 원본 패킷에서 찾기 { #hunt }
 
 SPI는 빠르지만 **색인한 필드만** 찾을 수 있어요. 요청 본문 속 글자처럼 색인되지 않은 내용은 SPI 검색으로 안 보여요. 이럴 때 **Hunt**를 써요. 세션 검색으로 고른 세션들의 **원본 pcap을 다시 열어** 글자나 바이트 패턴을 찾는 작업이에요.
@@ -617,6 +714,33 @@ name=q4-forecast status=finished search='Q4-forecast' type=reassembled searched=
 - SPI 검색(`http.uri == *Q4-forecast*`)은 **인트라넷 열람 1건**만 찾았어요. 업로드 요청의 URI는 `/api/v2/upload`라서 파일 이름이 SPI에 없었거든요.
 - Hunt는 146개 세션의 패킷을 모두 훑어 **2건**을 찾았어요. 두 번째가 `10.10.6.23`이 외부로 보낸 **업로드 본문**이에요.
 - Hunt가 맞춘 세션에는 **`huntName`과 `huntId`** 필드가 붙어요. 이 값은 SPI에 저장되므로 이후 `huntName == q4-forecast`로 바로 검색할 수 있어요.
+- **Hunt 작업을 지워도 이 필드는 남아요.** 다시 돌린 Hunt(`huntId` `2CArcKIBR9cFTXilFeSq`)를 API로 지워 Hunt 목록이 0개가 된 뒤에도, `huntName`·`huntId` 검색은 그대로 2개를 찾았어요. 작업 목록을 정리해도 "어느 세션이 걸렸는지"는 세션 쪽에 남는다는 뜻이에요.
+
+??? example "delhunt.py (API로 Hunt 작업 하나를 지우는 도우미)"
+    ```python
+    #!/usr/bin/env python3
+    """delhunt.py: delete one Arkime hunt job by id (the session fields it added stay).   Usage: python3 delhunt.py HUNT_ID"""
+    import sys, json, urllib.request, http.cookiejar
+    BASE = 'http://localhost:8005'
+    pm = urllib.request.HTTPPasswordMgrWithDefaultRealm(); pm.add_password(None, BASE, 'analyst1', 'lab410pw')
+    jar = http.cookiejar.CookieJar()
+    op = urllib.request.build_opener(urllib.request.HTTPDigestAuthHandler(pm), urllib.request.HTTPCookieProcessor(jar))
+    op.open(BASE + '/api/hunts?history=false').read()          # hands us the ARKIME-COOKIE token
+    tok = next(c.value for c in jar if c.name == 'ARKIME-COOKIE')
+    req = urllib.request.Request(BASE + '/api/hunt/' + sys.argv[1], method='DELETE', headers={'x-arkime-cookie': tok})
+    print(op.open(req).read().decode())
+    print('remaining hunts:', len(json.load(op.open(BASE + '/api/hunts?history=true&length=100'))['data']))
+    ```
+
+**(직접 실행 결과)**
+
+```text
+$ python3 delhunt.py 2CArcKIBR9cFTXilFeSq      # DELETE /api/hunt/<id>
+{"success":true,"text":"Deleted hunt successfully","i18n":"api.hunts.deleted"}
+remaining hunts: 0
+# 2 sessions match: huntName == q4-forecast
+# 2 sessions match: huntId == 2CArcKIBR9cFTXilFeSq
+```
 
 원본 pcap이 없어지면 어떻게 되는지도 확인했어요. 보관 폴더의 파일을 잠시 다른 곳으로 옮기고 같은 일을 해 봤어요.
 
@@ -665,7 +789,7 @@ Arkime는 파싱하면서 여러 **지문**을 계산해 SPI에 넣어요.
 
 **보강**은 바깥 정보를 SPI에 덧붙이는 기능이에요.
 
-- **GeoIP·ASN**: 로컬에 둔 MaxMind 데이터베이스로 IP의 국가와 AS를 붙여요. MaxMind 라이선스 때문에 Arkime와 함께 배포할 수 없어서, 무료 계정과 라이선스 키를 만들어 직접 받아야 해요. 이 실습은 설정하지 않아서 capture 로그에 `No Geo Country file could be loaded` 경고가 나오고 국가 필드가 비어 있었어요.
+- **GeoIP·ASN**: 로컬에 둔 MaxMind 데이터베이스로 IP의 국가와 AS를 붙여요. MaxMind 라이선스 때문에 Arkime와 함께 배포할 수 없어서, 무료 계정과 라이선스 키를 만들어 직접 받아야 해요. 이 실습은 설정하지 않아서 capture 로그에 `No Geo Country file could be loaded` 경고가 나오고 국가 필드가 비어 있었어요. 받아 두면 끝이 아니라 **주기적으로 갱신**해야 해요. `/opt/arkime/bin/arkime_update_geo.sh`는 OUI 파일을 받고, MaxMind의 `geoipupdate` 프로그램이 설치돼 있으면 그것도 실행해요. 이 스크립트를 cron 같은 예약 작업에 걸어 두는 방식이 흔해요.
 - **Yara·Suricata**: 같은 장비에서 돌리면 Yara 규칙이나 Suricata 경보를 해당 세션의 SPI에 남길 수 있어요.
 - **WISE**("With Intelligence See Everything"): IP·도메인·이메일·파일 해시·URL 같은 값을 외부 위협 정보 서비스나 **내부 데이터**(다른 검색 색인, Redis, LDAP, 로컬 JSON·CSV 파일 등)에 물어보고 결과를 SPI에 붙여요. 내부 자료를 쓰면 민감한 값을 바깥 서비스에 보내지 않고도 보강할 수 있어요.
 
@@ -681,8 +805,8 @@ Arkime는 파싱하면서 여러 **지문**을 계산해 SPI에 넣어요.
 
 - Arkime는 **capture**(파싱·SPI·pcap 기록), **OpenSearch/Elasticsearch**(SPI 저장·검색), **viewer**(웹 화면·API) 세 부품으로 이뤄지고, 부품마다 따로 늘릴 수 있어요. 지금 이름과 경로는 `/opt/arkime/…`예요.
 - 증거는 **해시 → `capture -R … --copy -t 사건번호 -t 위치`** 순서로 적재해요. 보관 사본은 zstd로 다시 쓴 작업용 사본이라 원본과 해시·파일 경계가 달라요(패킷 내용은 같음).
-- 한 줄은 **양방향을 합친 세션**이고, 펼치면 SPI와 패킷이 보여요. 압축 해제, 이미지 및 파일 표시(`.pellet`)로 내용을 바로 확인하고, 받은 파일의 해시를 `http.md5`와 맞춰 볼 수 있어요.
-- 검색 문법은 `==`·`!=`·`&&`·`||`·`EXISTS!`·목록·와일드카드·정규식·CIDR·`주소:포트`·숫자 범위를 지원해요. 6.9.3에서 토큰 검색은 `.tokens` 필드로, `?`는 `*`와 함께일 때만 동작했어요.
+- 한 줄은 **양방향을 합친 세션**이고, 펼치면 SPI와 패킷이 보여요. 압축 해제, 이미지 및 파일 표시(`.pellet`)로 내용을 바로 확인하고, 받은 파일의 해시를 `http.md5`와 맞춰 볼 수 있어요. 더 복잡한 인코딩은 내장 **CyberChef**에 한 방향의 데이터를 넘겨 레시피로 풀고, 레시피와 결과 해시를 기록해요.
+- 검색 문법은 `==`·`!=`·`&&`·`||`·`EXISTS!`·목록·와일드카드·정규식·CIDR·`주소:포트`·숫자 범위를 지원해요. 6.9.3에서 토큰 검색은 `.tokens` 필드로, `?`는 `*`와 함께일 때만 동작했어요. 날짜는 `"-30d"` 같은 상대 시각도 되고, 대소문자 구분은 필드마다 달라요.
 - 내보낸 pcap은 순서가 섞이고 **다시 내보내면 해시가 달라질 수 있어** 즉시 해시를 기록해야 해요. 기록(History)이 조사 행적을 남겨요.
 - **연결**은 두 필드의 관계를, **Hunt**는 SPI에 없는 내용을 원본 pcap에서 찾아 `huntName`·`huntId`로 남겨요. pcap이 사라지면 SPI만 남고 내용은 볼 수 없어요.
 - JA3·JA3S·JA4·HASSH 지문과 GeoIP·Yara·Suricata·WISE 보강이 SPI를 더 풍부하게 해요.
@@ -716,9 +840,9 @@ Arkime는 파싱하면서 여러 **지문**을 계산해 SPI에 넣어요.
 
 ## 참고 자료 { #references }
 
-- 작업 환경에서 쓴 도구: Arkime 6.9.3(2026-12-10 배포), OpenSearch 3.3.2, 파이썬 3.13, scapy 2.8.0, tshark·capinfos·reordercap 4.2.2, zstd, Playwright(화면 캡처). 실행 결과는 2026-12-13 오후(KST)에 얻었습니다.
+- 작업 환경에서 쓴 도구: Arkime 6.9.3(2026-12-10 배포, CyberChef 11.5.0 내장), OpenSearch 3.3.2, 파이썬 3.13, scapy 2.8.0, tshark·capinfos·reordercap 4.2.2, zstd, Playwright(화면 캡처). 실행 결과는 2026-12-13 오후(KST)에 얻었습니다.
 - Arkime 공식 문서: [FAQ(지원 검색 엔진 버전, pcap 적재)](https://arkime.com/faq), [Arkime 5 릴리스 노트](https://arkime.com/release-v5), [Arkime 6 릴리스 노트](https://arkime.com/release-v6), [Arkime 7(RC) 릴리스 노트](https://arkime.com/release-v7), [설정 항목](https://arkime.com/settings).
-- 이 시리즈의 [1.11강](../part-1/network-evidence-acquisition.md)(증거 수집과 해시), [2.8강](../part-2/zeek.md)(Zeek와 JA3), [2.13강](../part-2/elastic-stack-sof-elk.md)(Elastic Stack), [3.1강](../part-3/netflow-concepts.md)(플로 기록), [4.8강](cli-tools.md)(editcap·reordercap 등 명령줄 도구), [4.9강](cli-intrusion-lab.md)(명령줄 침입 분석). 다음 회차 [4.11강](arkime-lab.md)에서는 Arkime로 본격적인 헌팅 실습을 해요.
+- 이 시리즈의 [1.11강](../part-1/network-evidence-acquisition.md)(증거 수집과 해시), [2.8강](../part-2/zeek.md)(Zeek와 JA3), [2.13강](../part-2/elastic-stack-sof-elk.md)(Elastic Stack), [3.1강](../part-3/netflow-concepts.md)(플로 기록), [1.14강](../part-1/working-environment-tips.md#cyberchef)(CyberChef 레시피), [4.8강](cli-tools.md)(editcap·reordercap 등 명령줄 도구), [4.9강](cli-intrusion-lab.md)(명령줄 침입 분석). 다음 회차 [4.11강](arkime-lab.md)에서는 Arkime로 본격적인 헌팅 실습을 해요.
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 실습 캡처는 이 페이지의 스크립트로 직접 만들었고, 실행 결과와 화면은 이 환경에서 직접 얻었습니다. 사례와 이름, 주소는 가상입니다.
