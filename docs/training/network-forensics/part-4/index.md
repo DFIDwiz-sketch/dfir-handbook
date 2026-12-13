@@ -24,7 +24,7 @@ tags:
 | [4.8](cli-tools.md) | A command-line toolkit: editcap, ngrep, tcpflow, foremost, tcpstat, scapy | Published |
 | [4.9](cli-intrusion-lab.md) | Lab guide: analysing an intrusion pcap with command-line tools | Published |
 | [4.10](arkime.md) | Arkime: architecture, loading pcaps, query syntax, Hunt and Connections | Published |
-| 4.11 | Lab guide: full-packet hunting with Arkime | In preparation |
+| [4.11](arkime-lab.md) | Lab: rebuilding an intrusion from two sensors with Arkime | Published |
 | 4.12 | Lab guide: processing many pcap files in a loop | In preparation |
 
 ## Back to the series { #back }
