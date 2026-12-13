@@ -17174,7 +17174,7 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">Lab environment and conventions</p>
-<p>Everything was run in the same environment as Lesson 4.10 (Ubuntu 24.04, <strong>Arkime 6.9.3</strong>, <strong>OpenSearch 3.3.2</strong>). The <strong>(hands-on output)</strong> results were captured on the evening of 13 December 2026 (KST). This time every screen and output is in <strong>UTC</strong>. We're overlaying records from two sensors and lining them up with other logs, so sticking to one time zone avoids mistakes (KST is UTC+9). The case is <strong>(hypothetical)</strong> and every name, address and account is made up. The "executable" and the "web shell" in the capture are <strong>placeholders with no working code</strong>. It's worth reading <a href="../arkime/">Lesson 4.10</a> first for installation and query syntax.</p>
+<p>Everything was run in the same environment as Lesson 4.10 (Ubuntu 24.04, <strong>Arkime 6.9.3</strong>, <strong>OpenSearch 3.3.2</strong>). The <strong>(Lab output)</strong> results were captured on the evening of 13 December 2026 (KST). This time every screen and output is in <strong>UTC</strong>. We're overlaying records from two sensors and lining them up with other logs, so sticking to one time zone avoids mistakes (KST is UTC+9). The case is <strong>(hypothetical)</strong> and every name, address and account is made up. The "executable" and the "web shell" in the capture are <strong>placeholders with no working code</strong>. It's worth reading <a href="../arkime/">Lesson 4.10</a> first for installation and query syntax.</p>
 </div>
 <h2 id="situation">1. The situation<a class="headerlink" href="#situation" title="Permanent link">¶</a></h2>
 <p><strong>(Hypothetical case)</strong> On the morning of Tuesday 1 December 2026, the administrator of the internal build portal (<code>devportal.corp.example</code>, <code>10.10.1.85:8080</code>) reported that "an unknown file appeared in the upload folder and then vanished". Because of the server's log rotation settings, only part of the web log survived. Luckily the company has two sensors that keep packets continuously.</p>
@@ -17540,7 +17540,7 @@
 </details>
 <h2 id="load">3. Getting ready: hashes, tags and loading<a class="headerlink" href="#load" title="Permanent link">¶</a></h2>
 <p>When evidence comes in, hash it first and load each sensor with <strong>its own tag</strong>. The case tag (<code>case-2026-121</code>) goes on everything, and a location tag (<code>core</code>/<code>edge</code>) goes on each sensor's file. That location tag turns out to be very handy later.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>$ sha256sum *.pcap
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>b1832f1e28ba5b9ae28e3e21db9505eea7251c49cedd57546eb126d779270552  core-sensor01_20261201T0100Z.pcap
 </span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>9e42ec0e2e412c8a774559e693b99a675d0638e38a0a81dedc3f1a145f31224f  edge-sensor01_20261201T0100Z.pcap
@@ -17552,7 +17552,7 @@
 </span><span id="__span-2-9"><a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>packet.c:786 arkime_packet_log(): packets: 14259 ... drop: 0 ...
 </span></code></pre></div>
 <p>Once loading finishes, record <strong>what came in</strong> before you start searching. I counted sessions per tag and checked the Files list.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a># 3207 sessions match: tags == case-2026-121
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a># 2202 sessions match: tags == core
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a># 1005 sessions match: tags == edge
@@ -17569,7 +17569,7 @@
 </ul>
 <h2 id="spiview">4. Step 1: get the overall shape with SPI View<a class="headerlink" href="#spiview" title="Permanent link">¶</a></h2>
 <p>When you don't know where to start, <strong>SPI View</strong> is a good place. It shows, for each indexed field, <strong>the values and how many sessions have each one</strong>. First I expanded <strong>Protocols</strong> in the <code>general</code> category and noted the session count for each protocol.</p>
-<p><strong>(Hands-on output)</strong> The same values, fetched through the API.</p>
+<p><strong>(Lab output)</strong> The same values, fetched through the API.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a># 3207 sessions in scope
 </span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>protocol
 </span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>     2299  tcp
@@ -17589,7 +17589,7 @@
 <h2 id="http-fields">5. Step 2: pick out odd values from the HTTP fields<a class="headerlink" href="#http-fields" title="Permanent link">¶</a></h2>
 <p>Next I expanded the <code>http</code> category and chose the <strong>HTTP Host</strong>, <strong>HTTP Body Magic</strong> and <strong>HTTP Useragent</strong> fields (you can find a field by typing its name in the search box inside the category). The query <code>protocols == http</code> keeps only HTTP sessions.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-lab-spiview-en.png" data-desc-position="bottom"><img alt="SPI View with the http category expanded, showing Host, Body Magic and Useragent values with session counts" src="../../../../assets/network-forensics/arkime-lab-spiview-en.png"></a></p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a># 1754 sessions in scope
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>http.statuscode
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>     1700  200
@@ -17670,7 +17670,7 @@
 </div>
 <h2 id="two-sensors">6. Step 3: an address with no name, and two sensors<a class="headerlink" href="#two-sensors" title="Permanent link">¶</a></h2>
 <p>First I checked whether this address ever appeared in a DNS answer, then split the sessions that used it as the Host by sensor.</p>
-<p><strong>(Hands-on output)</strong> <code>last=</code> is the time of the session's last packet; after that come <code>rootId</code> and <code>segmentCnt</code>.</p>
+<p><strong>(Lab output)</strong> <code>last=</code> is the time of the session's last packet; after that come <code>rootId</code> and <code>segmentCnt</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a># 0 sessions match: ip.dns == 198.51.100.61
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a># 150 sessions match: host.http == 198.51.100.61
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a># 139 sessions match: host.http == 198.51.100.61 &amp;&amp; tags == edge
@@ -17704,7 +17704,7 @@
 </div>
 <h2 id="bodymagic">7. Step 4: body magic and the downloaded file<a class="headerlink" href="#bodymagic" title="Permanent link">¶</a></h2>
 <p>Now for the response that looks like an executable.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a># 2 sessions match: http.bodymagic == application/x-dosexec
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>01:14:07Z  10.10.6.34:51537      -&gt; 10.10.1.8:3128       tcp,http    26493  ['case-2026-121', 'core']  ['f9a46e94100db17147533520f1a46efc']
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>01:14:07Z  10.10.1.8:53694       -&gt; 198.51.100.61:80     http,tcp    26463  ['case-2026-121', 'edge']  ['f9a46e94100db17147533520f1a46efc']
@@ -17721,7 +17721,7 @@
 <p>In this data the upload request (<code>POST /tools/upload.php</code>) has a body magic of <code>text/plain</code>, but that's the verdict on <strong>the server's response</strong> (<code>&lt;p&gt;Saved: …&lt;/p&gt;</code>), not on the uploaded file. Conversely, <code>text/x-php</code> means PHP source went out <strong>in a response body</strong> (we'll confirm it in step 8). To see what's inside a request body, expand the session or use Hunt.</p>
 </div>
 <p>Expand the session, then choose <strong>Packet Options → Show Images &amp; Files</strong>, and a file link replaces the response body. The download gets a <code>.pellet</code> extension, a safeguard against opening and running it by accident. I did the same thing through the API.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>id=3@261201-tQq3dTIYhYpDkY4LIrzULrTf
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>$ curl -s --digest -u analyst1:lab410pw -o export/vsc-ext-helper.bin.pellet \
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    'http://localhost:8005/api/session/arkime-lab/3@261201-tQq3dTIYhYpDkY4LIrzULrTf/body/file/1/vsc-ext-helper.bin.pellet'
@@ -17730,7 +17730,7 @@
 </span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>export/vsc-ext-helper.bin.pellet: PE32 executable (DLL) (console) Intel 80386, for MS Windows
 </span></code></pre></div>
 <p><strong>Don't rely on one tool's output.</strong> I downloaded the session pcap separately and pulled the body out with <code>tcpflow</code>, then pulled it out of the original capture with tshark, and compared hashes.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>$ curl -s --digest -u analyst1:lab410pw -o export/dl-core.pcap 'http://localhost:8005/api/sessions/pcap/dl-core.pcap?date=-1&amp;expression=http.bodymagic%20%3D%3D%20application/x-dosexec%20%26%26%20tags%20%3D%3D%20core'
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>$ capinfos -c export/dl-core.pcap | tail -1
 </span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>Number of packets:   27
@@ -17749,7 +17749,7 @@
 <h2 id="spigraph">8. Step 5: time patterns with SPI Graph<a class="headerlink" href="#spigraph" title="Permanent link">¶</a></h2>
 <p>Sometimes a <strong>graph</strong> shows a pattern faster than thousands of lines of text. Put the field name <code>http.user-agent</code> into the <strong>SPI Graph</strong> tab and you get a separate timeline of session counts for each value.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-lab-spigraph-en.png" data-desc-position="bottom"><img alt="SPI Graph timelines per HTTP Useragent value. Chrome runs for the whole two hours, the IE11 value repeats at a steady interval from 01:16, dirprobe spikes once at 01:38, and python-requests only appears between 01:47 and 02:23" src="../../../../assets/network-forensics/arkime-lab-spigraph-en.png"></a></p>
-<p><strong>(Hands-on output)</strong> Session counts, first and last times, and sources per value, gathered through the API.</p>
+<p><strong>(Lab output)</strong> Session counts, first and last times, and sources per value, gathered through the API.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Mozilla/5.0 (Windows NT 10.... sessions=1535  01:00-02:59Z  src=21 hosts
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Mozilla/5.0 (Windows NT 6.1... sessions=148   01:16-02:57Z  src=10.10.1.8,10.10.6.34
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>dirprobe/2.1                   sessions=58    01:38-01:38Z  src=10.10.6.34
@@ -17765,7 +17765,7 @@
 <h2 id="connections">9. Step 6: where this PC went, with the Connections graph<a class="headerlink" href="#connections" title="Permanent link">¶</a></h2>
 <p>I changed the query to <code>ip.src == 10.10.6.34</code> and opened the <strong>Connections</strong> tab, with <code>Src IP</code> as the source and <code>Dst IP:Dst Port</code> as the destination. Line thickness is proportional to the number of sessions.</p>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-lab-connections-en.png" data-desc-position="bottom"><img alt="Connections graph. Thick lines run from 10.10.6.34 to proxy port 3128 and portal port 8080, with thin lines to portal ports 21, 22, 80, 443, 3306 and 8443" src="../../../../assets/network-forensics/arkime-lab-connections-en.png"></a></p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>Dst IP:Dst Port        sessions     bytes
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>10.10.1.85:8080              72    100994
 </span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>10.10.1.8:3128               60    423453
@@ -17807,7 +17807,7 @@
 <p>Hover over a node or line to see its sessions and bytes, and add it straight to the query from there. The graph's <strong>Query size</strong> (100 by default) caps how many sessions are used to draw it. This PC has more than 100 sessions, so when I first called the API with the default, the portal showed <strong>too few</strong> sessions (60). The table above is the result after raising the query size to 5,000 and redrawing. Raise it when you need to, but bear in mind that very large values slow the page down.</p>
 <h2 id="probe">10. Step 7: the port check and the directory probe<a class="headerlink" href="#probe" title="Permanent link">¶</a></h2>
 <p>I looked at the sessions to the portal on ports other than 8080, and at the response codes for the <code>dirprobe</code> requests.</p>
-<p><strong>(Hands-on output)</strong> In the port check rows, the last two numbers are <code>tcpflags.syn-ack</code> and <code>tcpflags.rst</code>.</p>
+<p><strong>(Lab output)</strong> In the port check rows, the last two numbers are <code>tcpflags.syn-ack</code> and <code>tcpflags.rst</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a># 6 sessions match: ip.src == 10.10.6.34 &amp;&amp; ip.dst == 10.10.1.85 &amp;&amp; port.dst != 8080
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>01:37:43Z  10.10.6.34:46362      -&gt; 10.10.1.85:21        tcp           108  0  1
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>01:37:43Z  10.10.6.34:48796      -&gt; 10.10.1.85:22        tcp           108  1  0
@@ -17838,7 +17838,7 @@
 </ul>
 <h2 id="webshell">11. Step 8: the uploaded file and the <code>?c=</code> commands<a class="headerlink" href="#webshell" title="Permanent link">¶</a></h2>
 <p>Nine minutes after the probe, the same PC sends requests to the portal, this time with <code>python-requests</code>.</p>
-<p><strong>(Hands-on output)</strong> The top part shows the upload and the <code>text/x-php</code> response; the bottom part is the <code>?c=</code> values decoded from base64 in time order (time, response code, session bytes, decoded command).</p>
+<p><strong>(Lab output)</strong> The top part shows the upload and the <code>text/x-php</code> response; the bottom part is the <code>?c=</code> values decoded from base64 in time order (time, response code, session bytes, decoded command).</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a># 1 sessions match: http.method == POST &amp;&amp; http.uri == *upload.php
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>01:47:31Z  ['POST']  ['devportal.corp.example:8080/tools/upload.php']  ['python-requests/2.32.3']  ['text/plain']
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a># 1 sessions match: http.bodymagic == text/x-php
@@ -17867,7 +17867,7 @@
 <div class="admonition warning">
 <p class="admonition-title">Quote search values that contain <code>=</code> or <code>?</code></p>
 <p>My first attempt to find URIs containing <code>?c=</code> was unquoted and returned zero.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a># 0 sessions match: http.uri == *health-check.php?c=*
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a># 11 sessions match: http.uri == "*health-check.php?c=*"
 </span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a># 0 sessions match: http.uri == *c=*
@@ -17877,7 +17877,7 @@
 </div>
 <h2 id="database">12. Step 9: backing it up from the database side<a class="headerlink" href="#database" title="Permanent link">¶</a></h2>
 <p>The command at 01:56:42 was <code>mysqldump</code>. The command ran <strong>on the portal server</strong>, so if it really connected to the database there should be a <strong>portal → database (<code>10.10.1.86:3306</code>)</strong> session on the core sensor. The portal app normally connects to the database every 90 seconds with the same account (<code>portal_app</code>), so <strong>the account name alone won't separate them</strong>. We need to look at size.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a># 81 sessions: mysql.user == portal_app  (10.10.1.85 -&gt; 10.10.1.86:3306)
 </span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>bytes: min=1334 median=1597 max=120102
 </span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>outlier: 01:56:42Z  120102 bytes
@@ -17894,7 +17894,7 @@
 <p><strong>Same account, different shape.</strong> When a legitimate account is misused, searching by account name won't find it, but size, timing and query content change. And rather than writing "they dumped the database" based only on the web shell's response ("done"), backing it up with <strong>independent evidence from another segment</strong> (the database session) makes the conclusion much stronger.</p>
 <h2 id="follow-file">13. Step 10: following the same file by its hash<a class="headerlink" href="#follow-file" title="Permanent link">¶</a></h2>
 <p>According to the commands, the dump was archived as <code>b.tgz</code> and copied into the upload folder as <code>r.dat</code>. At 02:00:55 the PC downloaded that file (the server sent it with <strong>chunked</strong> transfer encoding). Arkime indexes the MD5 of HTTP bodies as <code>http.md5</code>, so I <strong>searched by that hash</strong>.</p>
-<p><strong>(Hands-on output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a># 3 sessions match: http.md5 == 0f94fdf15b5e1be498208ef77c6cb589
 </span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>02:00:55Z  10.10.6.34:62987      -&gt; 10.10.1.85:8080      tcp,http    44889  ['case-2026-121', 'core']  ['devportal.corp.example:8080/uploads/r.dat']
 </span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>02:02:05Z  10.10.6.34:49338      -&gt; 10.10.1.8:3128       tcp,http    44972  ['case-2026-121', 'core']  ['http://198.51.100.61/assets/c7113871/up.php']
@@ -17988,7 +17988,7 @@
 </div>
 <h2 id="export">15. Tidying up and exporting the evidence<a class="headerlink" href="#export" title="Permanent link">¶</a></h2>
 <p>Export the sessions used in the analysis as one case set and record their hashes. The query was "every session involving this PC or that external address, plus the large database session".</p>
-<p><strong>(Hands-on output)</strong> The query is <code>tags == case-2026-121 &amp;&amp; (ip == 10.10.6.34 || ip == 198.51.100.61 || mysql.user == portal_app &amp;&amp; bytes &gt; 10000)</code>.</p>
+<p><strong>(Lab output)</strong> The query is <code>tags == case-2026-121 &amp;&amp; (ip == 10.10.6.34 || ip == 198.51.100.61 || mysql.user == portal_app &amp;&amp; bytes &gt; 10000)</code>.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$ curl -s --digest -u analyst1:lab410pw -o export/case-2026-121_ws34.pcap 'http://localhost:8005/api/sessions/pcap/x.pcap?date=-1&amp;expression=...'
 </span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>$ curl -s --digest -u analyst1:lab410pw -o export/case-2026-121_ws34.csv 'http://localhost:8005/api/sessions/csv?date=-1&amp;expression=...&amp;fields=...'
 </span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>$ sha256sum export/case-2026-121_ws34.*

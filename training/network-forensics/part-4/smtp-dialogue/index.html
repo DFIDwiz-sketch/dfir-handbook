@@ -17099,10 +17099,10 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">Lab environment and notation</p>
-<p><strong>(Actual output)</strong> was produced in this working environment (Ubuntu 24.04) around midday on 2026-12-10 (KST). Two servers were run with Python's aiosmtpd 1.4.6 (one set up properly, one set up the old way), the client was <code>smtplib</code> from the Python 3.13 standard library, and the certificate was made with OpenSSL 3.0.13. Capture used dumpcap 4.2.2, and analysis used tshark 4.2.2 and Zeek 9.0.1 (the official Docker image). The case is <strong>(Hypothetical)</strong>, and every account, password and token was made up for practice.</p>
+<p><strong>(Lab output)</strong> was produced in this working environment (Ubuntu 24.04) around midday on 2026-12-10 (KST). Two servers were run with Python's aiosmtpd 1.4.6 (one set up properly, one set up the old way), the client was <code>smtplib</code> from the Python 3.13 standard library, and the certificate was made with OpenSSL 3.0.13. Capture used dumpcap 4.2.2, and analysis used tshark 4.2.2 and Zeek 9.0.1 (the official Docker image). The case is <strong>(Hypothetical)</strong>, and every account, password and token was made up for practice.</p>
 </div>
 <h2 id="situation">1. Situation: an all-staff email I never sent<a class="headerlink" href="#situation" title="Permanent link">¶</a></h2>
-<p><strong>(Hypothetical)</strong> An email titled "Please check the Q3 settlement statement" went out to all staff under the name of Han Younghee (<code>yhan@corp.example</code>) from the finance team. Opening the attached HTML file leads to an outside address dressed up as a login page. Younghee says she never sent it. The company mail server's log shows that the message didn't come in through the usual submission server (<code>smtp.corp.example</code>) but through an <strong>old relay</strong> (<code>relay-old.corp.example</code>) kept around for the multifunction printers' "scan to email" feature. Luckily, there's a capture taken in front of that server.</p>
+<p><strong>(Hypothetical)</strong> An email titled "Please check the Q3 settlement statement" went out to all staff under the name of Younghee Han (<code>yhan@corp.example</code>) from the finance team. Opening the attached HTML file leads to an outside address dressed up as a login page. Younghee says she never sent it. The company mail server's log shows that the message didn't come in through the usual submission server (<code>smtp.corp.example</code>) but through an <strong>old relay</strong> (<code>relay-old.corp.example</code>) kept around for the multifunction printers' "scan to email" feature. Luckily, there's a capture taken in front of that server.</p>
 <p>In lesson 4.1 you used headers to read <strong>where a message had been</strong>. This lesson reads <strong>the dialogue itself</strong> on a single leg: how to pull out of a capture who logged in with which account, what was attached, and from what point things are encrypted and out of sight.</p>
 <h2 id="dialogue">2. How an SMTP dialogue is structured<a class="headerlink" href="#dialogue" title="Permanent link">¶</a></h2>
 <p><strong>Analogy: lodging registered post over the phone.</strong> You ring up and the clerk answers "Such-and-such post office" (greeting). You say "This is so-and-so company, what services do you offer?" (EHLO). The clerk reels off the available services (the extension list), you give "the sender is this and the recipient is that" (the envelope), then say "I'll read out the contents now" (DATA) and read the letter to the end. To show you've finished you say "That's all" (a line with just a full stop), and the clerk gives you a receipt number (250 queued as …).</p>
@@ -17185,9 +17185,12 @@
 <ol>
 <li><strong>Turning bytes into text (encoding).</strong> Binary files are converted to <strong>base64</strong>. Three bytes become four characters drawn from 64 (letters, digits, <code>+</code> and <code>/</code>), so the size grows by about four-thirds. Bodies that are mostly text use <strong>quoted-printable</strong>, which converts only the non-ASCII bytes, as in <code>=EC=95=88</code>.</li>
 <li><strong>Splitting with a boundary string.</strong> The header <code>Content-Type: multipart/mixed; boundary="..."</code> gives a boundary string used only within this message. Each line in the body starting with <code>--boundary</code> begins a new part, and <code>--boundary--</code> ends the lot. Each part has <strong>its own headers</strong> (type, encoding, file name), a blank line, then the content.</li>
-<li><strong>Non-ASCII characters in headers.</strong> Korean in a subject or name is written as an <strong>encoded-word</strong> (RFC 2047) such as <code>=?utf-8?b?7ZWc7JiB7Z2s?=</code>. The shape is <code>=?charset?encoding?content?=</code>, where the encoding is <code>b</code> (base64) or <code>q</code> (a quoted-printable-like scheme).</li>
+<li>
+<p><strong>Non-ASCII characters in headers.</strong> Korean in a subject or name is written as an <strong>encoded-word</strong> (RFC 2047) such as <code>=?utf-8?b?7ZWc7JiB7Z2s?=</code>. The shape is <code>=?charset?encoding?content?=</code>, where the encoding is <code>b</code> (base64) or <code>q</code> (a quoted-printable-like scheme).</p>
+<p>The character set isn't always UTF-8. Older mail programs and Western European mail often use <code>=?iso-8859-1?q?Caf=E9?=</code> (latin-1), and Korean mail commonly uses <code>=?euc-kr?b?...?=</code> or <code>=?ks_c_5601-1987?b?...?=</code>. Decode with the wrong character set and the text comes out garbled, so always use the one named in the header. To decode by hand, use Python's <code>email.header.decode_header()</code> or an offline copy of CyberChef (lesson 1.14), and don't paste case material into online decoders.</p>
+</li>
 </ol>
-<p><strong>(Actual output)</strong> Here's the message from the section 1 incident as it arrived at the server.</p>
+<p><strong>(Lab output)</strong> Here's the message from the section 1 incident as it arrived at the server.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>From: =?utf-8?b?7ZWc7JiB7Z2s?= &lt;yhan@corp.example&gt;
 </span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>To: all-staff@corp.example
 </span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>Subject: =?utf-8?b?M+u2hOq4sCDsoJXsgrAg64K07JetIO2ZleyduCDsmpTssq0=?=
@@ -17413,7 +17416,7 @@
 <p>The addresses <code>10.10.1.25</code>, <code>10.10.1.26</code>, <code>10.10.7.50</code>, <code>10.10.6.31</code> and <code>10.10.6.44</code> were added to loopback, the certificate was made with <code>openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 30 -subj "/CN=smtp.corp.example"</code>, and everything was run while capturing with <code>dumpcap -i lo -f "tcp port 587" -w sub.pcap</code>.</p>
 </details>
 <h3 id="overview">6.1 The sessions at a glance<a class="headerlink" href="#overview" title="Permanent link">¶</a></h3>
-<p><strong>(Actual output)</strong> Trimmed to the client's commands and the server's authentication replies (the <code>EHLO</code> reply lines and <code>250 OK</code>s have been cut).</p>
+<p><strong>(Lab output)</strong> Trimmed to the client's commands and the server's authentication replies (the <code>EHLO</code> reply lines and <code>250 OK</code>s have been cut).</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>$ tshark -r sub.pcap -Y smtp -T fields -e frame.number -e ip.src -e ip.dst \
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    -e smtp.req.command -e smtp.req.parameter -e smtp.response.code -e smtp.rsp.parameter
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>13  10.10.1.26  10.10.7.50          250  AUTH LOGIN OAUTHBEARER PLAIN
@@ -17447,7 +17450,7 @@
 </div>
 <h3 id="credentials">6.2 Reading the credentials<a class="headerlink" href="#credentials" title="Permanent link">¶</a></h3>
 <p>base64 comes straight apart with <code>base64 -d</code>.</p>
-<p><strong>(Actual output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ echo c2Nhbi1tZnA= | base64 -d; echo; echo c2NhbjEyMzQ= | base64 -d; echo
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>scan-mfp
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>scan1234
@@ -17468,7 +17471,7 @@
 <li>The server's <code>334</code> prompt varies between servers. <code>Username:</code> and <code>Password:</code> are common (<code>VXNlcm5hbWU6</code> and <code>UGFzc3dvcmQ6</code> in base64), but aiosmtpd 1.4.6 sent <code>Password\0</code>, with a trailing NUL. And because this client sent the username up front on the <code>AUTH LOGIN</code> line, the server only asked for the password. Rules that search for the prompt text can miss when the server changes.</li>
 </ul>
 <p>Wireshark can decode these values too, but it's <strong>off by default</strong>.</p>
-<p><strong>(Actual output)</strong> With default settings the value stays in base64, and <code>PLAIN</code> gets a warning.</p>
+<p><strong>(Lab output)</strong> With default settings the value stays in base64, and <code>PLAIN</code> gets a warning.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>$ tshark -r sub.pcap -V -Y frame.number==50 | sed -n '/Simple Mail/,$p'
 </span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>Simple Mail Transfer Protocol
 </span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    Command Line: AUTH PLAIN AHloYW4AQXV0dW1uLTIwMjYh\r\n
@@ -17546,7 +17549,7 @@
 </tbody>
 </table>
 <h3 id="carving">6.3 Pulling out attachments<a class="headerlink" href="#carving" title="Permanent link">¶</a></h3>
-<p><strong>(Actual output)</strong> Wireshark can export messages sent with <code>DATA</code> as <code>.eml</code> files (the <code>imf</code> object type).</p>
+<p><strong>(Lab output)</strong> Wireshark can export messages sent with <code>DATA</code> as <code>.eml</code> files (the <code>imf</code> object type).</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ tshark -r sub.pcap -q --export-objects imf,imf
 </span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>$ ls imf
 </span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>'=%3futf-8%3fb%3fM+u2hOq4sCDsoJXsgrAg64K07JetIO2ZleyduCDsmpTssq0=%3f=.eml'
@@ -17575,7 +17578,7 @@
 </span><span id="__span-11-18"><a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>        <span class="p">(</span><span class="n">out</span> <span class="o">/</span> <span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">write_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">)</span>
 </span><span id="__span-11-19"><a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s1">'     sha256 </span><span class="si">{</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span><span class="si">}</span><span class="s1">'</span><span class="p">)</span>
 </span></code></pre></div>
-<p><strong>(Actual output)</strong></p>
+<p><strong>(Lab output)</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>## imf/=%3futf-8%3fb%3fM+u2hOq4sCDsoJXsgrAg64K07JetIO2ZleyduCDsmpTssq0=%3f=.eml
 </span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>From: 한영희 &lt;yhan@corp.example&gt;
 </span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>Subject: 3분기 정산 내역 확인 요청
@@ -17595,7 +17598,7 @@
 </span></code></pre></div>
 <p>Python's <code>email</code> library decoded the encoded-words and showed <code>From</code> and <code>Subject</code> in Korean. The hash of <code>Q3_statement.html</code> matched the SHA-256 of the original bytes in the sending script (<code>786b7a70…</code>). Recording <strong>a hash match</strong> between an extracted file and the original like this means nobody can argue later about whether the file handed to the analysis team is the one that was in the email.</p>
 <h3 id="zeek">6.4 The same capture in Zeek<a class="headerlink" href="#zeek" title="Permanent link">¶</a></h3>
-<p><strong>(Actual output)</strong> The main columns of <code>smtp.log</code> (selected columns only).</p>
+<p><strong>(Lab output)</strong> The main columns of <code>smtp.log</code> (selected columns only).</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>id.orig_h   id.resp_h   helo                mailfrom               rcptto                 subject                                                  tls  path
 </span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>10.10.7.50  10.10.1.26  mfp7f.corp.example  scan-mfp@corp.example  yhan@corp.example      Scanned document                                         F    10.10.1.26,10.10.7.50
 </span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>10.10.6.44  10.10.1.26  WS-0644             yhan@corp.example      all-staff@corp.example =?utf-8?b?M+u2hOq4sCDsoJXsgrAg64K07JetIO2ZleyduCDsmpTssq0=?= F    10.10.1.26,10.10.6.44
@@ -17608,7 +17611,7 @@
 <li>On the line where <code>tls</code> is <code>T</code>, Zeek can't see past <code>STARTTLS</code>, so the envelope and subject are empty and <code>last_reply</code> was <code>220 Ready to start TLS</code>. The TLS details for that connection are recorded separately in <code>ssl.log</code> (<code>version</code> was <code>TLSv13</code>).</li>
 <li><code>path</code> is Zeek's summary of the <code>Received:</code> path from lesson 4.1. First comes this connection's server, and further along are earlier hop addresses read from the message's <code>Received:</code> headers (this lab's servers don't add <code>Received:</code>, so there are only two).</li>
 </ul>
-<p><strong>(Actual output)</strong> Attachments are recorded in <code>files.log</code>. With Zeek 9.0.1's default settings, though, the <code>md5</code>, <code>sha1</code> and <code>sha256</code> columns were all <code>-</code> (empty). You need to load the <code>frameworks/files/hash-all-files</code> script as well to get hashes.</p>
+<p><strong>(Lab output)</strong> Attachments are recorded in <code>files.log</code>. With Zeek 9.0.1's default settings, though, the <code>md5</code>, <code>sha1</code> and <code>sha256</code> columns were all <code>-</code> (empty). You need to load the <code>frameworks/files/hash-all-files</code> script as well to get hashes.</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ zeek -C -r sub.pcap frameworks/files/hash-all-files
 </span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>$ zeek-cut source mime_type filename seen_bytes sha256 &lt; files.log
 </span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>SMTP  text/plain       -                  20   81144298864ab2556fb276b9cbaf1b83530f092a2696051feffb2940227547ca

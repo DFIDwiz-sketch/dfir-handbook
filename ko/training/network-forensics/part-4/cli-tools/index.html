@@ -17143,7 +17143,7 @@
 </div>
 <div class="admonition note">
 <p class="admonition-title">실습 환경과 표기</p>
-<p>이 작업 환경에서 파이썬 3.13과 scapy 2.8.0으로 이더넷 캡처를 만들었고, 분석은 tcpflow 1.6.1, ngrep 1.47, editcap·capinfos 4.2.2, tcpstat 1.5, foremost 1.5.7, gnuplot 6.0으로 했습니다. <strong>(직접 실행 결과)</strong>​는 2026-12-13 오후(KST)에 얻었어요. 사례는 <strong>(가상 사례)</strong>​이고, 이름·주소·자격 증명은 모두 지어낸 것이에요. ntopng(실시간 전용)·Dshell·tcpxtract는 이 환경에 없어서 설명만 해요.</p>
+<p>이 작업 환경에서 파이썬 3.13과 scapy 2.8.0으로 이더넷 캡처를 만들었고, 분석은 tcpflow 1.6.1, ngrep 1.47, editcap·capinfos 4.2.2, tcpstat 1.5, foremost 1.5.7, gnuplot 6.0으로 했습니다. <strong>(직접 실행 결과)</strong>​는 2026-12-13 오후(KST)에 얻었어요. 사례는 <strong>(가상 사례)</strong>​이고, 이름·주소·자격 증명은 모두 지어낸 것이에요. ntopng·Dshell·tcpxtract는 이 환경에 없어서 설명만 해요.</p>
 </div>
 <h2 id="situation">1. 상황: Wireshark를 켜기 전에<a class="headerlink" href="#situation" title="Permanent link">¶</a></h2>
 <p><strong>(가상 사례)</strong> 내부 호스트 <code>10.10.6.23</code>이 외부와 주고받은 10초짜리 캡처 <code>case48.pcap</code>을 받았어요. 용량이 크고 원격 서버에 있어서, 일단 <strong>SSH로 접속해 명령줄만으로</strong> 무슨 일이 있었는지 빠르게 보려고 해요. GUI(Wireshark)로 열기 전에, 명령줄 도구로 <strong>전체 모양을 잡고 → 수상한 지점을 좁히고 → 증거를 뽑아내는</strong> 흐름을 연습해요. 이번 회차는 도구 하나하나를 익히고, 마지막 실습에서 하나로 엮어요. 더 큰 침입 캡처로 이어서 하는 실습은 4.9강에서 다뤄요.</p>
@@ -17383,9 +17383,17 @@
 <p>이 환경에는 없어서 실행하진 않지만, 현장에서 자주 만나는 도구예요.</p>
 <ul>
 <li><strong>Dshell</strong>: 파이썬 기반 프로토콜 파서 프레임워크예요. <code>decode -d netflow</code>로 넷플로우 같은 흐름 요약을, <code>decode -d ftp --ftp_dump</code>로 FTP 사용자·비밀번호·받은 파일을 한 번에 뽑는 식이에요. 사건별 파서를 직접 붙일 수 있어요.</li>
-<li><strong>tcpxtract</strong>: foremost처럼 <strong>시그니처로 파일을 카빙</strong>하되 네트워크 스트림에 맞춰 만든 도구예요. 요즘은 foremost나 tcpflow <code>-e</code>로 대체하는 경우가 많아요.</li>
-<li><strong>ntopng</strong>: <code>top</code>의 네트워크판으로, 인터페이스를 <strong>실시간</strong>으로 관찰해 호스트·흐름별 사용량을 웹 UI로 보여 줘요. <strong>기존 캡처 파일을 읽지는 않고</strong> 실시간 전용이라, 사건 전에 미리 깔아 두는 전술 수집 플랫폼에 어울려요.</li>
+<li><strong>tcpxtract</strong>: foremost처럼 <strong>시그니처로 파일을 카빙</strong>하되 네트워크 스트림에 맞춰 만든 도구예요. 다만 상위 프로토콜을 모르기 때문에, SMB처럼 파일 내용 사이사이에 프로토콜 머리글이 끼는 경우에는 파일을 온전히 꺼내지 못해요. FTP 데이터 채널처럼 내용이 끊김 없이 이어지는 흐름에 맞아요. 원래 파일 이름도 되살리지 못하고 번호로 저장해요. 요즘은 foremost나 tcpflow <code>-e</code>로 대체하는 경우가 많아요.</li>
+<li><strong>ntopng</strong>: <code>top</code>의 네트워크판으로, 인터페이스를 <strong>실시간</strong>으로 관찰해 호스트·흐름별 사용량을 웹 UI로 보여 줘요. 흔히 "기존 캡처 파일은 읽지 않는 실시간 전용 도구라, 사건 전에 미리 깔아 두는 전술 수집 플랫폼에 어울린다"고 소개돼요.</li>
 </ul>
+<div class="admonition info">
+<p class="admonition-title">[변경됨] ntopng도 pcap 파일을 읽어요 (확인: 2026-12-14)</p>
+<p>지금의 ntopng는 저장된 pcap도 분석할 수 있어요. 시작할 때 <code>ntopng -i 캡처.pcap</code>처럼 인터페이스 자리에 파일을 주거나, 웹 화면의 Developer 메뉴에 있는 <strong>Analyse Pcap File</strong>로 파일을 올리면(2022년 추가, 모든 판에 있음) 그 파일 이름의 인터페이스가 새로 생겨요. 다만 웹으로 올리는 파일은 크기 제한(10MB)이 있고, 주 용도는 여전히 실시간 관찰이에요. 큰 캡처를 깊이 분석할 때는 tshark, Zeek, Arkime(4.10강)가 더 맞아요. 출처: ntop, <a href="https://www.ntop.org/howto-use-ntopng-for-pcap-analysis/">HowTo Use ntopng for Pcap Analysis</a>(2022-09-15), <a href="https://www.ntop.org/guides/ntopng/web_gui/pcap_analysis.html">ntopng 문서: Pcap Analysis</a>.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">[보충] tcpflow로 한 장짜리 요약 보기: <code>-e netviz</code></p>
+<p>tcpflow 1.6.1에 <code>-e netviz</code>를 붙이면 흐름 파일과 함께 **<code>report.pdf</code>**가 만들어져요. 시간에 따른 패킷량, 많이 쓰인 출발지·목적지 주소와 포트를 한 장에 그려 줘서, 처음 받은 캡처의 생김새를 훑어볼 때 좋아요(이 환경에서 4.9강 캡처로 생성되는 것을 확인했어요). <code>tcpflow -r 캡처.pcap -o 출력폴더 -e netviz</code></p>
+</div>
 <h2 id="lab">10. 실습: 명령줄만으로 분류하기<a class="headerlink" href="#lab" title="Permanent link">¶</a></h2>
 <h3 id="lab-data">10.1 실습 데이터<a class="headerlink" href="#lab-data" title="Permanent link">¶</a></h3>
 <details class="note">
@@ -17580,10 +17588,10 @@
 <summary>정답과 해설</summary>
 <p>문서화되지 않은 프로토콜이나 특이한 추출 요구는 기성 도구로 안 될 때가 많아요. scapy는 패킷을 계층으로 다루는 파이썬 라이브러리라, <strong>몇 줄이면 맞춤 파서</strong>를 쓸 수 있어요. 이번처럼 DNS 응답만 정리하거나, C2 트래픽을 뜯거나, HTTP에서 특정 값만 뽑는 일을 즉석에서 해내요. 같은 이유로 공격자도 즐겨 써요.</p>
 </details>
-<p><strong>문제 6. (ntopng)</strong> 수집해 둔 pcap 파일을 ntopng로 열어 분석하려는데 안 돼요. 왜일까요?</p>
+<p><strong>문제 6. (ntopng)</strong> 동료가 "ntopng는 실시간 전용이라 수집해 둔 pcap은 못 본다"고 해요. 맞나요? 200GB짜리 캡처를 ntopng 웹 화면에 올려 분석하려는 계획은 어떤가요?</p>
 <details class="success">
 <summary>정답과 해설</summary>
-<p><strong>ntopng는 기존 캡처 파일을 읽지 않아요.</strong> 인터페이스를 <strong>실시간</strong>으로 관찰하는 도구라, 사건이 일어나기 전에 미리 배치해 두는 전술 수집용이에요. 이미 저장된 pcap을 분석하려면 tcpstat·tshark·Wireshark 같은 도구를 쓰세요. ntopng는 "지금 흐르는 트래픽을 보는" 용도예요.</p>
+<p>예전 설명이고, 지금은 맞지 않아요. ntopng는 <code>ntopng -i 캡처.pcap</code>이나 웹 화면의 <strong>Analyse Pcap File</strong>로 저장된 pcap을 읽을 수 있어요(9절 [변경됨]). 하지만 웹으로 올리는 파일은 10MB 제한이 있고, ntopng의 주 용도는 "지금 흐르는 트래픽을 보는" 실시간 관찰이에요. 200GB 캡처라면 먼저 플로·Zeek 로그로 범위를 좁혀 잘라 내거나, tshark·Zeek로 일괄 처리하거나(4.12강), Arkime(4.10강)로 색인하는 편이 맞아요.</p>
 </details>
 <h2 id="references">참고 자료<a class="headerlink" href="#references" title="Permanent link">¶</a></h2>
 <ul>

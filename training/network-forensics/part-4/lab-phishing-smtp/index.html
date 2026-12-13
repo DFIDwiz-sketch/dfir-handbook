@@ -17431,7 +17431,7 @@
 <p><strong>(Lab output)</strong> was produced in this working environment (Ubuntu 24.04) around midday on 12 December 2026 (KST). There's no practical way to run a week of real mail through real servers, so this time <strong>the packets were built by a Python script</strong> (section 4, standard library only). The SMTP dialogues, headers, attachments, DNS and HTTP all follow the real formats. Analysis used capinfos, tshark and mergecap 4.2.2, tcpdump 4.99.4, Zeek 9.0.1 (official Docker image), NetworkMiner 3.2 Free (Mono 6.8.0.105 on an Xvfb virtual display) and Python 3.13. The case is <strong>(hypothetical)</strong>; every person, domain and address is made up. The attached HTA is a harmless practice sample that does nothing.</p>
 </div>
 <h2 id="situation">1. The situation: mail that arrived but can't be found<a class="headerlink" href="#situation" title="Permanent link">¶</a></h2>
-<p><strong>(Hypothetical case)</strong> On the afternoon of Thursday 19 November 2026, Jisu Kim (<code>jkim@corp.example</code>) and Younghee Han (<code>yhan@corp.example</code>) from Finance tell the security team much the same story: "This morning I got an English email inviting me to speak at an overseas materials forum. I nearly opened the attachment but it felt off, so I didn't. Now I can't find it in my inbox." Neither of them remembers the sender's address or the exact subject. A search on the mailbox server using the words they do remember finds nothing.</p>
+<p><strong>(Hypothetical case)</strong> On the afternoon of Thursday 19 November 2026, Jisoo Kim (<code>jkim@corp.example</code>) and Younghee Han (<code>yhan@corp.example</code>) from Finance tell the security team much the same story: "This morning I got an English email inviting me to speak at an overseas materials forum. I nearly opened the attachment but it felt off, so I didn't. Now I can't find it in my inbox." Neither of them remembers the sender's address or the exact subject. A search on the mailbox server using the words they do remember finds nothing.</p>
 <p>The security team has three sources of evidence.</p>
 <table>
 <thead>
@@ -18001,7 +18001,7 @@
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/networkminer-mail-messages.png" data-desc-position="bottom"><img alt="NetworkMiner Messages tab filtered on forum-invite, showing four messages (frames 6956, 6990, 7031 and 7065) with the first selected. The header pane shows Received from web-sm412.mail.free…, From AMF 2027 Secretariat, To jkim@corp.example, Subject Invitation: Advanced Mate…; the body reads Dear ???, You are invited to speak…; the attachment list shows Invitation.html, forum-invitation.pdf.hta and Invitation.eml plus the same names with [1]" loading="lazy" src="../../../../assets/network-forensics/networkminer-mail-messages.png"></a></p>
 <p><strong>(Checked first-hand)</strong></p>
 <ul>
-<li>The recipient is a <strong>bare address</strong>, such as <code>jkim@corp.example</code>, with no display name. Every other message to staff used the <code>김지수 &lt;jkim@corp.example&gt;</code> form. Bare addresses are typical of bulk sends built from bought or scraped address lists.</li>
+<li>The recipient is a <strong>bare address</strong>, such as <code>jkim@corp.example</code>, with no display name. Every other message to staff used the <code>김지수 &lt;jkim@corp.example&gt;</code> form (the display name in Korean, then the address). Bare addresses are typical of bulk sends built from bought or scraped address lists.</li>
 <li>"Dear ???" is the Korean name showing as <code>?</code> under Mono (lesson 4.3).</li>
 <li>The attachment pane listed not only the selected message's attachments but also same-named items with <code>[1]</code>. It's safer to confirm which message an attachment belongs to by its <strong>frame number</strong> in the Files tab.</li>
 <li>The separate <code>Invitation.html</code> and <code>.eml</code> exist because of <code>multipart/alternative</code> (a plain-text and an HTML version of the same content, lesson 4.2). They look like attachments but they're the message body.</li>
@@ -18120,7 +18120,7 @@
 </span></code></pre></div>
 <p>(I used <code>zeek-cut -d</code> for readable times. The blank line just separates the two commands' output.)</p>
 <ul>
-<li><code>ts</code> is <strong>when the connection actually started</strong>. Jisu Kim's message arrived at 01:51:58 UTC (10:51:58 KST) and Younghee Han's at 01:55:31 UTC (10:55:31 KST).</li>
+<li><code>ts</code> is <strong>when the connection actually started</strong>. Jisoo Kim's message arrived at 01:51:58 UTC (10:51:58 KST) and Younghee Han's at 01:55:31 UTC (10:55:31 KST).</li>
 <li>In <code>files.log</code>, <code>mime_type</code> is also <strong><code>text/html</code></strong>. Like NetworkMiner, Zeek decides the type from the content, not from the <code>Content-Type: application/hta</code> in the message. Filter on type and the HTA is buried among the HTML. <strong>Search on file name as well.</strong></li>
 <li><code>path</code> collects the IPs in the Received headers, <strong>top down</strong>. The final <code>192.0.2.212</code> is only written in a header; nothing in the capture actually connected from it. The next section looks at whether that line is genuine.</li>
 </ul>
@@ -18199,11 +18199,11 @@
 </span><span id="__span-24-4"><a id="__codelineno-24-4" name="__codelineno-24-4" href="#__codelineno-24-4"></a>To: user463@remote-b.example
 </span><span id="__span-24-5"><a id="__codelineno-24-5" name="__codelineno-24-5" href="#__codelineno-24-5"></a>Subject: Overdue invoice - action required
 </span></code></pre></div>
-<p><strong>(Lab output: the original inside the bounce sent to Jisu Kim)</strong> It claims to be "an overdue invoice sent by one of our staff", yet the original <strong>never went through our relay</strong>. <code>192.0.2.181</code> handed it straight to someone else's server (<code>mail.remote-b.example</code>), and there's no record of it <strong>leaving</strong> in our port 25 capture either. Someone <strong>spoofed</strong> a staff address as the sender to spray spam, the recipient didn't exist, and the bounce came back <strong>to the spoofed address</strong>. This is called <strong>backscatter</strong>.</p>
+<p><strong>(Lab output: the original inside the bounce sent to Jisoo Kim)</strong> It claims to be "an overdue invoice sent by one of our staff", yet the original <strong>never went through our relay</strong>. <code>192.0.2.181</code> handed it straight to someone else's server (<code>mail.remote-b.example</code>), and there's no record of it <strong>leaving</strong> in our port 25 capture either. Someone <strong>spoofed</strong> a staff address as the sender to spray spam, the recipient didn't exist, and the bounce came back <strong>to the spoofed address</strong>. This is called <strong>backscatter</strong>.</p>
 <ul>
 <li>Of the six bounces, four (real staff addresses) reached the mailbox server. The two addressed to non-existent mailboxes such as <code>payment@</code> and <code>billing@</code> were refused by the relay at the RCPT stage with <code>550</code>.</li>
 <li><strong>Interpretation.</strong> This is evidence that our domain is being used for spoofing. If <code>corp.example</code>'s DMARC policy is <code>p=none</code>, or there's no DMARC record at all, receivers can't filter out forged mail like this. Separately from the phishing response, it's grounds to consider moving DMARC to <code>quarantine</code> or <code>reject</code> (lesson 4.1).</li>
-<li>In this case the spoofed staff (Jisu Kim, Younghee Han) overlap with the phishing recipients, which <strong>may be coincidence</strong>. Don't conclude it's the same attacker from the overlap alone.</li>
+<li>In this case the spoofed staff (Jisoo Kim, Younghee Han) overlap with the phishing recipients, which <strong>may be coincidence</strong>. Don't conclude it's the same attacker from the overlap alone.</li>
 </ul>
 <h2 id="step6-passive-dns">10. Step 6: the link's domain in passive DNS<a class="headerlink" href="#step6-passive-dns" title="Permanent link">¶</a></h2>
 <h3 id="what-is-pdns">10.1 What passive DNS is<a class="headerlink" href="#what-is-pdns" title="Permanent link">¶</a></h3>
@@ -18370,7 +18370,7 @@
 <tr>
 <td>Thu 19 Nov 10:51:58</td>
 <td>01:51:58</td>
-<td><code>192.0.2.147</code> → relay, phishing to Jisu Kim (HTA attached)</td>
+<td><code>192.0.2.147</code> → relay, phishing to Jisoo Kim (HTA attached)</td>
 <td>Port 25 capture, Zeek <code>ts</code>, mx1's Received line</td>
 </tr>
 <tr>
