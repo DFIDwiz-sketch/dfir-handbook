@@ -842,7 +842,7 @@ Arkime는 파싱하면서 여러 **지문**을 계산해 SPI에 넣어요.
 
 - 작업 환경에서 쓴 도구: Arkime 6.9.3(2026-12-10 배포, CyberChef 11.5.0 내장), OpenSearch 3.3.2, 파이썬 3.13, scapy 2.8.0, tshark·capinfos·reordercap 4.2.2, zstd, Playwright(화면 캡처). 실행 결과는 2026-12-13 오후(KST)에 얻었습니다.
 - Arkime 공식 문서: [FAQ(지원 검색 엔진 버전, pcap 적재)](https://arkime.com/faq), [Arkime 5 릴리스 노트](https://arkime.com/release-v5), [Arkime 6 릴리스 노트](https://arkime.com/release-v6), [Arkime 7(RC) 릴리스 노트](https://arkime.com/release-v7), [설정 항목](https://arkime.com/settings).
-- 이 시리즈의 [1.11강](../part-1/network-evidence-acquisition.md)(증거 수집과 해시), [2.8강](../part-2/zeek.md)(Zeek와 JA3), [2.13강](../part-2/elastic-stack-sof-elk.md)(Elastic Stack), [3.1강](../part-3/netflow-concepts.md)(플로 기록), [1.14강](../part-1/working-environment-tips.md#cyberchef)(CyberChef 레시피), [4.8강](cli-tools.md)(editcap·reordercap 등 명령줄 도구), [4.9강](cli-intrusion-lab.md)(명령줄 침입 분석). 다음 회차 4.11강에서는 Arkime로 본격적인 헌팅 실습을 해요.
+- 이 시리즈의 [1.11강](../part-1/network-evidence-acquisition.md)(증거 수집과 해시), [2.8강](../part-2/zeek.md)(Zeek와 JA3), [2.13강](../part-2/elastic-stack-sof-elk.md)(Elastic Stack), [3.1강](../part-3/netflow-concepts.md)(플로 기록), [1.14강](../part-1/working-environment-tips.md#cyberchef)(CyberChef 레시피), [4.8강](cli-tools.md)(editcap·reordercap 등 명령줄 도구), [4.9강](cli-intrusion-lab.md)(명령줄 침입 분석). 다음 회차 [4.11강](arkime-lab.md)에서는 Arkime로 본격적인 헌팅 실습을 해요.
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 실습 캡처는 이 페이지의 스크립트로 직접 만들었고, 실행 결과와 화면은 이 환경에서 직접 얻었습니다. 사례와 이름, 주소는 가상입니다.
