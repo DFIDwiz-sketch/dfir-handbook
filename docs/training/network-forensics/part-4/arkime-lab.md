@@ -19,7 +19,7 @@ tags:
     - A timeline, **exporting the evidence**, and the care needed around the Remove Data feature
 
 !!! note "Lab environment and conventions"
-    Everything was run in the same environment as Lesson 4.10 (Ubuntu 24.04, **Arkime 6.9.3**, **OpenSearch 3.3.2**). The **(hands-on output)** results were captured on the evening of 13 December 2026 (KST). This time every screen and output is in **UTC**. We're overlaying records from two sensors and lining them up with other logs, so sticking to one time zone avoids mistakes (KST is UTC+9). The case is **(hypothetical)** and every name, address and account is made up. The "executable" and the "web shell" in the capture are **placeholders with no working code**. It's worth reading [Lesson 4.10](arkime.md) first for installation and query syntax.
+    Everything was run in the same environment as Lesson 4.10 (Ubuntu 24.04, **Arkime 6.9.3**, **OpenSearch 3.3.2**). The **(Lab output)** results were captured on the evening of 13 December 2026 (KST). This time every screen and output is in **UTC**. We're overlaying records from two sensors and lining them up with other logs, so sticking to one time zone avoids mistakes (KST is UTC+9). The case is **(hypothetical)** and every name, address and account is made up. The "executable" and the "web shell" in the capture are **placeholders with no working code**. It's worth reading [Lesson 4.10](arkime.md) first for installation and query syntax.
 
 ## 1. The situation { #situation }
 
@@ -388,7 +388,7 @@ Under case number **`case-2026-121`** we've been given both sensors' files for 0
 
 When evidence comes in, hash it first and load each sensor with **its own tag**. The case tag (`case-2026-121`) goes on everything, and a location tag (`core`/`edge`) goes on each sensor's file. That location tag turns out to be very handy later.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ sha256sum *.pcap
@@ -404,7 +404,7 @@ packet.c:786 arkime_packet_log(): packets: 14259 ... drop: 0 ...
 
 Once loading finishes, record **what came in** before you start searching. I counted sessions per tag and checked the Files list.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 3207 sessions match: tags == case-2026-121
@@ -425,7 +425,7 @@ $ curl -s --digest -u analyst1:lab410pw 'http://localhost:8005/api/files' | jq -
 
 When you don't know where to start, **SPI View** is a good place. It shows, for each indexed field, **the values and how many sessions have each one**. First I expanded **Protocols** in the `general` category and noted the session count for each protocol.
 
-**(Hands-on output)** The same values, fetched through the API.
+**(Lab output)** The same values, fetched through the API.
 
 ```text
 # 3207 sessions in scope
@@ -451,7 +451,7 @@ Next I expanded the `http` category and chose the **HTTP Host**, **HTTP Body Mag
 
 ![SPI View with the http category expanded, showing Host, Body Magic and Useragent values with session counts](../../../assets/network-forensics/arkime-lab-spiview-en.png)
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 1754 sessions in scope
@@ -513,7 +513,7 @@ Clicking a value adds it to the query (if there's already a query, you choose wh
 
 First I checked whether this address ever appeared in a DNS answer, then split the sessions that used it as the Host by sensor.
 
-**(Hands-on output)** `last=` is the time of the session's last packet; after that come `rootId` and `segmentCnt`.
+**(Lab output)** `last=` is the time of the session's last packet; after that come `rootId` and `segmentCnt`.
 
 ```text
 # 0 sessions match: ip.dns == 198.51.100.61
@@ -551,7 +551,7 @@ First I checked whether this address ever appeared in a DNS answer, then split t
 
 Now for the response that looks like an executable.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 2 sessions match: http.bodymagic == application/x-dosexec
@@ -573,7 +573,7 @@ The same download shows up once on each sensor (01:14:07). But **the real respon
 
 Expand the session, then choose **Packet Options → Show Images & Files**, and a file link replaces the response body. The download gets a `.pellet` extension, a safeguard against opening and running it by accident. I did the same thing through the API.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 id=3@261201-tQq3dTIYhYpDkY4LIrzULrTf
@@ -586,7 +586,7 @@ export/vsc-ext-helper.bin.pellet: PE32 executable (DLL) (console) Intel 80386, f
 
 **Don't rely on one tool's output.** I downloaded the session pcap separately and pulled the body out with `tcpflow`, then pulled it out of the original capture with tshark, and compared hashes.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ curl -s --digest -u analyst1:lab410pw -o export/dl-core.pcap 'http://localhost:8005/api/sessions/pcap/dl-core.pcap?date=-1&expression=http.bodymagic%20%3D%3D%20application/x-dosexec%20%26%26%20tags%20%3D%3D%20core'
@@ -611,7 +611,7 @@ Sometimes a **graph** shows a pattern faster than thousands of lines of text. Pu
 
 ![SPI Graph timelines per HTTP Useragent value. Chrome runs for the whole two hours, the IE11 value repeats at a steady interval from 01:16, dirprobe spikes once at 01:38, and python-requests only appears between 01:47 and 02:23](../../../assets/network-forensics/arkime-lab-spigraph-en.png)
 
-**(Hands-on output)** Session counts, first and last times, and sources per value, gathered through the API.
+**(Lab output)** Session counts, first and last times, and sources per value, gathered through the API.
 
 ```text
 Mozilla/5.0 (Windows NT 10.... sessions=1535  01:00-02:59Z  src=21 hosts
@@ -633,7 +633,7 @@ I changed the query to `ip.src == 10.10.6.34` and opened the **Connections** tab
 
 ![Connections graph. Thick lines run from 10.10.6.34 to proxy port 3128 and portal port 8080, with thin lines to portal ports 21, 22, 80, 443, 3306 and 8443](../../../assets/network-forensics/arkime-lab-connections-en.png)
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 Dst IP:Dst Port        sessions     bytes
@@ -662,7 +662,7 @@ Hover over a node or line to see its sessions and bytes, and add it straight to 
 
 I looked at the sessions to the portal on ports other than 8080, and at the response codes for the `dirprobe` requests.
 
-**(Hands-on output)** In the port check rows, the last two numbers are `tcpflags.syn-ack` and `tcpflags.rst`.
+**(Lab output)** In the port check rows, the last two numbers are `tcpflags.syn-ack` and `tcpflags.rst`.
 
 ```text
 # 6 sessions match: ip.src == 10.10.6.34 && ip.dst == 10.10.1.85 && port.dst != 8080
@@ -697,7 +697,7 @@ http.statuscode
 
 Nine minutes after the probe, the same PC sends requests to the portal, this time with `python-requests`.
 
-**(Hands-on output)** The top part shows the upload and the `text/x-php` response; the bottom part is the `?c=` values decoded from base64 in time order (time, response code, session bytes, decoded command).
+**(Lab output)** The top part shows the upload and the `text/x-php` response; the bottom part is the `?c=` values decoded from base64 in time order (time, response code, session bytes, decoded command).
 
 ```text
 # 1 sessions match: http.method == POST && http.uri == *upload.php
@@ -730,7 +730,7 @@ You can decode base64 on screen with the **Unbase64** button at the top, and the
 !!! warning "Quote search values that contain `=` or `?`"
     My first attempt to find URIs containing `?c=` was unquoted and returned zero.
 
-    **(Hands-on output)**
+    **(Lab output)**
 
     ```text
     # 0 sessions match: http.uri == *health-check.php?c=*
@@ -745,7 +745,7 @@ You can decode base64 on screen with the **Unbase64** button at the top, and the
 
 The command at 01:56:42 was `mysqldump`. The command ran **on the portal server**, so if it really connected to the database there should be a **portal → database (`10.10.1.86:3306`)** session on the core sensor. The portal app normally connects to the database every 90 seconds with the same account (`portal_app`), so **the account name alone won't separate them**. We need to look at size.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 81 sessions: mysql.user == portal_app  (10.10.1.85 -> 10.10.1.86:3306)
@@ -767,7 +767,7 @@ name=dump-check status=finished search='SQL_NO_CACHE' searched=81/81 matched=1
 
 According to the commands, the dump was archived as `b.tgz` and copied into the upload folder as `r.dat`. At 02:00:55 the PC downloaded that file (the server sent it with **chunked** transfer encoding). Arkime indexes the MD5 of HTTP bodies as `http.md5`, so I **searched by that hash**.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 3 sessions match: http.md5 == 0f94fdf15b5e1be498208ef77c6cb589
@@ -809,7 +809,7 @@ Here's what we found, in time order. Times are UTC with KST in brackets.
 
 Export the sessions used in the analysis as one case set and record their hashes. The query was "every session involving this PC or that external address, plus the large database session".
 
-**(Hands-on output)** The query is `tags == case-2026-121 && (ip == 10.10.6.34 || ip == 198.51.100.61 || mysql.user == portal_app && bytes > 10000)`.
+**(Lab output)** The query is `tags == case-2026-121 && (ip == 10.10.6.34 || ip == 198.51.100.61 || mysql.user == portal_app && bytes > 10000)`.
 
 ```text
 $ curl -s --digest -u analyst1:lab410pw -o export/case-2026-121_ws34.pcap 'http://localhost:8005/api/sessions/pcap/x.pcap?date=-1&expression=...'
