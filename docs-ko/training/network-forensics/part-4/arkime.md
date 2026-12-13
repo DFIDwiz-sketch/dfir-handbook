@@ -351,7 +351,7 @@ $ curl -s --digest -u analyst1:lab410pw 'http://localhost:8005/api/files?length=
     `--copy`로 만든 파일은 **작업용 사본**이에요. 압축되고, 파일 나눔도 달라서, 원본의 해시로 검증할 수 없어요. 원본 pcap과 그 해시를 따로 보관하고, Arkime는 "원본을 빠르게 찾아보는 도구"로 써요. 나중에 보고서에 Arkime에서 꺼낸 자료를 실을 때도, 그 자료를 **원본까지 거슬러 올라가 확인할 수 있는지**가 중요해요(10절).
 
 !!! info "[변경됨] 오프라인 적재 방식과 파일 형식"
-    - 예전 자료의 기본 보관 경로는 `/data/moloch/raw/`였어요. 지금은 `/opt/arkime/raw/`예요.
+    - Moloch 시절의 기본 보관 경로는 `/data/moloch/raw/`였어요. 지금은 `/opt/arkime/raw/`예요.
     - Arkime 5부터 보관 파일의 기본 압축이 **zstd**로 바뀌었고, Arkime 6부터 오프라인 pcap 읽기의 기본값이 더 빠른 **`--scheme`** 방식이에요(로그의 `reader-scheme.c`가 그 표시예요). 예전 방식은 `--libpcap`으로 고를 수 있어요.
     - 공식 FAQ에 따르면 **Arkime 6까지는 pcap만 읽어요.** pcapng는 먼저 `editcap -F pcap in.pcapng out.pcap`처럼 바꿔야 해요(4.8강). PCAPng를 직접 읽고 쓰는 건 Arkime 7부터예요.
 
