@@ -23,7 +23,7 @@ tags:
 | [4.7강](wireless-attacks.md) | 무선 공격과 흔적: 인증 해제, 가짜 AP, 키 재설치 공격과 탐지 | 게시 |
 | [4.8강](cli-tools.md) | 명령줄 도구 모음: editcap·ngrep·tcpflow·foremost·tcpstat·scapy | 게시 |
 | [4.9강](cli-intrusion-lab.md) | 실습 가이드: 명령줄 도구로 침입 pcap 분석하기 | 게시 |
-| 4.10강 | Arkime: 구조, pcap 적재, 검색 문법, Hunt와 Connections | 준비 중 |
+| [4.10강](arkime.md) | Arkime: 구조, pcap 적재, 검색 문법, Hunt와 Connections | 게시 |
 | 4.11강 | 실습 가이드: Arkime로 전체 패킷 헌팅 | 준비 중 |
 | 4.12강 | 실습 가이드: 여러 pcap 파일을 반복 처리하기 | 준비 중 |
 

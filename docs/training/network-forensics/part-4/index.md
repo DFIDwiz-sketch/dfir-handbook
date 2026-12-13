@@ -23,7 +23,7 @@ tags:
 | [4.7](wireless-attacks.md) | Wireless attacks and their traces: deauthentication, rogue APs, key reinstallation and detection | Published |
 | [4.8](cli-tools.md) | A command-line toolkit: editcap, ngrep, tcpflow, foremost, tcpstat, scapy | Published |
 | [4.9](cli-intrusion-lab.md) | Lab guide: analysing an intrusion pcap with command-line tools | Published |
-| 4.10 | Arkime: architecture, loading pcaps, query syntax, Hunt and Connections | In preparation |
+| [4.10](arkime.md) | Arkime: architecture, loading pcaps, query syntax, Hunt and Connections | Published |
 | 4.11 | Lab guide: full-packet hunting with Arkime | In preparation |
 | 4.12 | Lab guide: processing many pcap files in a loop | In preparation |
 
