@@ -133,7 +133,7 @@ Control frames are **not encrypted**, and rather than belonging to a particular 
 
 ## 5. Data frames and the single protection bit { #data }
 
-Data frames are why a wireless network exists at all. Their body carries an LLC/SNAP header and the IP packet, and most network forensic work ends up here. These days most are sent as **QoS data** (`0x0028`).
+Data frames are why a wireless network exists at all. Their body carries an LLC/SNAP header and the IP packet, and most network forensic work ends up here. These days most are sent as **QoS data** (`0x0028`). This lesson's lab capture uses plain data frames (`0x0020`) to keep things simple, so on real captures filter for both (`wlan.fc.type == 2`).
 
 Data frames are the **only frame type** that can be encrypted (apart from management frames protected by PMF). Yet the header has just **one Protected bit** to say "encrypted". That bit alone can't tell you whether it's WEP, WPA (TKIP) or WPA2/WPA3 (CCMP/GCMP), so you work out the security mode from the **RSN tag in beacons and probe responses** (or vendor tag 221 for legacy WPA). Some very old tools label every frame with the protection bit set as WEP; replace any tool like that with something current.
 
