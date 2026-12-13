@@ -19,11 +19,11 @@ tags:
     - **[Supplement]** SPF, DKIM, DMARC and `Authentication-Results:`, and the big mail providers' sender requirements (2024–2025)
 
 !!! note "Lab environment and notation"
-    **(Actual output)** was produced in this working environment (Ubuntu 24.04) around midday on 2026-12-10 (KST). Five addresses were added to the loopback device and three Postfix 3.8.6 instances were started to stand in for "the sending company's mail server", "the receiving company's MX" and "the receiving company's mailbox server". swaks 20240103.0 played the mail program, capture used dumpcap 4.2.2, and analysis used tshark 4.2.2 and the `email` module from the Python 3.13 standard library. The case is **(Hypothetical)**, and every person's name, domain and address is made up.
+    **(Lab output)** was produced in this working environment (Ubuntu 24.04) around midday on 2026-12-10 (KST). Five addresses were added to the loopback device and three Postfix 3.8.6 instances were started to stand in for "the sending company's mail server", "the receiving company's MX" and "the receiving company's mailbox server". swaks 20240103.0 played the mail program, capture used dumpcap 4.2.2, and analysis used tshark 4.2.2 and the `email` module from the Python 3.13 standard library. The case is **(Hypothetical)**, and every person's name, domain and address is made up.
 
 ## 1. Situation: a "change of bank details" email from a supplier { #situation }
 
-**(Hypothetical)** Kim Jisoo (`jkim@corp.example`) from the finance team brings two emails to the security team. Both appear to come from Park Jihyun (`jhpark@vendor.example`), their contact at a supplier. The first is a run-of-the-mill note saying the Q3 price list is up on the portal. The second, which arrived 20 seconds later, says the supplier's bank account has changed from this month. Jisoo asks: "Did Jihyun really send both of these?"
+**(Hypothetical)** Jisoo Kim (`jkim@corp.example`) from the finance team brings two emails to the security team. Both appear to come from Jihyun Park (`jhpark@vendor.example`), their contact at a supplier. The first is a run-of-the-mill note saying the Q3 price list is up on the portal. The second, which arrived 20 seconds later, says the supplier's bank account has changed from this month. Jisoo asks: "Did Jihyun really send both of these?"
 
 The "From" shown in a mail program is just **text the sender can write however they like**. To answer the question, you need to look at **which servers the message actually passed through**. That path is left behind in the `Received:` lines of the message header, and for the leg your own organisation received, it's also in the mail server's logs and in network captures. In this lesson you'll learn to read that path, then recreate the same situation yourself and check it.
 
@@ -220,8 +220,8 @@ Let's build the situation from section 1. Three Postfix instances run on loopbac
     NOW=$(TZ=Asia/Seoul date -R)
     cat > $W/genuine.eml <<M
     Date: $NOW
-    From: Park Jihyun <jhpark@vendor.example>
-    To: Kim Jisoo <jkim@corp.example>
+    From: Jihyun Park <jhpark@vendor.example>
+    To: Jisoo Kim <jkim@corp.example>
     Subject: Q3 price list
     Message-ID: <q3-$(date +%s)@pc15.vendor.example>
 
@@ -241,9 +241,9 @@ Let's build the situation from section 1. Three Postfix instances run on loopbac
     	by smtp.vendor.example (Postfix) with ESMTP id 7A1C094150
     	for <jkim@corp.example>; $FAKE (KST)
     Date: $NOW
-    From: Park Jihyun <jhpark@vendor.example>
-    Reply-To: Park Jihyun <jhpark.accounts@example.net>
-    To: Kim Jisoo <jkim@corp.example>
+    From: Jihyun Park <jhpark@vendor.example>
+    Reply-To: Jihyun Park <jhpark.accounts@example.net>
+    To: Jisoo Kim <jkim@corp.example>
     Subject: Re: Q3 price list - updated bank details
     Message-ID: <$(date +%s).4411@mail.example.net>
 
@@ -258,7 +258,7 @@ Let's build the situation from section 1. Three Postfix instances run on loopbac
 
 ### 7.1 The two messages in the mailbox { #two-messages }
 
-**(Actual output)** Here's the genuine message as stored in Jisoo's mailbox.
+**(Lab output)** Here's the genuine message as stored in Jisoo's mailbox.
 
 ```text
 Return-Path: <jhpark@vendor.example>
@@ -274,8 +274,8 @@ Received: from pc15.vendor.example (pc15.vendor.example [10.20.0.15])
 	by smtp.vendor.example (Postfix) with ESMTP id 006909415E
 	for <jkim@corp.example>; Thu, 10 Dec 2026 12:36:28 +0900 (KST)
 Date: Thu, 10 Dec 2026 12:36:27 +0900
-From: Park Jihyun <jhpark@vendor.example>
-To: Kim Jisoo <jkim@corp.example>
+From: Jihyun Park <jhpark@vendor.example>
+To: Jisoo Kim <jkim@corp.example>
 Subject: Q3 price list
 Message-ID: <q3-1796873787@pc15.vendor.example>
 
@@ -285,7 +285,7 @@ Regards, Jihyun
 
 Read from the bottom up, it follows Figure 1 exactly: PC (`10.20.0.15`) → supplier's server → our MX → mailbox server. The headers the sending PC added (from `Date:` down through the body) are unchanged across all three servers; the servers added `Received:` lines on top, and the last server added `Return-Path:` and `Delivered-To:`. Notice too that the bottom line still carries **the sending PC's private IP**. Many mail services strip or mask this line, but when it's there it tells you which PC inside the other organisation sent the message.
 
-**(Actual output)** And here's the forged message.
+**(Lab output)** And here's the forged message.
 
 ```text
 Return-Path: <jhpark@vendor.example>
@@ -301,9 +301,9 @@ Received: from pc15.vendor.example (pc15.vendor.example [10.20.0.15])
 	by smtp.vendor.example (Postfix) with ESMTP id 7A1C094150
 	for <jkim@corp.example>; Thu, 10 Dec 2026 12:39:48 +0900 (KST)
 Date: Thu, 10 Dec 2026 12:35:48 +0900
-From: Park Jihyun <jhpark@vendor.example>
-Reply-To: Park Jihyun <jhpark.accounts@example.net>
-To: Kim Jisoo <jkim@corp.example>
+From: Jihyun Park <jhpark@vendor.example>
+Reply-To: Jihyun Park <jhpark.accounts@example.net>
+To: Jisoo Kim <jkim@corp.example>
 Subject: Re: Q3 price list - updated bank details
 Message-ID: <1796873808.4411@mail.example.net>
 
@@ -311,7 +311,7 @@ Hi Jisoo, please note our bank account has changed from this month.
 Please use the details below for the Q3 invoice.
 ```
 
-In a mail program, both messages show up as "Park Jihyun &lt;jhpark@vendor.example&gt;". The envelope (`Return-Path:`) is the same too. The differences are inside the headers.
+In a mail program, both messages show up as "Jihyun Park &lt;jhpark@vendor.example&gt;". The envelope (`Return-Path:`) is the same too. The differences are inside the headers.
 
 1. **The line our MX wrote (second from the top).** The other side **claimed** `EHLO smtp.vendor.example`, but the IP our MX saw directly is `192.0.2.66`, and the reverse lookup says `unknown`. In the genuine message, the same spot read `smtp.vendor.example [198.51.100.25]`. Our own server wrote this line, so we can trust it. This is the **trust boundary**.
 2. **The line below it.** It looks as if the message passed through the supplier's server, but it was "sent" by `192.0.2.66`. It's below the trust boundary, so it isn't used as evidence. The time is off too (section 7.2).
@@ -347,7 +347,7 @@ for i, (t, (helo, peer), by) in enumerate(hops, 1):
     prev = t
 ```
 
-**(Actual output)** The genuine message, then the forged one.
+**(Lab output)** The genuine message, then the forged one.
 
 ```text
 $ python3 -I hops.py genuine-delivered.eml
@@ -367,7 +367,7 @@ With `+0900` and `+0000` mixed together it's hard to spot by eye, but once every
 
 The `id` in a `Received:` line is that server's queue ID. Search our MX's log for it and you'll find the records for the same message.
 
-**(Actual output)** Lines from the MX (`mx1.corp.example`, UTC) log found using the two messages' queue IDs.
+**(Lab output)** Lines from the MX (`mx1.corp.example`, UTC) log found using the two messages' queue IDs.
 
 ```text
 Dec 10 03:36:28 mx1 postfix/smtpd[3620]: 00DFD9415F: client=smtp.vendor.example[198.51.100.25]
@@ -386,7 +386,7 @@ The log is a second piece of evidence, independent of the message in the mailbox
 
 If you can capture even one leg of the mail path, then for that leg you can look at **the connection itself rather than the headers**.
 
-**(Actual output)** Just the SMTP commands (times in UTC).
+**(Lab output)** Just the SMTP commands (times in UTC).
 
 ```text
 $ tshark -r mail.pcap -Y 'smtp.req.command' -T fields \
@@ -414,15 +414,15 @@ Dec 10, 2026 03:36:48.070007803 UTC 203.0.113.25 10.10.1.40 25 QUIT
 
 For the forged message you can see plainly that `192.0.2.66` connected **directly to port 25 on our MX** and said `EHLO smtp.vendor.example`. Also notice that on the legs between Postfix servers, `MAIL`, `RCPT` and `DATA` are bundled into one packet. The server advertised the `PIPELINING` extension, so the client sent the commands together without waiting for each reply. Write a filter that assumes one command per packet and you can miss connections like these (more in lesson 4.2).
 
-**(Actual output)** Wireshark's message dissector (`imf`, Internet Message Format) reads the headers inside `DATA` as well (the tab-separated output has only been lined up into columns).
+**(Lab output)** Wireshark's message dissector (`imf`, Internet Message Format) reads the headers inside `DATA` as well (the tab-separated output has only been lined up into columns).
 
 ```text
 $ tshark -r mail.pcap -Y imf -T fields -e ip.src -e ip.dst -e imf.from -e imf.reply_to -e imf.subject
-10.20.0.15     198.51.100.25  Park Jihyun <jhpark@vendor.example>                                              Q3 price list
-198.51.100.25  203.0.113.25   Park Jihyun <jhpark@vendor.example>                                              Q3 price list
-203.0.113.25   10.10.1.40     Park Jihyun <jhpark@vendor.example>                                              Q3 price list
-192.0.2.66     203.0.113.25   Park Jihyun <jhpark@vendor.example>  Park Jihyun <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
-203.0.113.25   10.10.1.40     Park Jihyun <jhpark@vendor.example>  Park Jihyun <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
+10.20.0.15     198.51.100.25  Jihyun Park <jhpark@vendor.example>                                              Q3 price list
+198.51.100.25  203.0.113.25   Jihyun Park <jhpark@vendor.example>                                              Q3 price list
+203.0.113.25   10.10.1.40     Jihyun Park <jhpark@vendor.example>                                              Q3 price list
+192.0.2.66     203.0.113.25   Jihyun Park <jhpark@vendor.example>  Jihyun Park <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
+203.0.113.25   10.10.1.40     Jihyun Park <jhpark@vendor.example>  Jihyun Park <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
 ```
 
 The same message shows up once per leg. Depending on where you capture, **the same message can be counted more than once**, just as you saw with flows (lesson 3.6). When counting messages, group them by `Message-ID`.
@@ -432,8 +432,9 @@ The same message shows up once per leg. Depending on where you capture, **the sa
 - **Find the trust boundary first.** Work down the `Received:` lines of the message from the top and find **the last line written by your own organisation's server** (usually the line from the MX or the email security gateway). The `[IP]` in that line is whoever handed you this message. The first question is: "Is that IP a legitimate mail server for the sender's domain?" Compare it against the MX records, the SPF record (section 9), and the same line in earlier mail from that supplier.
 - **What forged lines tend to look like.** Time running backwards; a different layout from the other lines (lines from the same server software should look alike); a reverse lookup of `unknown` paired with a well-known domain in `EHLO`; time zone offsets that don't fit where the server is; or a first line identical to the one in a copy someone else received (if even the queue ID and time match, it may have been copied and pasted).
 - **Webmail and the big providers.** Services such as Gmail and Outlook.com don't record the sender's PC IP, or record it only in encrypted form. Finding the sending PC then means asking the provider through legal process.
+- **Use header analysers offline.** When there are many `Received:` lines, tools such as Google Admin Toolbox's Messageheader or Microsoft's Message Header Analyzer lay out the delay per hop in a table, which is handy. But headers contain staff addresses and internal server names and IPs verbatim. Pasting case material into an outside web service sends that information out, so check your organisation's rules, and where possible use a tool **you run yourself**, like the script in section 7.2. Some mail services put the sender's IP in an extension header such as `X-Originating-IP` or as an encoded value, so look over those `X-` headers too.
 - **Servers along the way can change headers too.** Email security gateways rewrite links (URL rewriting), add `[External]` to subjects or swap out attachments. The message in the inbox can differ from the packets captured in front of the gateway, so note which point the message came from.
-- **Wording in the report.** Not "Park Jihyun sent it", but "a message with `jhpark@vendor.example` in `From:` was delivered directly to our MX from `192.0.2.66`, and this IP could not be confirmed as a mail server for `vendor.example`". Always say **which value, written by whom**.
+- **Wording in the report.** Not "Jihyun Park sent it", but "a message with `jhpark@vendor.example` in `From:` was delivered directly to our MX from `192.0.2.66`, and this IP could not be confirmed as a mail server for `vendor.example`". Always say **which value, written by whom**.
 
 ## 9. Supplement as of 2026 { #updates-2026 }
 
