@@ -56,7 +56,7 @@ The diagram shows the flow of the series. Going down, it moves from "how to get 
 
     ---
 
-    The path and headers of email (SMTP), automated extraction tools, wireless network evidence, command-line analysis at scale, and full-packet hunting with Arkime. (In progress)
+    The path and headers of email (SMTP), automated extraction tools, wireless network evidence, command-line analysis at scale, and full-packet hunting with Arkime.
 
     [:octicons-arrow-right-24: Part 4](part-4/index.md)
 

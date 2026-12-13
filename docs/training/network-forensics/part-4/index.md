@@ -25,7 +25,7 @@ tags:
 | [4.9](cli-intrusion-lab.md) | Lab guide: analysing an intrusion pcap with command-line tools | Published |
 | [4.10](arkime.md) | Arkime: architecture, loading pcaps, query syntax, Hunt and Connections | Published |
 | [4.11](arkime-lab.md) | Lab: rebuilding an intrusion from two sensors with Arkime | Published |
-| 4.12 | Lab guide: processing many pcap files in a loop | In preparation |
+| [4.12](batch-processing-lab.md) | Lab: batch-processing many pcap files at once | Published |
 
 ## Back to the series { #back }
 
