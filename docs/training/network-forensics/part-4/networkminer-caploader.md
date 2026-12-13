@@ -19,7 +19,7 @@ tags:
     - Handling big captures: cut them down first, then open them. What CapLoader does, and the alternatives on Linux
 
 !!! note "Lab environment and notation"
-    **(Actual output)** was produced in this working environment (Ubuntu 24.04) in the afternoon of 2026-12-10 (KST). NetworkMiner 3.2 free edition (official Netresec download, zip SHA-256 `daceec64…6d60`) was run with Mono 6.8.0.105, and because this is a headless server it was shown on a virtual display (Xvfb) for the screenshots. The lab traffic was generated between private addresses on the loopback device using Python 3.13 web, FTP and DNS servers (`http.server`, pyftpdlib, dnspython), OpenSSL 3.0.13 and curl, captured with dumpcap 4.2.2, and merged with the mail capture from lesson 4.2. CapLoader is a Windows program, so it wasn't run in this environment and is described from official material only. The case is **(Hypothetical)**, and the accounts and passwords were made up for practice.
+    **(Lab output)** was produced in this working environment (Ubuntu 24.04) in the afternoon of 2026-12-10 (KST). NetworkMiner 3.2 free edition (official Netresec download, zip SHA-256 `daceec64…6d60`) was run with Mono 6.8.0.105, and because this is a headless server it was shown on a virtual display (Xvfb) for the screenshots. The lab traffic was generated between private addresses on the loopback device using Python 3.13 web, FTP and DNS servers (`http.server`, pyftpdlib, dnspython), OpenSSL 3.0.13 and curl, captured with dumpcap 4.2.2, and merged with the mail capture from lesson 4.2. CapLoader is a Windows program, so it wasn't run in this environment and is described from official material only. The case is **(Hypothetical)**, and the accounts and passwords were made up for practice.
 
 ## 1. Situation: when you need to skim an hour's capture fast { #situation }
 
@@ -167,13 +167,14 @@ Give a file name as an argument and it starts reading as soon as it opens. In th
 
 ### 4.3 Hosts: an estimate is only an estimate { #hosts }
 
-**(Actual output)** Opening `lab43.pcap` gave Hosts 9, Files 14, Images 3, Messages 3, Credentials 7, Sessions 16, DNS 4 and Parameters 166. Here's `10.10.6.31` expanded.
+**(Lab output)** Opening `lab43.pcap` gave Hosts 9, Files 14, Images 3, Messages 3, Credentials 7, Sessions 16, DNS 4 and Parameters 166. Here's `10.10.6.31` expanded.
 
 ![NetworkMiner Hosts tab with 10.10.6.31 [WS-0631] (Windows) expanded: MAC 000000000000, NIC Vendor XEROX CORPORATION, Hostname WS-0631, OS Windows (User-Agent: Windows), four queried DNS names, User-Agent, two JA3 hashes, two JA4 fingerprints, TCP MSS 65495](../../../assets/network-forensics/networkminer-hostdetails.png){ loading=lazy }
 
 There are **three pieces of wrong information** here. None of them is really the tool's fault; it's what the tool saw, which is exactly why you need to be careful.
 
 - **"OS: Windows"**: expand it and the only evidence is `User-Agent: Windows`. The requests were actually sent by curl on Linux, which was simply **given** a Windows Chrome User-Agent. The User-Agent is text the sender writes however it likes (see the HTTP lessons in Part 2). Use OS estimates only as a lead, and confirm with the endpoint's own records.
+    - Here the evidence was the User-Agent, but NetworkMiner also matches packet traits such as TTL, TCP window size and option order, and DHCP requests against fingerprint databases from libraries such as **p0f, Satori and Ettercap**. Those guesses come with a **percentage**, but even a high one only means "resembles that fingerprint". The less there is to observe (a handful of packets, a host far from the capture point), the more likely it is to be wrong.
 - **"MAC: 000000000000, NIC Vendor: XEROX CORPORATION"**: the capture was taken on the loopback device, so the Ethernet addresses were all zeros, and the tool looked that value up in its vendor list and came back with Xerox. In real incidents too, if **the capture point is beyond a router** the MAC is the router's, and inside a VPN or tunnel there may be no MAC at all. MAC and vendor only mean something when the host is on the same segment as the capture point.
 - **"Hostname: WS-0631"**: taken from the mail session in lesson 4.2, where the client announced `EHLO WS-0631`. That's a self-introduction too.
 
@@ -183,7 +184,7 @@ On the other hand, the **queried DNS names** (including the non-existent `update
 
 ![NetworkMiner Files tab with 14 files: from SMTP, scan_0001.pdf, Scanneddoc.eml, logo.png, Q3_statement.html, 3.eml and ReLunch.eml; from HTTP, index.html, logo.png, banner.png, index.html, login.html and AdobeUpdate.exe; from FTP, budget-2027.zip and notes.txt](../../../assets/network-forensics/networkminer-files.png){ loading=lazy }
 
-**(Actual output)** The extracted files on disk, and a SHA-256 comparison against the original files.
+**(Lab output)** The extracted files on disk, and a SHA-256 comparison against the original files.
 
 ```text
 $ cd ~/.local/share/NetworkMiner/AssembledFiles; find . -type f -not -path './cache*' | sort | xargs sha256sum

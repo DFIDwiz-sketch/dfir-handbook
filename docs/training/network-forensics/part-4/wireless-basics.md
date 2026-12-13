@@ -115,6 +115,9 @@ sudo dumpcap -i wlan0 -w survey.pcapng              # 802.11 frames with radiota
 | Site survey tools | Plot signal strength over a floor plan to find dead spots and **unknown APs** (NetSpot, inSSIDer and others) |
 | Spectrum analysers | Find noise and sources of interference in a band, including non-802.11 radio |
 
+!!! note "The scope of wireless in this series"
+    Lessons 4.5 to 4.7 cover **Wi-Fi (802.11)** only. Bluetooth and BLE, ZigBee and mobile networks (LTE, 5G) each have their own gear and methods. For Bluetooth and BLE, a dedicated receiver such as the Ubertooth One produces pcaps that Wireshark can read, so if a case involves those devices, bring in specialist tools and people for that area.
+
 ### 5.5 Wireless controller records { #controller }
 
 Organisations with many APs usually manage them centrally with a **wireless controller** (or a cloud management service). Once the preserve of large networks, these are now common in mid-sized ones too. For an investigator, controller records are a goldmine:

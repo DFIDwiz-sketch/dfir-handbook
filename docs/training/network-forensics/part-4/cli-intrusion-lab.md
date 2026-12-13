@@ -17,7 +17,7 @@ tags:
     - [Note] Once exfil goes encrypted with STARTTLS you **can't see the contents, only the circumstantial evidence**
 
 !!! note "Lab environment and notation"
-    I built the Ethernet capture with Python 3.13 and scapy 2.8.0 in this working environment, and did the analysis with tshark/capinfos/editcap 4.2.2, ngrep 1.47, tcpflow 1.6.1, foremost 1.5.7 and unzip. The **(hands-on output)** was captured on the afternoon of 2026-12-13 (KST). The case is **(hypothetical)**, and every name, address and credential is invented. It builds on the tools from Lesson 4.8, so it's worth reading that one first.
+    I built the Ethernet capture with Python 3.13 and scapy 2.8.0 in this working environment, and did the analysis with tshark/capinfos/editcap 4.2.2, ngrep 1.47, tcpflow 1.6.1, foremost 1.5.7 and unzip. The **(Lab output)** was captured on the afternoon of 2026-12-13 (KST). The case is **(hypothetical)**, and every name, address and credential is invented. It builds on the tools from Lesson 4.8, so it's worth reading that one first.
 
 ## 1. The situation: a trace from outside { #situation }
 
@@ -174,7 +174,7 @@ python3 mk49.py data          # with a Python that has scapy
 md5sum data/*.pcap
 ```
 
-**(Hands-on output)** Running it twice produced the same file.
+**(Lab output)** Running it twice produced the same file.
 
 ```text
 183 packets | zip 20202 bytes
@@ -187,7 +187,7 @@ md5sum data/*.pcap
 capinfos data/case49.pcap
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 File type: Wireshark/tcpdump/... - pcap
@@ -208,7 +208,7 @@ tshark -r data/case49.pcap -Y 'tcp.flags.syn==1 && tcp.flags.ack==0 && tcp.srcpo
 tshark -r data/case49.pcap -Y 'tcp.flags.syn==1 && tcp.flags.ack==1 && ip.src==203.0.113.60' -T fields -e tcp.srcport | sort -u
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ tshark -r case49.pcap -Y "tcp.flags.syn==1 && tcp.flags.ack==0 && tcp.srcport>=44000 && tcp.srcport<44100" -T fields -e tcp.dstport | tr "\\n" " "
@@ -227,27 +227,84 @@ $ tshark -r case49.pcap -Y 'tcp.flags.syn==1 && tcp.flags.ack==1 && ip.src==203.
 The FTP control channel (port 21) is cleartext, so ngrep lifts the **credentials and commands** straight out.
 
 ```sh
-ngrep -t -q -I data/case49.pcap 'USER|PASS|RETR|DELE' 'tcp port 21'
+ngrep -q -I data/case49.pcap '^(USER|PASS|RETR|DELE|230|530|226|550) ' 'tcp port 21'
 ```
 
-**(Hands-on output)**
+**(Lab output)** `-q` prints only matching packets and `^` anchors the pattern to the start of the line. Numbers such as `#9` are packet numbers, and `..` is the line break (CRLF).
 
 ```text
-$ ngrep -t -q -I case49.pcap 'USER|PASS|RETR|DELE|^[12345][0-9][0-9] ' 'tcp port 21'
-  USER anonymous..                                                           
-  PASS guest@example.com..                                                   
-  USER opsbackup..                                                           
-  PASS Summer2026!..                                                         
-  USER opsbackup..                                                           
-  PASS Winter2026#svc..                                                      
-  RETR payroll-2026Q4.zip..                                                  
-  DELE payroll-2026Q4.zip..                                                  
-  ... (server replies: 530 Login incorrect x2, 230 Login successful, 226 Transfer complete, 550 Permission denied)
+$ ngrep -q -I data/case49.pcap '^(USER|PASS|RETR|DELE|230|530|226|550) ' 'tcp port 21'
+input: data/case49.pcap
+filter: ( tcp port 21 ) and ((ip || ip6) || (vlan && (ip || ip6)))
+match (JIT): ^(USER|PASS|RETR|DELE|230|530|226|550)
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #9
+  USER anonymous..
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #13
+  PASS guest@example.com..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #15
+  530 Login incorrect...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #17
+  USER opsbackup..
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #21
+  PASS Summer2026!..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #23
+  530 Login incorrect...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #25
+  USER opsbackup..
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #29
+  PASS Winter2026#svc..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #31
+  230 Login successful...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #45
+  RETR payroll-2026Q4.zip..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #49
+  226 Transfer complete...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #51
+  DELE payroll-2026Q4.zip..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #53
+  550 Permission denied...
 ```
 
-- `anonymous`, then `opsbackup` with the password `Summer2026!`, both **failed (530)**; then `opsbackup` / `Winter2026#svc` **succeeded (230)**. That run of attempts with different passwords is the mark of a **brute-force login**.
+- `anonymous`, then `opsbackup` with the password `Summer2026!`, both **failed (530)**; then `opsbackup` / `Winter2026#svc` **succeeded (230)**. That run of attempts with different passwords is the mark of **password guessing**. Three tries is too few to call a full brute-force attack, but on a public server, check the same source at other times and the server's own logs too.
 - After getting in, the attacker pulls down the payroll file with **`RETR payroll-2026Q4.zip`** (226, complete), then tries to cover the tracks with **`DELE`** — which is **refused (550)**.
 - The `opsbackup` account was exposed in cleartext, so a password change and an access-log review are needed straight away.
+
+### 5.1 [Caution] Filtering by protocol and filtering by port give different results { #ftp-filter }
+
+When you want to set aside just the FTP control channel, two methods are common. They look as if they do the same thing, but the files they produce differ.
+
+```sh
+tshark -r data/case49.pcap -Y ftp -F pcap -w ftp_proto.pcap      # by protocol (dissector)
+tcpdump -r data/case49.pcap -w ftp_port.pcap 'tcp port 21'       # by port (BPF)
+capinfos -c -M ftp_proto.pcap ftp_port.pcap
+```
+
+**(Lab output, excerpt)**
+
+```text
+File name:           ftp_proto.pcap
+Number of packets:   26
+File name:           ftp_port.pcap
+Number of packets:   61
+```
+
+- `-Y ftp` keeps only the packets tshark **decoded as carrying FTP content** (26 commands and replies).
+- `tcp port 21` looks only at the port, so it also takes 28 empty ACKs, the packets that open and close the connection, and **the SYN, SYN-ACK and RST from the scan that hit port 21**, giving 61.
+- The other way round, if the attacker ran FTP on **a different port**, the port filter would miss it and only the dissector (or a content search) would find it.
+- Neither is "right"; **they hold different things.** So put the exact command in the report and record a hash for each derived file. "A file with just the FTP" isn't enough for someone else to produce the same file.
 
 ## 6. Step 4 — recover and verify the stolen file { #recover }
 
@@ -258,7 +315,7 @@ mkdir out && cd out && tcpflow -r ../data/case49.pcap && ls -S | head
 file 203.000.113.060.51221-192.000.002.090.40650
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ mkdir out && cd out && tcpflow -r ../case49.pcap && ls -S | head
@@ -281,7 +338,7 @@ unzip -l carved/zip/00000000.zip
 md5sum carved/zip/00000000.zip 203.000.113.060.51221-192.000.002.090.40650
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ foremost -t zip -o carved tf/203.000.113.060.51221-192.000.002.090.40650
@@ -316,7 +373,7 @@ ngrep -t -q -I data/case49.pcap 'EHLO|STARTTLS|MAIL FROM|RCPT TO' 'tcp port 25'
 tshark -r data/case49.pcap -Y 'tcp.port==25 && tcp.len>0' -T fields -e tcp.len | awk '{s+=$1} END{print s}'
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ ngrep -t -q -I case49.pcap 'EHLO|STARTTLS|MAIL FROM|RCPT TO' 'tcp port 25'
@@ -344,19 +401,19 @@ Picking out just the key events with tshark and lining them up by time gives you
 tshark -r data/case49.pcap -Y 'dns.flags.response==0 || (icmp.type==8 && icmp.seq==0) || ftp.request.command=="RETR" || ftp.request.command=="DELE" || ftp.response.code==230 || ftp.response.code==550 || ftp.response.code==226' -T fields -e frame.time_relative -e _ws.col.Protocol -e _ws.col.Info
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
-+000.00s  DNS   Standard query 0x1a2b A files.acme-logistics.example
-+000.50s  ICMP  Echo (ping) request  id=0x2200, seq=0/0, ttl=64
-+007.55s  FTP   Response: 230 Login successful.
-+007.58s  FTP   Request: RETR payroll-2026Q4.zip
-+007.75s  FTP   Response: 226 Transfer complete.
-+007.75s  FTP   Request: DELE payroll-2026Q4.zip
-+007.76s  FTP   Response: 550 Permission denied.
+0.000000000	DNS	Standard query 0x1a2b A files.acme-logistics.example
+0.500000000	ICMP	Echo (ping) request  id=0x2200, seq=0/0, ttl=64
+7.550030000	FTP	Response: 230 Login successful.
+7.576966000	FTP	Request: RETR payroll-2026Q4.zip
+7.748448000	FTP	Response: 226 Transfer complete.
+7.751212000	FTP	Request: DELE payroll-2026Q4.zip
+7.755846000	FTP	Response: 550 Permission denied.
 ```
 
-Add the scan (+2.5s, 14 SYNs) and the SMTP exfil (around +8s, STARTTLS) and the whole story falls into place: **recon → scan → brute-force login → success → theft → delete attempt → encrypted exfil**. The times are the capture's UTC, so convert them to KST in the report (Lessons 1.11 and 3.5).
+Add the scan (+2.5s, 14 SYNs) and the SMTP exfil (around +8s, STARTTLS) and the whole story falls into place: **recon → scan → password guessing → success → theft → delete attempt → encrypted exfil**. The first column is **seconds since the start of the capture (`frame.time_relative`)**. According to `capinfos`, the first packet is at 2026-11-18 06:00:00.5 UTC (15:00:00.5 KST), so add that and give KST times in the report (Lessons 1.11 and 3.5).
 
 ## 9. What this means in a real investigation { #in-practice }
 
@@ -369,10 +426,11 @@ Add the scan (+2.5s, 14 SYNs) and the SMTP exfil (around +8s, STARTTLS) and the 
 ## 10. Summary { #summary }
 
 - We applied the Lesson 4.8 tools in sequence to one intrusion capture: capinfos (identify), tshark (scan, mix, timeline), ngrep (FTP credentials and commands), tcpflow (reassemble the data channel), foremost (carve the ZIP), unzip (verify).
-- The traces fell into stages: **DNS/ICMP recon → a 14-port SYN scan (open: 21, 22, 443) → FTP brute-force login and a `RETR` that stole the payroll ZIP → a failed `DELE` → SMTP STARTTLS exfil**.
+- The traces fell into stages: **DNS/ICMP recon → a 14-port SYN scan (open: 21, 22, 443) → FTP password-guessing login and a `RETR` that stole the payroll ZIP → a failed `DELE` → SMTP STARTTLS exfil**.
 - The stolen file was recovered with both tcpflow and foremost, which produced **matching hashes**, and it held the payroll CSV.
 - The exfil was encrypted with STARTTLS, so the **contents can't be seen** — only the circumstantial byte count remains. Be clear about the capture's limit and move to endpoint evidence.
 - The investigation flow is **identify → scan → credentials and commands → extract and verify → limits → timeline**.
+- "Just the FTP" by protocol (`-Y ftp`, 26 packets) and by port (`tcp port 21`, 61) are different files. Record the command and the hash of each derived file.
 
 ## Review questions { #review }
 

@@ -220,8 +220,8 @@ Received: from smtp.vendor.example (smtp.vendor.example [198.51.100.25])
     NOW=$(TZ=Asia/Seoul date -R)
     cat > $W/genuine.eml <<M
     Date: $NOW
-    From: Park Jihyun <jhpark@vendor.example>
-    To: Kim Jisoo <jkim@corp.example>
+    From: Jihyun Park <jhpark@vendor.example>
+    To: Jisoo Kim <jkim@corp.example>
     Subject: Q3 price list
     Message-ID: <q3-$(date +%s)@pc15.vendor.example>
 
@@ -241,9 +241,9 @@ Received: from smtp.vendor.example (smtp.vendor.example [198.51.100.25])
     	by smtp.vendor.example (Postfix) with ESMTP id 7A1C094150
     	for <jkim@corp.example>; $FAKE (KST)
     Date: $NOW
-    From: Park Jihyun <jhpark@vendor.example>
-    Reply-To: Park Jihyun <jhpark.accounts@example.net>
-    To: Kim Jisoo <jkim@corp.example>
+    From: Jihyun Park <jhpark@vendor.example>
+    Reply-To: Jihyun Park <jhpark.accounts@example.net>
+    To: Jisoo Kim <jkim@corp.example>
     Subject: Re: Q3 price list - updated bank details
     Message-ID: <$(date +%s).4411@mail.example.net>
 
@@ -274,8 +274,8 @@ Received: from pc15.vendor.example (pc15.vendor.example [10.20.0.15])
 	by smtp.vendor.example (Postfix) with ESMTP id 006909415E
 	for <jkim@corp.example>; Thu, 10 Dec 2026 12:36:28 +0900 (KST)
 Date: Thu, 10 Dec 2026 12:36:27 +0900
-From: Park Jihyun <jhpark@vendor.example>
-To: Kim Jisoo <jkim@corp.example>
+From: Jihyun Park <jhpark@vendor.example>
+To: Jisoo Kim <jkim@corp.example>
 Subject: Q3 price list
 Message-ID: <q3-1796873787@pc15.vendor.example>
 
@@ -301,9 +301,9 @@ Received: from pc15.vendor.example (pc15.vendor.example [10.20.0.15])
 	by smtp.vendor.example (Postfix) with ESMTP id 7A1C094150
 	for <jkim@corp.example>; Thu, 10 Dec 2026 12:39:48 +0900 (KST)
 Date: Thu, 10 Dec 2026 12:35:48 +0900
-From: Park Jihyun <jhpark@vendor.example>
-Reply-To: Park Jihyun <jhpark.accounts@example.net>
-To: Kim Jisoo <jkim@corp.example>
+From: Jihyun Park <jhpark@vendor.example>
+Reply-To: Jihyun Park <jhpark.accounts@example.net>
+To: Jisoo Kim <jkim@corp.example>
 Subject: Re: Q3 price list - updated bank details
 Message-ID: <1796873808.4411@mail.example.net>
 
@@ -311,7 +311,7 @@ Hi Jisoo, please note our bank account has changed from this month.
 Please use the details below for the Q3 invoice.
 ```
 
-메일 프로그램 화면에서는 두 메일 모두 "Park Jihyun &lt;jhpark@vendor.example&gt;"로 보여요. 봉투(`Return-Path:`)도 같습니다. 차이는 머리글 안에 있어요.
+메일 프로그램 화면에서는 두 메일 모두 "Jihyun Park &lt;jhpark@vendor.example&gt;"로 보여요. 봉투(`Return-Path:`)도 같습니다. 차이는 머리글 안에 있어요.
 
 1. **우리 MX가 쓴 줄(위에서 두 번째).** 상대는 `EHLO smtp.vendor.example`이라고 **밝혔지만**, 우리 MX가 직접 본 IP는 `192.0.2.66`이고 역방향 조회는 `unknown`이에요. 진짜 메일에서는 같은 자리에 `smtp.vendor.example [198.51.100.25]`가 있었습니다. 이 줄은 우리 서버가 쓴 것이니 믿을 수 있어요. 여기가 **신뢰 경계**입니다.
 2. **그 아래 줄.** 거래처 서버를 지나온 것처럼 보이지만, 이 줄을 "보낸" 것은 `192.0.2.66`이에요. 신뢰 경계 아래이므로 증거로 쓰지 않습니다. 실제로 시각도 이상해요(7.2절).
@@ -418,11 +418,11 @@ Dec 10, 2026 03:36:48.070007803 UTC 203.0.113.25 10.10.1.40 25 QUIT
 
 ```text
 $ tshark -r mail.pcap -Y imf -T fields -e ip.src -e ip.dst -e imf.from -e imf.reply_to -e imf.subject
-10.20.0.15     198.51.100.25  Park Jihyun <jhpark@vendor.example>                                              Q3 price list
-198.51.100.25  203.0.113.25   Park Jihyun <jhpark@vendor.example>                                              Q3 price list
-203.0.113.25   10.10.1.40     Park Jihyun <jhpark@vendor.example>                                              Q3 price list
-192.0.2.66     203.0.113.25   Park Jihyun <jhpark@vendor.example>  Park Jihyun <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
-203.0.113.25   10.10.1.40     Park Jihyun <jhpark@vendor.example>  Park Jihyun <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
+10.20.0.15     198.51.100.25  Jihyun Park <jhpark@vendor.example>                                              Q3 price list
+198.51.100.25  203.0.113.25   Jihyun Park <jhpark@vendor.example>                                              Q3 price list
+203.0.113.25   10.10.1.40     Jihyun Park <jhpark@vendor.example>                                              Q3 price list
+192.0.2.66     203.0.113.25   Jihyun Park <jhpark@vendor.example>  Jihyun Park <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
+203.0.113.25   10.10.1.40     Jihyun Park <jhpark@vendor.example>  Jihyun Park <jhpark.accounts@example.net>  Re: Q3 price list - updated bank details
 ```
 
 같은 메일이 구간마다 한 번씩 보여요. 캡처 위치에 따라 **같은 메일이 여러 번 세어질 수 있다**는 점은 플로우에서 배운 것(3.6강)과 같습니다. 메일 수를 셀 때는 `Message-ID`로 묶어 세요.
@@ -432,6 +432,7 @@ $ tshark -r mail.pcap -Y imf -T fields -e ip.src -e ip.dst -e imf.from -e imf.re
 - **신뢰 경계부터 찾아요.** 받은 메일의 `Received:` 줄을 위에서부터 내려가며 **우리 조직의 서버가 쓴 마지막 줄**(보통 MX나 메일 보안 게이트웨이가 쓴 줄)을 찾습니다. 그 줄의 `[IP]`가 이 메일을 우리에게 건넨 상대예요. 조사의 첫 질문은 "그 IP가 보낸 사람 도메인의 정상적인 메일 서버인가?"입니다. MX 레코드, SPF 레코드(9절), 평소 그 거래처에서 온 메일의 같은 줄과 비교하세요.
 - **위조된 줄의 흔한 모양.** 시간이 거꾸로 흐름, 다른 줄과 형식이 다름(같은 서버 프로그램이라면 형식이 같아야 함), 역방향 조회가 `unknown`인데 `EHLO`는 유명한 도메인, 줄 사이의 시간대 표기가 서버 위치와 어울리지 않음, 다른 사람이 받은 같은 메일과 첫 줄이 똑같이 겹침(서버 대기열 번호와 시각까지 같다면 복사해 붙였을 가능성).
 - **웹메일과 큰 메일 서비스.** Gmail, Outlook.com 같은 서비스는 보낸 사람 PC의 IP를 남기지 않거나, 남기더라도 암호화된 값으로 넣습니다. 이 경우 보낸 사람 PC를 찾으려면 서비스 제공자에게 법적 절차로 요청해야 해요.
+- **머리글 분석 도구는 오프라인으로.** `Received:` 줄이 많으면 Google Admin Toolbox의 Messageheader나 Microsoft의 Message Header Analyzer 같은 도구가 구간별 지연을 표로 그려 줘서 편해요. 다만 머리글에는 직원 주소, 내부 서버 이름과 IP가 그대로 들어 있어요. 사건 자료를 외부 웹 서비스에 붙여 넣는 것은 정보를 밖으로 내보내는 일이니, 조직의 규정을 확인하고, 가능하면 7.2절의 스크립트처럼 **직접 돌리는 도구**를 써요. 일부 메일 서비스는 보낸 사람의 IP를 `X-Originating-IP` 같은 확장 머리글이나 인코딩된 값으로 넣기도 하니, 이런 `X-` 머리글도 함께 살펴봐요.
 - **경로 중간의 서버도 머리글을 바꿀 수 있어요.** 메일 보안 게이트웨이는 링크를 다시 쓰거나(URL rewriting), 제목에 `[외부]`를 붙이거나, 첨부를 바꿉니다. 받은편지함의 메일과 게이트웨이 앞에서 잡은 패킷이 다를 수 있으니, 어느 지점의 메일인지 적어 둬요.
 - **보고서에 쓰는 말.** "박지현 님이 보냈다"가 아니라 "`From:`에 `jhpark@vendor.example`이 적힌 메일이 `192.0.2.66`에서 우리 MX로 직접 전달되었으며, 이 IP는 `vendor.example`의 메일 서버로 확인되지 않는다"처럼 **누가 쓴 어떤 값인지**를 밝혀 적습니다.
 

@@ -45,6 +45,10 @@ Along those axes, the main attacks line up like this.
 | RF / RTS-CTS denial of service | Online | All traffic stops; a flood of forged CTS; abnormal channel changes |
 | Rogue AP (Evil Twin) | Online | A new BSSID for the same SSID, a strong signal, a different OUI (lesson 4.5) |
 
+**How a wireless attack usually unfolds.** Real attacks tend to follow this order. (1) **Quiet reconnaissance** in monitor mode for days or weeks (SSIDs, security modes, how many devices and when they're active). This stage can't be detected. (2) On a PSK network, offline guessing against handshakes already collected, or deauthentication to provoke a reconnect and get a fresh one. (3) With the PSK in hand, either **join the network and carry on from inside**, or, to go after users, stand up a **rogue AP** and intercept their traffic. An investigation works back along the same path, using WIDS and controller records and the normal patterns (baselines).
+
+**An attack on wireless isn't the same as an attack that merely uses wireless.** If an attacker joined the network legitimately and then attacked a web server, that part is investigated exactly as on a wired network (logs, flows, packets). The methods in this lesson matter when the attack exploits **weaknesses in 802.11 itself**: forged deauthentication, rogue APs, key reinstallation and so on.
+
 ## 3. Offline WPA2-PSK passphrase guessing { #offline-psk }
 
 WPA2's cryptography itself (CCMP) is currently considered mathematically secure, so attackers go after **the values used to build the per-station session key (PTK)**. As we saw in lesson 4.6, section 7.2, the PTK comes from:
@@ -55,7 +59,7 @@ WPA2's cryptography itself (CCMP) is currently considered mathematically secure,
 - the random number the station sends (SNonce)
 - the random number the AP sends (ANonce)
 
-All five of these travel on the air **in clear text, in management frames**. The only thing the attacker lacks is the **PSK (the passphrase)** chosen by the administrator. So the attack is: capture one 4-way handshake, and for each candidate passphrase derive PMK → PTK → KCK and check **whether the MIC in M2 matches**. If it does, that's the passphrase. verify46.py in lesson 4.6, section 8.7, did exactly that check (for a single candidate); a dictionary tool just repeats it for millions of candidates.
+All five of these travel on the air **in clear text**: the SSID in beacons and probes, the two MAC addresses in the header of every frame, and the two nonces in the 4-way handshake (EAPOL). As far as 802.11 is concerned EAPOL frames are **data frames**, not management frames, but they aren't encrypted (lesson 4.6, section 8.2). The only thing the attacker lacks is the **PSK (the passphrase)** chosen by the administrator. So the attack is: capture one 4-way handshake, and for each candidate passphrase derive PMK → PTK → KCK and check **whether the MIC in M2 matches**. If it does, that's the passphrase. verify46.py in lesson 4.6, section 8.7, did exactly that check (for a single candidate); a dictionary tool just repeats it for millions of candidates.
 
 !!! note "Why we don't run guessing in this lesson"
     This lab's `CORP-WiFi` is an **802.1X (enterprise)** network. Unlike a PSK network, its PMK doesn't come from a passphrase; the authentication server hands down a fresh one per session, so a dictionary attack to recover "the passphrase" doesn't apply. So this lesson focuses not on running guessing but on **how an attacker gathers the material (the handshake) for guessing**, and on seeing its traces. The guessing procedure and MIC check for a PSK network were already run first-hand in lesson 4.6, section 8.7.
@@ -91,6 +95,8 @@ A denial of service is usually easy to spot once it succeeds: nobody can use the
 ## 7. The rogue AP (Evil Twin) { #evil-twin }
 
 A rogue AP mimics an SSID the victim trusts. The victim sees the familiar name and joins, but the BSSID is the attacker's. To make victims join, the attacker uses **a very strong signal** (an amplified antenna). Once joined, the attacker becomes the victim's **upstream infrastructure**, collecting credentials and intercepting traffic. The case in lessons 4.5 and 4.6 was exactly this kind.
+
+Building a rogue AP needs no special kit. Penetration-testing toolkits (the Social-Engineer Toolkit, for example) turn a laptop into a **soft AP** in minutes, complete with credential harvesting. Attackers sometimes add high-power USB adapters or amplifiers to boost the signal, but transmitting above the permitted power is **against radio-communications law** in most countries. If you find such equipment during an investigation, record its power settings and antenna too.
 
 A rogue AP is **nearly impossible to prevent**: anyone can place a device that acts like an AP, and management frames aren't authenticated. Instead, investigators keep a **list of trusted BSSIDs** (the legitimate APs that serve your SSIDs) and a **list of the SSIDs normal for each location** as a baseline. Suspect a rogue AP when a new BSSID advertises one of your SSIDs, or when a swarm of new network names suddenly appears (a device impersonating SSIDs en masse). Devices like the Wi-Fi Pineapple listen for stations' probe requests and **create networks with those names on demand** to draw in more victims (which ties back to the PNL that probes leak, lesson 4.5, section 6.6).
 

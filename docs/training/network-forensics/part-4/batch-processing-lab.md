@@ -18,7 +18,7 @@ tags:
     - Converting the results to JSON Lines so they're easy to load into a search platform such as the Elastic Stack
 
 !!! note "Lab environment and conventions"
-    The captures were built with Python 3.13 and scapy 2.8.0, and processed with bash 5, GNU findutils (`find`, `xargs`), and tshark and capinfos 4.2.2, in this environment (Ubuntu 24.04, 4 CPUs). The **(Hands-on output)** results were captured in the early hours of 14 December 2026 (KST). The case is **(hypothetical)** and every name, address and organisation is made up. The lesson builds on the command-line tools from Lessons 4.8 and 4.9 and the loop and `xargs` tips from Lesson 1.14.
+    The captures were built with Python 3.13 and scapy 2.8.0, and processed with bash 5, GNU findutils (`find`, `xargs`), and tshark and capinfos 4.2.2, in this environment (Ubuntu 24.04, 4 CPUs). The **(Lab output)** results were captured in the early hours of 14 December 2026 (KST). The case is **(hypothetical)** and every name, address and organisation is made up. The lesson builds on the command-line tools from Lessons 4.8 and 4.9 and the loop and `xargs` tips from Lesson 1.14.
 
 ## 1. Why batch processing? { #why }
 
@@ -192,7 +192,7 @@ So it pays to have **one script walk the whole tree, run the same commands on ev
 
 Before processing anything, check **what's there, how many and in what format**. I removed write permission from the source folder first so it can't be changed by accident (`chmod -R a-w source_evidence`).
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ find source_evidence/pcaps -type f | sed -E 's|/[^/]+$||' | sort | uniq -c
@@ -218,7 +218,7 @@ source_evidence/pcaps/branch-gw/eth0/20261204T0000Z.pcapng: pcapng capture file 
 
 `for f in $(find …)` is a common pattern, but the shell **splits the result on spaces**.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ for f in $(find source_evidence/pcaps/manual-exports -type f); do echo "[$f]"; done
@@ -348,7 +348,7 @@ A passive DNS line has the format `time|client|server|rcode|query name|query typ
 
 First I ran it one file at a time (`JOBS=1`).
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ time JOBS=1 ./pcapbatch.sh
@@ -364,7 +364,7 @@ DONE pdns manual-exports/laptop capture 10.10.6.27.pcap rc=0
 
 That's 145 files with two tasks each, 290 tasks in about 29 seconds. I deleted the output folder and ran it again four at a time (`JOBS=4`), then ran the same command once more.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ time JOBS=4 ./pcapbatch.sh
@@ -384,7 +384,7 @@ $ command grep -c ^SKIP derived_evidence/run.log
 
 ### 5.1 Checking the error log { #errors }
 
-**(Hands-on output)** `errors.log`
+**(Lab output)** `errors.log`
 
 ```text
 hq-core/eth2/20261204T1300Z.pcap: capinfos: An error occurred after reading 24 packets from "source_evidence/pcaps/hq-core/eth2/20261204T1300Z.pcap".
@@ -402,7 +402,7 @@ This is a warning that `hq-core/eth2/20261204T1300Z.pcap` was **cut off in the m
 
 The `inventory` task writes one line per file with its format, packet count, first and last packet times, and SHA-256. Gather those into one CSV and you have an **evidence list**.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ head -3 ../inventory.csv
@@ -430,7 +430,7 @@ files: 145   packets: 12258   first: 2026-12-03 00:00:55   last: 2026-12-04 23:5
 
 ### 7.1 How much did we produce? { #counts }
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ find . -name '*.pdns' | wc -l
@@ -456,7 +456,7 @@ Look at the third command. `cat $(find …)` split the file name with spaces and
 
 I counted how many times `git.codehub.example` was looked up.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ command grep -r '|git.codehub.example|' --include='*.pdns' . | head -4
@@ -486,7 +486,7 @@ $ command grep -rc '|git.codehub.example|' --include='*.pdns' . | awk -F: '{spli
 
 I looked at which names returned the address `198.18.79.33`, reading the fifth column (query name) and the seventh (record name) together.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ command grep -rh '|198.18.79.33|' --include='*.pdns' . | cut -d'|' -f5,7 | sort | uniq -c
@@ -527,7 +527,7 @@ How far should you widen the search to find related addresses? I tried the same 
     for n in sorted(names): print(f'  {n:<30} {", ".join(sorted(names[n]))}')
     ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ find . -name '*.pdns' -print0 | xargs -0 netsum412.py cidr 198.18.79.0/24
@@ -575,7 +575,7 @@ $ find . -name '*.pdns' -print0 | xargs -0 netsum412.py org AS64512 ../asn-lab.c
 
 Patterns that are easy to miss one file at a time show up once the results are combined. I counted NXDOMAIN (no such name) lines by date and client.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ find . -name '*.pdns' -print0 | xargs -0 cat | awk -F'|' '$4=="NXDOMAIN" {print strftime("%Y-%m-%d", $1, 1), $2}' | sort | uniq -c | sort -rn | head -5
@@ -602,7 +602,7 @@ $ command grep -rh '|192.0.2.201|' --include='*.pdns' . | wc -l
 
 The line format is great for grep and awk, but at volume a search platform such as the Elastic Stack (Lesson 2.13) is easier. Converting to **JSON Lines** with named fields means most tools can read it straight away.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ head -1 hq-core/eth2/20261203T0100Z.pdns | python3 -c "import sys,json; k='ts client server rcode query qtype rrname rrtype answer ttl'.split(); [print(json.dumps(dict(zip(k,l.rstrip().split('|'))))) for l in sys.stdin]"
@@ -616,7 +616,7 @@ $ head -1 hq-core/eth2/20261203T0100Z.pdns | python3 -c "import sys,json; k='ts 
 
 When processing finishes, build a hash manifest of the results and confirm **the originals haven't changed**.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ find . -type f ! -name '*.log' -print0 | sort -z | xargs -0 sha256sum > ../derived_manifest.sha256; wc -l ../derived_manifest.sha256

@@ -18,7 +18,7 @@ tags:
     - **Fingerprints** such as JA3, JA4 and HASSH, and **enrichment** such as GeoIP and WISE
 
 !!! note "Lab environment and notation"
-    I installed **Arkime 6.9.3** (the stable release published on 10 December 2026) and **OpenSearch 3.3.2** in this working environment (Ubuntu 24.04) and ran everything for real. The **(hands-on output)** was captured on the afternoon of 2026-12-13 (KST); the CyberChef, query-syntax detail and hunt-deletion parts were checked against the same data that evening (KST) and added afterwards. The case is **(hypothetical)**, and every name and address is invented. The lab capture is built by the script on this page.
+    I installed **Arkime 6.9.3** (the stable release published on 10 December 2026) and **OpenSearch 3.3.2** in this working environment (Ubuntu 24.04) and ran everything for real. The **(Lab output)** was captured on the afternoon of 2026-12-13 (KST); the CyberChef, query-syntax detail and hunt-deletion parts were checked against the same data that evening (KST) and added afterwards. The case is **(hypothetical)**, and every name and address is invented. The lab capture is built by the script on this page.
 
 ## 1. Why Arkime? { #why }
 
@@ -310,7 +310,7 @@ sha256sum data/*.pcap
 ls -l /opt/arkime/raw/
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ sha256sum data/*.pcap
@@ -335,7 +335,7 @@ $ ls -l /opt/arkime/raw/
 curl -s --digest -u analyst1:<password> 'http://localhost:8005/api/files?length=10'
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ curl -s --digest -u analyst1:lab410pw 'http://localhost:8005/api/files?length=10' | jq -r '.data[] | [.name,.packets,.filesize,.compression] | @tsv'
@@ -351,7 +351,7 @@ The originals were split into ten-minute files of **648 + 468** packets, but the
     The files made by `--copy` are a **working copy**. They're compressed and split differently, so you can't verify them against the original's hash. Keep the original pcaps and their hashes separately, and treat Arkime as a tool for "looking through the originals quickly". When material pulled from Arkime goes into a report, what matters is that you can **trace it back to the original** (Section 10).
 
 !!! info "[Changed] Offline loading and file formats"
-    - Older material gives the default storage path as `/data/moloch/raw/`. It's now `/opt/arkime/raw/`.
+    - In the Moloch days the default storage path was `/data/moloch/raw/`. It's now `/opt/arkime/raw/`.
     - Since Arkime 5 the stored files are compressed with **zstd** by default, and since Arkime 6 offline pcap reading defaults to the faster **`--scheme`** method (the `reader-scheme.c` in the log is the giveaway). The old method is available with `--libpcap`.
     - According to the official FAQ, **Arkime 6 and earlier read only pcap.** Convert pcapng first, for example with `editcap -F pcap in.pcapng out.pcap` (Lesson 4.8). Reading and writing PCAPng directly arrives in Arkime 7.
 
@@ -432,7 +432,7 @@ I threw a set of expressions at the same data through the viewer API and counted
             print(f"{ts}Z  {src:<21} -> {dst:<20} {','.join(s.get('protocol', [])):<10} {s['network']['bytes']:>6}  {ex}")
     ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 146 sessions match: tags == case-2026-114
@@ -462,7 +462,7 @@ A few things stand out.
 - **Relative times** work too. `"-30d"` means "30 days before now". The data is about 19 days old, so `-30d` matched all 146 sessions and `-1d` matched none. If you also set the time range boxes, bear in mind that both limits apply.
 - **IP lists can mix in `address:port`.** `ip.dst == [198.51.100.44, 10.10.1.22]` matched 11 (9 TLS + 1 HTTP + 1 SSH), and `[198.51.100.44:80, 10.10.1.22]` matched 2.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 146 sessions match: starttime >= "-30d"
@@ -501,7 +501,7 @@ With a session unrolled, turn on **Packet Options → Show Images & Files**. Ima
 
 Arkime deliberately adds a **`.pellet` extension** to downloaded files, so that a possibly malicious file isn't opened or run by accident. I called the same URL the interface uses and compared the downloaded file's hash with `http.md5` in the SPI.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ python3 akq.py 'http.uri == */img/logo.png' http.md5      # session id and the body MD5 Arkime indexed
@@ -544,7 +544,7 @@ I opened the response side of the gzip page from Section 9 (`www.newsportal.exam
 
 ![Built-in CyberChef: From Hex → Strip HTTP headers → Gunzip decompressing the response body](../../../assets/network-forensics/arkime-cyberchef-en.png)
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 Recipe (Save recipe → Clean JSON)
@@ -570,7 +570,7 @@ html = gzip.decompress(body)
 print("dst bytes", len(raw), "| body md5", hashlib.md5(body).hexdigest(), "| gunzip md5", hashlib.md5(html).hexdigest(), len(html), "bytes")' cc_dst.json
 ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 dst bytes 418 | body md5 a3fb059f8a3f1cad267113f7b2789407 | gunzip md5 925db111c59183c20a7fdb4cecb40ae8 4322 bytes
@@ -585,7 +585,7 @@ dst bytes 418 | body md5 a3fb059f8a3f1cad267113f7b2789407 | gunzip md5 925db111c
 
 Sessions you've narrowed down can be exported as **pcap** or **CSV**. In the interface, choose **Export PCAP** or **Export CSV** from the menu (▾) on the sessions list; for a single session, you can download it from the unrolled view. I did the same thing through the API.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ curl -s --digest -u analyst1:lab410pw -o export/case-2026-114_cloudnote.pcap \
@@ -630,7 +630,7 @@ The **Connections** tab links the values of two SPI fields and draws them as a g
 
 I pulled the same result through the API and summarised it by name (the API wanted **database field names** such as `source.ip` and `dns.host`, not the field names shown in the interface).
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 dns.host                       clients  who
@@ -697,7 +697,7 @@ I searched for the text `Q4-forecast` both with SPI and with a hunt.
                       'totalSessions', 'searchedSessions', 'matchedSessions', 'query')}, indent=1))
     ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 1 sessions match: http.uri == *Q4-forecast*
@@ -732,7 +732,7 @@ name=q4-forecast status=finished search='Q4-forecast' type=reassembled searched=
     print('remaining hunts:', len(json.load(op.open(BASE + '/api/hunts?history=true&length=100'))['data']))
     ```
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ python3 delhunt.py 2CArcKIBR9cFTXilFeSq      # DELETE /api/hunt/<id>
@@ -744,7 +744,7 @@ remaining hunts: 0
 
 I also checked what happens once the original pcap is gone, by temporarily moving the files out of the storage folder and trying again.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 $ mv /opt/arkime/raw/*.pcap.zst /somewhere/else/        # the stored pcap is gone (expired, moved, deleted)
@@ -766,7 +766,7 @@ While parsing, Arkime calculates several **fingerprints** and stores them in the
 - **JA4**: an improved successor to JA3. The first part, as in `t13d1510h2_…`, is a human-readable summary (TLS 1.3, SNI present, 15 ciphers, 10 extensions, ALPN h2) and the rest are hashes.
 - **HASSH / HASSH Server**: the same idea applied to SSH.
 
-**(Hands-on output)**
+**(Lab output)**
 
 ```text
 # 47 sessions match: tls.ja4 == EXISTS!

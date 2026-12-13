@@ -227,27 +227,84 @@ $ tshark -r case49.pcap -Y 'tcp.flags.syn==1 && tcp.flags.ack==1 && ip.src==203.
 FTP 제어 채널(21번)은 평문이에요. ngrep으로 **자격 증명과 명령**을 바로 뽑아요.
 
 ```sh
-ngrep -t -q -I data/case49.pcap 'USER|PASS|RETR|DELE' 'tcp port 21'
+ngrep -q -I data/case49.pcap '^(USER|PASS|RETR|DELE|230|530|226|550) ' 'tcp port 21'
 ```
 
-**(직접 실행 결과)**
+**(직접 실행 결과)** `-q`는 일치한 패킷만, 패턴의 `^`는 줄 맨 앞에서만 찾아요. `#9` 같은 숫자는 패킷 번호, `..`는 줄바꿈(CRLF)이에요.
 
 ```text
-$ ngrep -t -q -I case49.pcap 'USER|PASS|RETR|DELE|^[12345][0-9][0-9] ' 'tcp port 21'
-  USER anonymous..                                                           
-  PASS guest@example.com..                                                   
-  USER opsbackup..                                                           
-  PASS Summer2026!..                                                         
-  USER opsbackup..                                                           
-  PASS Winter2026#svc..                                                      
-  RETR payroll-2026Q4.zip..                                                  
-  DELE payroll-2026Q4.zip..                                                  
-  ... (server replies: 530 Login incorrect x2, 230 Login successful, 226 Transfer complete, 550 Permission denied)
+$ ngrep -q -I data/case49.pcap '^(USER|PASS|RETR|DELE|230|530|226|550) ' 'tcp port 21'
+input: data/case49.pcap
+filter: ( tcp port 21 ) and ((ip || ip6) || (vlan && (ip || ip6)))
+match (JIT): ^(USER|PASS|RETR|DELE|230|530|226|550)
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #9
+  USER anonymous..
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #13
+  PASS guest@example.com..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #15
+  530 Login incorrect...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #17
+  USER opsbackup..
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #21
+  PASS Summer2026!..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #23
+  530 Login incorrect...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #25
+  USER opsbackup..
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #29
+  PASS Winter2026#svc..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #31
+  230 Login successful...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #45
+  RETR payroll-2026Q4.zip..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #49
+  226 Transfer complete...
+
+T 192.0.2.90:40510 -> 203.0.113.60:21 [AP] #51
+  DELE payroll-2026Q4.zip..
+
+T 203.0.113.60:21 -> 192.0.2.90:40510 [AP] #53
+  550 Permission denied...
 ```
 
-- `anonymous`와 `opsbackup`(비밀번호 `Summer2026!`)은 **실패(530)**, 그다음 `opsbackup` / `Winter2026#svc`로 **성공(230)**&#8203;했어요. 비밀번호를 바꿔 가며 시도한 **무차별 로그인**의 흔적이에요.
+- `anonymous`와 `opsbackup`(비밀번호 `Summer2026!`)은 **실패(530)**, 그다음 `opsbackup` / `Winter2026#svc`로 **성공(230)**&#8203;했어요. 비밀번호를 바꿔 가며 들어가 보려 한 **비밀번호 추측**의 흔적이에요. 세 번뿐이라 대량 무차별 대입(brute force)이라 부르기엔 이르지만, 공개 서버라면 같은 출발지의 다른 시각 기록과 서버 로그도 함께 확인해요.
 - 성공 뒤 **`RETR payroll-2026Q4.zip`**&#8203;로 급여 파일을 내려받고(226 완료), 이어 **`DELE`**&#8203;로 흔적을 지우려 했지만 **거부(550)**&#8203;됐어요.
 - `opsbackup` 계정이 평문으로 노출됐으니, 비밀번호 변경과 접근 기록 점검이 바로 필요해요.
+
+### 5.1 [주의] 프로토콜로 거르기와 포트로 거르기는 결과가 달라요 { #ftp-filter }
+
+FTP 제어 채널만 따로 떼어 두려 할 때 흔히 두 방법을 써요. 같은 일을 하는 것 같지만 결과 파일이 달라요.
+
+```sh
+tshark -r data/case49.pcap -Y ftp -F pcap -w ftp_proto.pcap      # 프로토콜(해석기) 기준
+tcpdump -r data/case49.pcap -w ftp_port.pcap 'tcp port 21'       # 포트(BPF) 기준
+capinfos -c -M ftp_proto.pcap ftp_port.pcap
+```
+
+**(직접 실행 결과, 발췌)**
+
+```text
+File name:           ftp_proto.pcap
+Number of packets:   26
+File name:           ftp_port.pcap
+Number of packets:   61
+```
+
+- `-Y ftp`는 tshark가 **FTP 내용이 들어 있다고 해석한 패킷**만 남겨요(명령과 응답 26개).
+- `tcp port 21`은 포트만 봐요. 그래서 내용 없는 ACK 28개, 연결을 맺고 끊는 패킷, 그리고 **스캔 때 21번으로 간 SYN·SYN-ACK·RST**까지 담겨 61개가 됐어요.
+- 반대로 공격자가 FTP를 **다른 포트**에서 돌렸다면 포트 필터는 그것을 놓치고, 해석기 기준(또는 내용 검색)만 찾아요.
+- 어느 쪽이 맞다기보다 **무엇을 담았는지가 달라요.** 그래서 보고서에는 쓴 명령을 그대로 적고, 파생 파일마다 해시를 따로 남겨요. "FTP만 뽑은 파일"이라는 말만으로는 다른 사람이 같은 파일을 만들 수 없어요.
 
 ## 6. 4단계 — 탈취 파일 복구와 검증 { #recover }
 
@@ -347,16 +404,16 @@ tshark -r data/case49.pcap -Y 'dns.flags.response==0 || (icmp.type==8 && icmp.se
 **(직접 실행 결과)**
 
 ```text
-+000.00s  DNS   Standard query 0x1a2b A files.acme-logistics.example
-+000.50s  ICMP  Echo (ping) request  id=0x2200, seq=0/0, ttl=64
-+007.55s  FTP   Response: 230 Login successful.
-+007.58s  FTP   Request: RETR payroll-2026Q4.zip
-+007.75s  FTP   Response: 226 Transfer complete.
-+007.75s  FTP   Request: DELE payroll-2026Q4.zip
-+007.76s  FTP   Response: 550 Permission denied.
+0.000000000	DNS	Standard query 0x1a2b A files.acme-logistics.example
+0.500000000	ICMP	Echo (ping) request  id=0x2200, seq=0/0, ttl=64
+7.550030000	FTP	Response: 230 Login successful.
+7.576966000	FTP	Request: RETR payroll-2026Q4.zip
+7.748448000	FTP	Response: 226 Transfer complete.
+7.751212000	FTP	Request: DELE payroll-2026Q4.zip
+7.755846000	FTP	Response: 550 Permission denied.
 ```
 
-여기에 스캔(+2.5초, 14개 SYN)과 SMTP 유출(+8초대, STARTTLS)을 더하면 **정찰 → 스캔 → 무차별 로그인 → 성공 → 탈취 → 삭제 시도 → 암호화 유출**이라는 한 편의 이야기가 완성돼요. 시각은 캡처의 UTC 기준이니, 보고서에는 KST로 환산해 적어요(1.11강·3.5강).
+여기에 스캔(+2.5초, 14개 SYN)과 SMTP 유출(+8초대, STARTTLS)을 더하면 **정찰 → 스캔 → 비밀번호 추측 → 성공 → 탈취 → 삭제 시도 → 암호화 유출**이라는 한 편의 이야기가 완성돼요. 첫 칸은 캡처 시작부터 흐른 **초(`frame.time_relative`)**예요. 첫 패킷은 `capinfos` 기준 2026-11-18 06:00:00.5 UTC(15:00:00.5 KST)이니, 보고서에는 이 기준을 더해 KST로 적어요(1.11강·3.5강).
 
 ## 9. 실제 조사에서의 해석 { #in-practice }
 
@@ -369,10 +426,11 @@ tshark -r data/case49.pcap -Y 'dns.flags.response==0 || (icmp.type==8 && icmp.se
 ## 10. 정리 { #summary }
 
 - 4.8강의 도구를 한 침입 캡처에 이어서 적용했어요: capinfos(신원), tshark(스캔·구성·타임라인), ngrep(FTP 자격 증명·명령), tcpflow(데이터 채널 재조립), foremost(ZIP 카빙), unzip(검증).
-- 흔적은 단계별로 남았어요: **DNS·ICMP 정찰 → 14포트 SYN 스캔(열림 21·22·443) → FTP 무차별 로그인과 `RETR`로 급여 ZIP 탈취 → `DELE` 실패 → SMTP STARTTLS 유출**.
+- 흔적은 단계별로 남았어요: **DNS·ICMP 정찰 → 14포트 SYN 스캔(열림 21·22·443) → FTP 비밀번호 추측 로그인과 `RETR`로 급여 ZIP 탈취 → `DELE` 실패 → SMTP STARTTLS 유출**.
 - 탈취 파일은 tcpflow와 foremost로 복구해 **해시가 일치**함을 확인했고, 안에 급여 CSV가 들어 있었어요.
 - 유출은 STARTTLS로 암호화돼 **내용은 확인 불가**, 바이트량 정황만 남았어요. 캡처의 한계를 분명히 하고 엔드포인트 증거로 넘어가요.
 - 조사 흐름은 **신원 → 스캔 → 자격 증명·명령 → 추출·검증 → 한계 → 타임라인**이에요.
+- 같은 "FTP만 뽑기"도 프로토콜 기준(`-Y ftp`, 26개)과 포트 기준(`tcp port 21`, 61개)의 결과가 달라요. 쓴 명령과 파생 파일의 해시를 함께 적어요.
 
 ## 복습 문제 { #review }
 
