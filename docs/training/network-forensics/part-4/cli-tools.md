@@ -20,7 +20,7 @@ tags:
     - Lab: triage one small capture with the command line alone — find the spike, the clear-text credentials, recover the downloaded file, and tidy up the DNS (run first-hand)
 
 !!! note "Lab environment and conventions"
-    The Ethernet capture was built with Python 3.13 and scapy 2.8.0 in this working environment, and analysed with tcpflow 1.6.1, ngrep 1.47, editcap and capinfos 4.2.2, tcpstat 1.5, foremost 1.5.7 and gnuplot 6.0. **(Lab output)** was produced on the afternoon of 13 December 2026 (KST). The case is **(hypothetical)**; names, addresses and credentials are all made up. ntopng (real-time only), Dshell and tcpxtract aren't present here, so they're only described.
+    The Ethernet capture was built with Python 3.13 and scapy 2.8.0 in this working environment, and analysed with tcpflow 1.6.1, ngrep 1.47, editcap and capinfos 4.2.2, tcpstat 1.5, foremost 1.5.7 and gnuplot 6.0. **(Lab output)** was produced on the afternoon of 13 December 2026 (KST). The case is **(hypothetical)**; names, addresses and credentials are all made up. ntopng, Dshell and tcpxtract aren't present here, so they're only described.
 
 ## 1. The situation: before you open Wireshark { #situation }
 
@@ -287,8 +287,14 @@ $ python3 dnsparse48.py case48.pcap
 Not present here, so not run, but common in the field.
 
 - **Dshell**: a Python-based protocol-parsing framework. `decode -d netflow` gives a NetFlow-like flow summary, `decode -d ftp --ftp_dump` pulls FTP users, passwords and downloaded files in one go, and you can bolt on incident-specific parsers.
-- **tcpxtract**: like foremost, it **carves files by signature**, but built for network streams. These days foremost or tcpflow `-e` often replaces it.
-- **ntopng**: the network cousin of `top`, it observes an interface **in real time** and shows per-host and per-flow usage in a web UI. It **doesn't read existing capture files**, being real-time only, so it suits a tactical collection platform deployed before an incident.
+- **tcpxtract**: like foremost, it **carves files by signature**, but built for network streams. It doesn't understand higher-layer protocols, though, so it can't recover a file intact when protocol headers are interleaved with the content, as in SMB. It suits flows where the content runs on unbroken, such as an FTP data channel. It also can't recover the original file names and saves files by number instead. These days foremost or tcpflow `-e` often replaces it.
+- **ntopng**: the network cousin of `top`, it observes an interface **in real time** and shows per-host and per-flow usage in a web UI. It's often described as "real-time only, unable to read existing capture files, so suited to a tactical collection platform deployed before an incident".
+
+!!! info "[Changed] ntopng reads pcap files too (checked: 2026-12-14)"
+    Current ntopng can analyse saved pcaps. Give it a file in place of an interface when you start it (`ntopng -i capture.pcap`), or upload one through **Analyse Pcap File** on the Developer menu in the web UI (added in 2022, in all editions), and a new interface named after the file appears. Web uploads are capped at 10 MB, though, and its main job is still real-time monitoring. For deep analysis of large captures, tshark, Zeek and Arkime (lesson 4.10) are a better fit. Sources: ntop, [HowTo Use ntopng for Pcap Analysis](https://www.ntop.org/howto-use-ntopng-for-pcap-analysis/) (15 September 2022), [ntopng documentation: Pcap Analysis](https://www.ntop.org/guides/ntopng/web_gui/pcap_analysis.html).
+
+!!! tip "[Supplement] A one-page overview with tcpflow: `-e netviz`"
+    With `-e netviz`, tcpflow 1.6.1 writes a **`report.pdf`** alongside the flow files. It plots packet volume over time and the busiest source and destination addresses and ports on one page, which is handy for getting the shape of a capture you've just been handed (confirmed in this environment with the lesson 4.9 capture). `tcpflow -r capture.pcap -o outdir -e netviz`
 
 ## 10. Lab: triage with the command line alone { #lab }
 
@@ -498,10 +504,10 @@ The **external destinations** the internal host first connected to are laid out 
 ??? success "Answer and explanation"
     Undocumented protocols or unusual extraction needs often defeat off-the-shelf tools. scapy is a Python library that handles packets as layers, so **a few lines give you a custom parser**. As here, you can tidy up just DNS answers, pick apart C2 traffic, or pull one value out of HTTP on the spot. For the same reason, attackers like it too.
 
-**Question 6. (ntopng)** You try to open a saved pcap in ntopng to analyse it, and it doesn't work. Why?
+**Question 6. (ntopng)** A colleague says "ntopng is real-time only, so it can't look at the pcaps we've collected". Are they right? And what about a plan to upload a 200 GB capture to ntopng's web UI for analysis?
 
 ??? success "Answer and explanation"
-    **ntopng doesn't read existing capture files.** It observes an interface **in real time**, so it's for tactical collection deployed before an incident. To analyse an already-saved pcap, use tcpstat, tshark or Wireshark. ntopng is for "watching the traffic flowing now".
+    That's an older description and no longer true. ntopng can read saved pcaps with `ntopng -i capture.pcap` or the web UI's **Analyse Pcap File** (section 9, [Changed]). But web uploads are capped at 10 MB, and ntopng's main job is real-time monitoring, "watching the traffic flowing now". For a 200 GB capture, first narrow the scope with flows or Zeek logs and cut out what you need, process it in bulk with tshark or Zeek (lesson 4.12), or index it with Arkime (lesson 4.10).
 
 ## References { #references }
 
