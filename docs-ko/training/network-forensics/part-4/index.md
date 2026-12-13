@@ -21,7 +21,7 @@ tags:
 | [4.5강](wireless-basics.md) | 무선 네트워크 기초: BSS·ESS·IBSS, 모니터 모드와 수집 장비 | 게시 |
 | [4.6강](wireless-frames.md) | 802.11 프레임 읽기: 관리·제어·데이터 프레임, 주소 네 개와 ToDS/FromDS | 게시 |
 | [4.7강](wireless-attacks.md) | 무선 공격과 흔적: 인증 해제, 가짜 AP, 키 재설치 공격과 탐지 | 게시 |
-| 4.8강 | 명령줄 도구 모음: tcpflow, ngrep, editcap, tcpxtract, scapy 등 | 준비 중 |
+| [4.8강](cli-tools.md) | 명령줄 도구 모음: editcap·ngrep·tcpflow·foremost·tcpstat·scapy | 게시 |
 | 4.9강 | 실습 가이드: 명령줄 도구로 침입 pcap 분석하기 | 준비 중 |
 | 4.10강 | Arkime: 구조, pcap 적재, 검색 문법, Hunt와 Connections | 준비 중 |
 | 4.11강 | 실습 가이드: Arkime로 전체 패킷 헌팅 | 준비 중 |

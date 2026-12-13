@@ -21,7 +21,7 @@ tags:
 | [4.5](wireless-basics.md) | Wireless basics: BSS, ESS, IBSS, monitor mode and capture hardware | Published |
 | [4.6](wireless-frames.md) | Reading 802.11 frames: management, control and data frames, four addresses and ToDS/FromDS | Published |
 | [4.7](wireless-attacks.md) | Wireless attacks and their traces: deauthentication, rogue APs, key reinstallation and detection | Published |
-| 4.8 | A command-line toolkit: tcpflow, ngrep, editcap, tcpxtract, scapy and more | In preparation |
+| [4.8](cli-tools.md) | A command-line toolkit: editcap, ngrep, tcpflow, foremost, tcpstat, scapy | Published |
 | 4.9 | Lab guide: analysing an intrusion pcap with command-line tools | In preparation |
 | 4.10 | Arkime: architecture, loading pcaps, query syntax, Hunt and Connections | In preparation |
 | 4.11 | Lab guide: full-packet hunting with Arkime | In preparation |
