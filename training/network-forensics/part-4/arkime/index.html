@@ -14856,6 +14856,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="9. Pulling out files and images">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cyberchef" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Carrying on in CyberChef
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -16900,6 +16917,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="9. Pulling out files and images">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#cyberchef" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Carrying on in CyberChef
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -17062,14 +17096,14 @@
 <li>What <strong>Arkime</strong> is, and how its three parts (<strong>capture</strong>, <strong>OpenSearch/Elasticsearch</strong> and the <strong>viewer</strong>) split the work</li>
 <li>Taking in evidence pcaps: <strong>hash first, then load with tags (<code>capture -R … --copy -t …</code>)</strong>, and how the copy Arkime keeps differs from the original</li>
 <li>The Sessions view and <strong>SPI</strong> (Session Profile Information), plus the <strong>query syntax</strong> (tokens, lists, wildcards, regex, IPs, numbers, dates, <code>EXISTS!</code>)</li>
-<li><strong>Pulling files and images</strong> out of a session (<code>.pellet</code>), <strong>exporting session pcaps and CSVs</strong> and recording their hashes, and the investigation trail left in <strong>History</strong></li>
+<li><strong>Pulling files and images</strong> out of a session (<code>.pellet</code>), peeling layered encoding with the built-in <strong>CyberChef</strong>, <strong>exporting session pcaps and CSVs</strong> and recording their hashes, and the investigation trail left in <strong>History</strong></li>
 <li>The <strong>Connections</strong> graph and <strong>Hunt</strong>: finding content in the raw packets that the SPI doesn't hold</li>
 <li><strong>Fingerprints</strong> such as JA3, JA4 and HASSH, and <strong>enrichment</strong> such as GeoIP and WISE</li>
 </ul>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Lab environment and notation</p>
-<p>I installed <strong>Arkime 6.9.3</strong> (the stable release published on 10 December 2026) and <strong>OpenSearch 3.3.2</strong> in this working environment (Ubuntu 24.04) and ran everything for real. The <strong>(hands-on output)</strong> was captured on the afternoon of 2026-12-13 (KST). The case is <strong>(hypothetical)</strong>, and every name and address is invented. The lab capture is built by the script on this page.</p>
+<p>I installed <strong>Arkime 6.9.3</strong> (the stable release published on 10 December 2026) and <strong>OpenSearch 3.3.2</strong> in this working environment (Ubuntu 24.04) and ran everything for real. The <strong>(hands-on output)</strong> was captured on the afternoon of 2026-12-13 (KST); the CyberChef, query-syntax detail and hunt-deletion parts were checked against the same data that evening (KST) and added afterwards. The case is <strong>(hypothetical)</strong>, and every name and address is invented. The lab capture is built by the script on this page.</p>
 </div>
 <h2 id="why">1. Why Arkime?<a class="headerlink" href="#why" title="Permanent link">¶</a></h2>
 <p>The command-line tools from Lessons 4.8 and 4.9 are great at chewing through large amounts of data, but maintaining the scripts, chaining the tools together and reviewing the results gets a bit clunky. Wireshark is easy on the eye, but it struggles once the data gets big. There are plenty of commercial full-packet capture and indexing products, but they're usually expensive.</p>
@@ -17118,8 +17152,8 @@
 <ul>
 <li><strong>Strengths</strong>: it's free, it scales, and it puts full packets and fast search in one interface. Per-session export is easy, which makes it especially good for <strong>data reduction</strong> — picking out just what you need from a huge data set and handing it to other tools.</li>
 <li><strong>The load of live capture</strong>: with heavy traffic, the protocol parsers can fall behind and <strong>data can be lost</strong>. The hardware and configuration need to be designed for the throughput.</li>
-<li><strong>Protocol coverage</strong>: Arkime parses fewer protocols than Wireshark or commercial products. Obscure protocols aren't supported out of the box, and adding them takes development work. (Arkime 6 lets you write protocol parsers in Python as well.)</li>
-<li><strong>Running it</strong>: the bigger and more varied the environment, the more you need to know about tuning both capture and the search engine. Help mostly comes from the community, through the official Slack and GitHub Discussions.</li>
+<li><strong>Protocol coverage</strong>: Arkime parses fewer protocols than Wireshark or commercial products. Obscure protocols aren't supported out of the box, and adding them takes development work. (Arkime 6 lets you write protocol parsers in Python as well. The same release notes say the <code>disablePython</code> setting now defaults to <code>true</code>, though, so you have to change that first.)</li>
+<li><strong>Running it</strong>: the bigger and more varied the environment, the more you need to know about tuning both capture and the search engine. Help mostly comes from the community, through the official Slack and GitHub Discussions. The official docs don't offer any paid support, and community help comes with no guaranteed response time (no SLA). Teams that need support at a business level sometimes turn to outside consultants with Arkime experience.</li>
 </ul>
 <h2 id="lab-setup">4. Setting up the lab<a class="headerlink" href="#lab-setup" title="Permanent link">¶</a></h2>
 <details class="note">
@@ -17438,18 +17472,69 @@
 </ul>
 </div>
 <h2 id="sessions">7. The Sessions view and SPI<a class="headerlink" href="#sessions" title="Permanent link">¶</a></h2>
+<div class="admonition tip">
+<p class="admonition-title">[Extra] The viewer's tabs at a glance (6.9.3)</p>
+<table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Sessions</strong></td>
+<td>The session list, with unrolled SPI and packets. The heart of the interface.</td>
+</tr>
+<tr>
+<td><strong>SPI View</strong></td>
+<td>Shows which values appear in each field and how often. Click a value to add it to the search.</td>
+</tr>
+<tr>
+<td><strong>SPI Graph</strong></td>
+<td>Draws a graph over time for each value of a chosen field.</td>
+</tr>
+<tr>
+<td><strong>Connections</strong></td>
+<td>A graph of the relationships between two fields' values (Section 11).</td>
+</tr>
+<tr>
+<td><strong>Hunt</strong></td>
+<td>Raw packet search jobs (Section 12). Needs the <code>packetSearch</code> permission.</td>
+</tr>
+<tr>
+<td><strong>Files</strong></td>
+<td>The pcap files that have been loaded and stored (Section 6).</td>
+</tr>
+<tr>
+<td><strong>Stats</strong></td>
+<td>The data processed and the health of the search cluster.</td>
+</tr>
+<tr>
+<td><strong>History</strong></td>
+<td>The pages viewed and API calls made by each account (Section 10).</td>
+</tr>
+<tr>
+<td><strong>Settings</strong></td>
+<td>Interface preferences for the logged-in user (column layouts, time display and so on). Admins also get user management.</td>
+</tr>
+</tbody>
+</table>
+<p>Lesson 4.11 uses SPI View and SPI Graph properly. The help behind the owl icon at the top left includes <strong>the full list of known fields</strong>, which is a handy way to see which protocol fields a new version has added.</p>
+</div>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-sessions-en.png" data-desc-position="bottom"><img alt="Arkime Sessions view: tags == case-2026-114, 14:00–14:20" src="../../../../assets/network-forensics/arkime-sessions-en.png"></a></p>
 <ul>
 <li><strong>Each row is one session.</strong> Arkime <strong>merges both directions of a conversation into a single record</strong>, so you can put conditions on client-side and server-side values at the same time. That's different from Wireshark, which matches packet by packet, and from NetFlow (Lesson 3.1), which records each direction separately.</li>
 <li>The graph at the top shows sessions, packets or bytes over time, and you can select a stretch of it to narrow the time range. This install is set to hide the graph when the time range is 30 days or more, so until I set a time range a "Fetch Viz Data" button appeared instead.</li>
 <li><strong>Times are shown in the browser's time zone.</strong> The stored values are UTC (05:00–05:20), but this browser was set to KST, so they appear as 14:00–14:20. Always note the time zone when you copy times into a report.</li>
 <li>Click the <strong>+</strong> at the left of a row to unroll that session's SPI. Any value you see there can be clicked to add it to the search expression.</li>
+<li><strong>You can change the columns.</strong> Use the column button at the right of the table header (Toggle visible columns) to search for a field and add it as a column, and <strong>Hide column</strong> in a column header's menu to take one away. Layouts you use often can be saved as a <strong>Custom Column Layout</strong> and loaded again later. When you're looking at HTTP, for example, adding <code>http.user-agent</code> and <code>http.statuscode</code> columns lets you spot patterns just by skimming the list.</li>
 </ul>
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-session-detail-en.png" data-desc-position="bottom"><img alt="An unrolled session: SPI and packets, with the gzip body decompressed" src="../../../../assets/network-forensics/arkime-session-detail-en.png"></a></p>
 <ul>
 <li>The top half is the SPI. Beyond generic fields such as IPs, ports and bytes, the protocols Arkime parses (DNS, HTTP, SMB, TLS and so on) add many more. Here you can see the response headers, the server version, <strong>Body MD5s</strong> (hashes of the bodies) and the libfile content type (<code>application/x-gzip</code>).</li>
 <li><strong>SPI is built at load time and stored in the search engine.</strong> That's why searching is fast, and why <strong>the SPI survives even after the original pcap is gone</strong> (checked in Section 12).</li>
-<li>The bottom half is the raw packets, which you can only see while the pcap still exists. This response was gzip-compressed; turning on <strong>Packet Options → Enable Uncompressing</strong> made the HTML readable straight away.</li>
+<li>The bottom half is the raw packets, which you can only see while the pcap still exists. As in Wireshark, <strong>the source (client) side is shown in red and the destination (server) side in blue</strong>, so you can tell the directions apart at a glance. This response was gzip-compressed; turning on <strong>Packet Options → Enable Uncompressing</strong> made the HTML readable straight away.</li>
 </ul>
 <h2 id="query">8. Query syntax<a class="headerlink" href="#query" title="Permanent link">¶</a></h2>
 <p>Like Wireshark, Arkime has its own query language — but it <strong>isn't compatible with Wireshark display filters or BPF</strong>.</p>
@@ -17494,8 +17579,8 @@
 </tr>
 <tr>
 <td>IP fields</td>
-<td>full or partial address, CIDR, <code>address:port</code></td>
-<td><code>ip.src == 10.10.6.0/24</code>, <code>ip.dst == 198.51.100.44:80</code></td>
+<td>full or partial address, CIDR, <code>address:port</code>, lists</td>
+<td><code>ip.src == 10.10.6.0/24</code>, <code>ip.dst == 198.51.100.44:80</code>, <code>ip.dst == [198.51.100.44:80, 10.10.1.22]</code></td>
 </tr>
 <tr>
 <td>Numeric fields</td>
@@ -17504,8 +17589,8 @@
 </tr>
 <tr>
 <td>Date fields</td>
-<td>equality and range comparisons</td>
-<td><code>starttime &gt;= "2026/11/24 05:10:00"</code></td>
+<td>equality and range comparisons, times relative to now</td>
+<td><code>starttime &gt;= "2026/11/24 05:10:00"</code>, <code>starttime &gt;= "-30d"</code></td>
 </tr>
 </tbody>
 </table>
@@ -17555,24 +17640,39 @@
 </span></code></pre></div>
 <p>A few things stand out.</p>
 <ul>
-<li><strong>Token searches use the <code>.tokens</code> fields.</strong> Older material explains that Arkime splits strings on separators such as <code>.</code>, <code>-</code> and <code>/</code> (tokenises them) when indexing, so <code>www.example.org</code> can be found with <code>www</code> or <code>example</code>. On 6.9.3 here, though, <code>host.dns == newsportal</code> returned <strong>0</strong>, while <code>host.dns.tokens == newsportal</code> found <strong>27</strong>. The host field itself matches the whole value; when you want to search by token, use the field with <code>.tokens</code> on the end.</li>
+<li><strong>Token searches use the <code>.tokens</code> fields.</strong> You'll often read that Arkime splits strings on separators such as <code>.</code>, <code>-</code> and <code>/</code> (tokenises them) when indexing, so <code>www.example.org</code> can be found with <code>www</code> or <code>example</code>. On 6.9.3 here, though, <code>host.dns == newsportal</code> returned <strong>0</strong>, while <code>host.dns.tokens == newsportal</code> found <strong>27</strong>. The host field itself matches the whole value; when you want to search by token, use the field with <code>.tokens</code> on the end.</li>
 <li><strong>The <code>?</code> wildcard only worked alongside <code>*</code>.</strong> <code>host.dns == weathe?.example</code> gave 0, but <code>"weathe?.example*"</code> gave 10. Looking at this version's expression parser (<code>arkimeparser.js</code>), it only switches to a wildcard query when the value contains <code>*</code>, and only then is <code>?</code> treated as a single character. On its own, <code>?</code> is just a literal character.</li>
 <li><strong>Regular expressions match the whole value.</strong> You need <code>/.*cloud.*/</code>, not <code>/cloud/</code>. The engine is OpenSearch/Elasticsearch regex, which isn't as fully featured as PCRE.</li>
 <li><strong>Check the time zone of date strings.</strong> Run through the API here, <code>"2026/11/24 05:10:00"</code> was read as UTC and returned 66, while the same moment written in KST, <code>"2026/11/24 14:10:00"</code>, returned 0. In the interface it's less confusing to set the range with the Start and End boxes at the top.</li>
 <li><strong><code>http.uri</code> is stored with the host name in front</strong> (<code>cdn.newsportal.example/img/logo.png</code>). So <code>/img/logo.*</code> doesn't match, but <code>*/img/logo.*</code> does.</li>
 <li><strong><code>host.http</code> also holds the TLS SNI.</strong> <code>host.http == sync.cloudnote-app.example</code> found ten sessions: one cleartext HTTP and nine TLS.</li>
+<li><strong>Case sensitivity depends on the field.</strong> Fields that are <strong>lower-cased when indexed</strong>, such as host names, lower-case the search term too, so upper case still matches. SSH version strings are stored in lower case as well (see <code>ssh-2.0-openssh_9.6p1 …</code> in the Section 13 output). <code>http.user-agent</code>, on the other hand, is stored exactly as received, so <strong>the case has to match</strong>.</li>
+<li><strong>Relative times</strong> work too. <code>"-30d"</code> means "30 days before now". The data is about 19 days old, so <code>-30d</code> matched all 146 sessions and <code>-1d</code> matched none. If you also set the time range boxes, bear in mind that both limits apply.</li>
+<li><strong>IP lists can mix in <code>address:port</code>.</strong> <code>ip.dst == [198.51.100.44, 10.10.1.22]</code> matched 11 (9 TLS + 1 HTTP + 1 SSH), and <code>[198.51.100.44:80, 10.10.1.22]</code> matched 2.</li>
 </ul>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a># 10 sessions match: host.http == sync.cloudnote-app.example
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>05:01:32Z  10.10.6.23:54106      -&gt; 198.51.100.44:443    tls,tcp      1432  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>05:03:37Z  10.10.6.23:65056      -&gt; 198.51.100.44:443    tls,tcp      1474  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>05:05:37Z  10.10.6.23:50262      -&gt; 198.51.100.44:443    tls,tcp      1517  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>05:07:36Z  10.10.6.23:61145      -&gt; 198.51.100.44:443    tls,tcp      1499  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>05:09:33Z  10.10.6.23:54388      -&gt; 198.51.100.44:443    tls,tcp      1461  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>05:11:35Z  10.10.6.23:60100      -&gt; 198.51.100.44:443    tls,tcp      1436  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  -  ['sync.cloudnote-app.example/api/v2/upload']
-</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>05:13:37Z  10.10.6.23:51080      -&gt; 198.51.100.44:443    tls,tcp      1468  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a>05:15:32Z  10.10.6.23:57090      -&gt; 198.51.100.44:443    tls,tcp      1480  ['t13d140900_c6117781caa0_723c724467bb']  -
-</span><span id="__span-9-11"><a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a>05:17:35Z  10.10.6.23:51265      -&gt; 198.51.100.44:443    tls,tcp      1487  ['t13d140900_c6117781caa0_723c724467bb']  -
+<p><strong>(Hands-on output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a># 146 sessions match: starttime &gt;= "-30d"
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a># 0 sessions match: starttime &gt;= "-1d"
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a># 11 sessions match: ip.dst == [198.51.100.44, 10.10.1.22]
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a># 2 sessions match: ip.dst == [198.51.100.44:80, 10.10.1.22]
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a># 10 sessions match: host.dns == WEATHER.EXAMPLE
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a># 10 sessions match: host.http == SYNC.CLOUDNOTE-APP.EXAMPLE
+</span><span id="__span-9-7"><a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a># 1 sessions match: ssh.ver == "SSH-2.0-OpenSSH_9.6p1 Ubuntu-3ubuntu13.8"
+</span><span id="__span-9-8"><a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a># 1 sessions match: ssh.ver == "ssh-2.0-openssh_9.6p1 ubuntu-3ubuntu13.8"
+</span><span id="__span-9-9"><a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a># 1 sessions match: http.user-agent == "python-requests/2.32.3"
+</span><span id="__span-9-10"><a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a># 0 sessions match: http.user-agent == "PYTHON-REQUESTS/2.32.3"
+</span></code></pre></div>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a># 10 sessions match: host.http == sync.cloudnote-app.example
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>05:01:32Z  10.10.6.23:54106      -&gt; 198.51.100.44:443    tls,tcp      1432  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>05:03:37Z  10.10.6.23:65056      -&gt; 198.51.100.44:443    tls,tcp      1474  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>05:05:37Z  10.10.6.23:50262      -&gt; 198.51.100.44:443    tls,tcp      1517  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>05:07:36Z  10.10.6.23:61145      -&gt; 198.51.100.44:443    tls,tcp      1499  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>05:09:33Z  10.10.6.23:54388      -&gt; 198.51.100.44:443    tls,tcp      1461  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>05:11:35Z  10.10.6.23:60100      -&gt; 198.51.100.44:443    tls,tcp      1436  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-8"><a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  -  ['sync.cloudnote-app.example/api/v2/upload']
+</span><span id="__span-10-9"><a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a>05:13:37Z  10.10.6.23:51080      -&gt; 198.51.100.44:443    tls,tcp      1468  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-10"><a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>05:15:32Z  10.10.6.23:57090      -&gt; 198.51.100.44:443    tls,tcp      1480  ['t13d140900_c6117781caa0_723c724467bb']  -
+</span><span id="__span-10-11"><a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a>05:17:35Z  10.10.6.23:51265      -&gt; 198.51.100.44:443    tls,tcp      1487  ['t13d140900_c6117781caa0_723c724467bb']  -
 </span></code></pre></div>
 <p>If you type part of a name such as <code>host</code> in the search bar, matching field names drop down below it, and clicking the owl icon at the top left opens the help bundled with the install. Getting comfortable with those two features is quicker than memorising the syntax.</p>
 <h2 id="files">9. Pulling out files and images<a class="headerlink" href="#files" title="Permanent link">¶</a></h2>
@@ -17580,46 +17680,87 @@
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-images-files-en.png" data-desc-position="bottom"><img alt="Show Images &amp; Files: the logo PNG displayed inline" src="../../../../assets/network-forensics/arkime-images-files-en.png"></a></p>
 <p>Arkime deliberately adds a <strong><code>.pellet</code> extension</strong> to downloaded files, so that a possibly malicious file isn't opened or run by accident. I called the same URL the interface uses and compared the downloaded file's hash with <code>http.md5</code> in the SPI.</p>
 <p><strong>(Hands-on output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ python3 akq.py 'http.uri == */img/logo.png' http.md5      # session id and the body MD5 Arkime indexed
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>id=3@261124-pA5v-rD6bS1FqZPQ6puXaQKF  http.md5=ab3a85d82d04208829d0996238023768
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>$ curl -s --digest -u analyst1:lab410pw -o export/logo.png.pellet \
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    'http://localhost:8005/api/session/arkime-lab/3@261124-pA5v-rD6bS1FqZPQ6puXaQKF/body/image/1/logo.png.pellet'
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>$ md5sum export/logo.png.pellet; file export/logo.png.pellet
-</span><span id="__span-10-6"><a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>ab3a85d82d04208829d0996238023768  export/logo.png.pellet
-</span><span id="__span-10-7"><a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a>export/logo.png.pellet: PNG image data, 120 x 60, 8-bit/color RGB, non-interlaced
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ python3 akq.py 'http.uri == */img/logo.png' http.md5      # session id and the body MD5 Arkime indexed
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>id=3@261124-pA5v-rD6bS1FqZPQ6puXaQKF  http.md5=ab3a85d82d04208829d0996238023768
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>$ curl -s --digest -u analyst1:lab410pw -o export/logo.png.pellet \
+</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>    'http://localhost:8005/api/session/arkime-lab/3@261124-pA5v-rD6bS1FqZPQ6puXaQKF/body/image/1/logo.png.pellet'
+</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>$ md5sum export/logo.png.pellet; file export/logo.png.pellet
+</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>ab3a85d82d04208829d0996238023768  export/logo.png.pellet
+</span><span id="__span-11-7"><a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a>export/logo.png.pellet: PNG image data, 120 x 60, 8-bit/color RGB, non-interlaced
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a># 5 sessions match: protocols == http
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>05:01:01Z  10.10.6.22:52357      -&gt; 203.0.113.80:80      tcp,http     1145  ['www.newsportal.example/today']  ['a3fb059f8a3f1cad267113f7b2789407']
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>05:01:01Z  10.10.6.22:56263      -&gt; 203.0.113.81:80      tcp,http    23359  ['cdn.newsportal.example/img/logo.png']  ['ab3a85d82d04208829d0996238023768']
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>05:04:05Z  10.10.6.25:57603      -&gt; 198.51.100.20:80     tcp,http     2301  ['updates.vendor.example/pkg/tool-2.4.1.zip']  ['37a89f19f90667b7e1b080df1246ec2f']
-</span><span id="__span-11-5"><a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']  ['373152d86c0b5942d854720e47b4e883']
-</span><span id="__span-11-6"><a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  ['sync.cloudnote-app.example/api/v2/upload']  ['2ec216bd43ac827674a73c5fe067efc5', 'f7f9e151cd9afb0fbac6ed85a2af556d']
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a># 5 sessions match: protocols == http
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>05:01:01Z  10.10.6.22:52357      -&gt; 203.0.113.80:80      tcp,http     1145  ['www.newsportal.example/today']  ['a3fb059f8a3f1cad267113f7b2789407']
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>05:01:01Z  10.10.6.22:56263      -&gt; 203.0.113.81:80      tcp,http    23359  ['cdn.newsportal.example/img/logo.png']  ['ab3a85d82d04208829d0996238023768']
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>05:04:05Z  10.10.6.25:57603      -&gt; 198.51.100.20:80     tcp,http     2301  ['updates.vendor.example/pkg/tool-2.4.1.zip']  ['37a89f19f90667b7e1b080df1246ec2f']
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']  ['373152d86c0b5942d854720e47b4e883']
+</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  ['sync.cloudnote-app.example/api/v2/upload']  ['2ec216bd43ac827674a73c5fe067efc5', 'f7f9e151cd9afb0fbac6ed85a2af556d']
 </span></code></pre></div>
 <ul>
 <li>The MD5 of the downloaded file <strong>matched</strong> the <code>http.md5</code> indexed in the SPI, and also matched the MD5 of the PNG produced by the generator script.</li>
 <li><code>http.md5</code> is the hash of the <strong>body exactly as it was transferred</strong>. The <code>a3fb059f…</code> for the gzip-encoded page is the MD5 of the compressed bytes, not of the decompressed HTML. Bear that in mind when you compare against files extracted with other tools.</li>
 <li>When both the request and the response have a body, as in the POST session, two MD5s are recorded.</li>
 </ul>
+<h3 id="cyberchef">Carrying on in CyberChef<a class="headerlink" href="#cyberchef" title="Permanent link">¶</a></h3>
+<p>Plenty of content won't come apart with uncompressing or image display: gzip inside Base64, a body hidden with XOR, web shell traffic wrapped in several layers. That's when you hand it over to <strong>CyberChef</strong>, the decoding tool open-sourced by the UK's GCHQ. The idea of a <strong>recipe</strong>, where you stack operations in order, came up in <a href="../../part-1/working-environment-tips/#cyberchef">Lesson 1.14</a>.</p>
+<p><strong>CyberChef ships with the Arkime viewer.</strong> The 6.9.3 install here had <code>viewer/public/CyberChef_v11.5.0.zip</code> (CyberChef 11.5.0), which the viewer serves itself. Unroll a session, then choose <strong>Packet Options → Open src packets with CyberChef</strong> or <strong>Open dst packets with CyberChef</strong>, and it opens in a new tab. The <strong>UnXOR Brute GZip Header</strong>, <strong>UnXOR</strong> and <strong>Unbase64</strong> buttons on the same row are simple decoders you can try in place.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-cyberchef-menu-en.png" data-desc-position="bottom"><img alt="The CyberChef items in the Packet Options menu" src="../../../../assets/network-forensics/arkime-cyberchef-menu-en.png"></a></p>
+<p>Here's how it works (checked in the viewer code, <code>apiMisc.js</code> and <code>public/cyberchef.html</code>):</p>
+<ul>
+<li>The viewer returns <strong>one direction of the session, joined together, as a hex string</strong> from <code>/cyberchef/&lt;node&gt;/session/&lt;session ID&gt;?type=src</code> or <code>type=dst</code>. Source (<code>src</code>) is what the client sent; destination (<code>dst</code>) is what the server sent. Packet headers are left out, so you only get the TCP payload.</li>
+<li>The CyberChef page drops that value into the input pane and pre-loads <strong>From Hex</strong> into the recipe, so you see the original bytes as soon as it opens.</li>
+<li>This route is <strong>blocked for accounts with <code>hidePcap</code> or <code>disablePcapDownload</code>.</strong> Calling the same URL with a <code>--disablePcapDownload</code> account and a <code>--hidePcap</code> account both returned <code>You do not have permission to access this resource</code>. In other words, someone who isn't allowed to see packet contents can't get round it through CyberChef.</li>
+</ul>
+<p>I opened the response side of the gzip page from Section 9 (<code>www.newsportal.example/today</code>) and added <strong>Strip HTTP headers → Gunzip</strong> to the recipe.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-cyberchef-en.png" data-desc-position="bottom"><img alt="Built-in CyberChef: From Hex → Strip HTTP headers → Gunzip decompressing the response body" src="../../../../assets/network-forensics/arkime-cyberchef-en.png"></a></p>
+<p><strong>(Hands-on output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>Recipe (Save recipe → Clean JSON)
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>[
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>  { "op": "From Hex", "args": ["Auto"] },
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>  { "op": "Strip HTTP headers", "args": [] },
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>  { "op": "Gunzip", "args": [] }
+</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>]
+</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>Output: &lt;html&gt;&lt;head&gt;&lt;title&gt;Newsportal - Today&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;Story 0: markets, weather and sport round-up ...
+</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>Output after adding MD5 to the end of the recipe: 925db111c59183c20a7fdb4cecb40ae8
+</span></code></pre></div>
+<p>I checked CyberChef's result separately on the command line, taking exactly the data the viewer hands to CyberChef and decoding it in Python (session IDs change every time you load the data).</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>curl<span class="w"> </span>-s<span class="w"> </span>--digest<span class="w"> </span>-u<span class="w"> </span>analyst1:&lt;password&gt;<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="w">  </span><span class="s1">'http://localhost:8005/cyberchef/arkime-lab/session/3@261124-MAh1_yyQ2XJKOohfLLKxT_2U?type=dst'</span><span class="w"> </span>&gt;<span class="w"> </span>cc_dst.json
+</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>python3<span class="w"> </span>-c<span class="w"> </span><span class="s1">'</span>
+</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="s1">import sys, json, gzip, hashlib</span>
+</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="s1">raw = bytes.fromhex(json.load(open(sys.argv[1]))["data"])</span>
+</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="s1">head, body = raw.split(b"\r\n\r\n", 1)</span>
+</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="s1">html = gzip.decompress(body)</span>
+</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="s1">print("dst bytes", len(raw), "| body md5", hashlib.md5(body).hexdigest(), "| gunzip md5", hashlib.md5(html).hexdigest(), len(html), "bytes")'</span><span class="w"> </span>cc_dst.json
+</span></code></pre></div>
+<p><strong>(Hands-on output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>dst bytes 418 | body md5 a3fb059f8a3f1cad267113f7b2789407 | gunzip md5 925db111c59183c20a7fdb4cecb40ae8 4322 bytes
+</span></code></pre></div>
+<ul>
+<li>The MD5 of the compressed body (<code>a3fb059f…</code>) matches the <strong>Body MD5s</strong> in the SPI, and the MD5 of the decompressed HTML (<code>925db111…</code>) matches what I got by adding <strong>MD5</strong> to the end of the CyberChef recipe. When you put something you decoded in the interface into a report, <strong>cross-checking it with a second tool</strong> like this makes it much easier to stand behind.</li>
+<li><strong>Keep the recipe as part of your notes.</strong> The Save recipe dialog lets you copy it in Chef format, as JSON or as a deep link (URL). Paste it into the report as is, and someone else can reproduce exactly how you got the result.</li>
+<li><strong>Only handle sensitive data in the built-in copy.</strong> The public CyberChef website is convenient, but pasting case data into a page served from someone else's server is best avoided as a rule. The built-in copy is served by the viewer itself: while this page was open and the recipe was running, the browser made no requests to anywhere other than the viewer (I logged every request with Playwright to check). If you want to use it on its own, download the official ZIP and open it offline.</li>
+<li>What CyberChef receives is <strong>the whole of one direction joined together</strong>. If a connection carries several requests and responses (keep-alive), several responses arrive as one lump, so you may need a step at the start of the recipe to cut out the part you want.</li>
+</ul>
 <h2 id="export">10. Exporting sessions and handling evidence<a class="headerlink" href="#export" title="Permanent link">¶</a></h2>
 <p>Sessions you've narrowed down can be exported as <strong>pcap</strong> or <strong>CSV</strong>. In the interface, choose <strong>Export PCAP</strong> or <strong>Export CSV</strong> from the menu (▾) on the sessions list; for a single session, you can download it from the unrolled view. I did the same thing through the API.</p>
 <p><strong>(Hands-on output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ curl -s --digest -u analyst1:lab410pw -o export/case-2026-114_cloudnote.pcap \
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>    'http://localhost:8005/api/sessions/pcap/sessions.pcap?date=-1&amp;expression=ip.src%20%3D%3D%2010.10.6.23%20%26%26%20host.http%20%3D%3D%20sync.cloudnote-app.example'
-</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>$ curl -s --digest -u analyst1:lab410pw -o export/case-2026-114_cloudnote.csv \
-</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    'http://localhost:8005/api/sessions/csv?date=-1&amp;expression=ip.src%20%3D%3D%2010.10.6.23%20%26%26%20host.http%20%3D%3D%20sync.cloudnote-app.example&amp;fields=firstPacket,source.ip,source.port,destination.ip,destination.port,network.bytes,http.host,tls.ja4,tags'
-</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>$ sha256sum export/*
-</span><span id="__span-12-6"><a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>0b91fd0bdd44d0a7ac8f0cf870f3e3a7b863e2aac8e7a0dbd05a0a2bbb95f720  export/case-2026-114_cloudnote.csv
-</span><span id="__span-12-7"><a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>cab33ffd697391b083208f501e1907e1977a672978bd9780314b6df965d6c8d3  export/case-2026-114_cloudnote.pcap
-</span><span id="__span-12-8"><a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>$ capinfos -c -a -e export/case-2026-114_cloudnote.pcap
-</span><span id="__span-12-9"><a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>Number of packets:   137
-</span><span id="__span-12-10"><a id="__codelineno-12-10" name="__codelineno-12-10" href="#__codelineno-12-10"></a>First packet time:   2026-11-24 05:01:32.742243
-</span><span id="__span-12-11"><a id="__codelineno-12-11" name="__codelineno-12-11" href="#__codelineno-12-11"></a>Last packet time:    2026-11-24 05:17:35.383121
-</span><span id="__span-12-12"><a id="__codelineno-12-12" name="__codelineno-12-12" href="#__codelineno-12-12"></a>$ reordercap export/case-2026-114_cloudnote.pcap /tmp/sorted.pcap
-</span><span id="__span-12-13"><a id="__codelineno-12-13" name="__codelineno-12-13" href="#__codelineno-12-13"></a>137 frames, 10 out of order
-</span><span id="__span-12-14"><a id="__codelineno-12-14" name="__codelineno-12-14" href="#__codelineno-12-14"></a>$ head -3 export/case-2026-114_cloudnote.csv
-</span><span id="__span-12-15"><a id="__codelineno-12-15" name="__codelineno-12-15" href="#__codelineno-12-15"></a>Start Time, Src IP, Src Port, Dst IP, Dst Port, Bytes, HTTP Host, JA4, Tags
-</span><span id="__span-12-16"><a id="__codelineno-12-16" name="__codelineno-12-16" href="#__codelineno-12-16"></a>1795496492742,10.10.6.23,54106,198.51.100.44,443,1432,"sync.cloudnote-app.example","t13d140900_c6117781caa0_723c724467bb","core-sensor01, case-2026-114"
-</span><span id="__span-12-17"><a id="__codelineno-12-17" name="__codelineno-12-17" href="#__codelineno-12-17"></a>1795496617657,10.10.6.23,65056,198.51.100.44,443,1474,"sync.cloudnote-app.example","t13d140900_c6117781caa0_723c724467bb","core-sensor01, case-2026-114"
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>$ curl -s --digest -u analyst1:lab410pw -o export/case-2026-114_cloudnote.pcap \
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>    'http://localhost:8005/api/sessions/pcap/sessions.pcap?date=-1&amp;expression=ip.src%20%3D%3D%2010.10.6.23%20%26%26%20host.http%20%3D%3D%20sync.cloudnote-app.example'
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>$ curl -s --digest -u analyst1:lab410pw -o export/case-2026-114_cloudnote.csv \
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>    'http://localhost:8005/api/sessions/csv?date=-1&amp;expression=ip.src%20%3D%3D%2010.10.6.23%20%26%26%20host.http%20%3D%3D%20sync.cloudnote-app.example&amp;fields=firstPacket,source.ip,source.port,destination.ip,destination.port,network.bytes,http.host,tls.ja4,tags'
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>$ sha256sum export/*
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>0b91fd0bdd44d0a7ac8f0cf870f3e3a7b863e2aac8e7a0dbd05a0a2bbb95f720  export/case-2026-114_cloudnote.csv
+</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>cab33ffd697391b083208f501e1907e1977a672978bd9780314b6df965d6c8d3  export/case-2026-114_cloudnote.pcap
+</span><span id="__span-16-8"><a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>$ capinfos -c -a -e export/case-2026-114_cloudnote.pcap
+</span><span id="__span-16-9"><a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>Number of packets:   137
+</span><span id="__span-16-10"><a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>First packet time:   2026-11-24 05:01:32.742243
+</span><span id="__span-16-11"><a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>Last packet time:    2026-11-24 05:17:35.383121
+</span><span id="__span-16-12"><a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>$ reordercap export/case-2026-114_cloudnote.pcap /tmp/sorted.pcap
+</span><span id="__span-16-13"><a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>137 frames, 10 out of order
+</span><span id="__span-16-14"><a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>$ head -3 export/case-2026-114_cloudnote.csv
+</span><span id="__span-16-15"><a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>Start Time, Src IP, Src Port, Dst IP, Dst Port, Bytes, HTTP Host, JA4, Tags
+</span><span id="__span-16-16"><a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>1795496492742,10.10.6.23,54106,198.51.100.44,443,1432,"sync.cloudnote-app.example","t13d140900_c6117781caa0_723c724467bb","core-sensor01, case-2026-114"
+</span><span id="__span-16-17"><a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>1795496617657,10.10.6.23,65056,198.51.100.44,443,1474,"sync.cloudnote-app.example","t13d140900_c6117781caa0_723c724467bb","core-sensor01, case-2026-114"
 </span></code></pre></div>
 <ul>
 <li>It holds 10 sessions and 137 packets. Picking the same sessions out of the original pcaps and comparing packet by packet, <strong>every timestamp and byte matched.</strong></li>
@@ -17643,20 +17784,28 @@
 <p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../../../../assets/network-forensics/arkime-connections-en.png" data-desc-position="bottom"><img alt="Connections graph: sync.cloudnote-app.example is linked to 10.10.6.23 alone" src="../../../../assets/network-forensics/arkime-connections-en.png"></a></p>
 <p>I pulled the same result through the API and summarised it by name (the API wanted <strong>database field names</strong> such as <code>source.ip</code> and <code>dns.host</code>, not the field names shown in the interface).</p>
 <p><strong>(Hands-on output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>dns.host                       clients  who
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>sync.cloudnote-app.example           1  10.10.6.23
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>updates.vendor.example               1  10.10.6.25
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>www.newsportal.example               4  ...
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>cdn.newsportal.example               5  ...
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>intranet.corp.example                5  ...
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>mail.corp.example                    5  ...
-</span><span id="__span-13-8"><a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>weather.example                      5  ...
-</span><span id="__span-13-9"><a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>login.saas-office.example            6  ...
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>dns.host                       clients  who
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>sync.cloudnote-app.example           1  10.10.6.23
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>updates.vendor.example               1  10.10.6.25
+</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>www.newsportal.example               4  ...
+</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>cdn.newsportal.example               5  ...
+</span><span id="__span-17-6"><a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a>intranet.corp.example                5  ...
+</span><span id="__span-17-7"><a id="__codelineno-17-7" name="__codelineno-17-7" href="#__codelineno-17-7"></a>mail.corp.example                    5  ...
+</span><span id="__span-17-8"><a id="__codelineno-17-8" name="__codelineno-17-8" href="#__codelineno-17-8"></a>weather.example                      5  ...
+</span><span id="__span-17-9"><a id="__codelineno-17-9" name="__codelineno-17-9" href="#__codelineno-17-9"></a>login.saas-office.example            6  ...
 </span></code></pre></div>
 <ul>
 <li>A name that many PCs ask for (<code>login.saas-office.example</code>, six of them) is most likely a service the whole office uses.</li>
 <li>Two names are <strong>asked for by only one PC</strong>. <code>10.10.6.23</code> alone asked for <code>sync.cloudnote-app.example</code> ten times in twenty minutes, and <code>10.10.6.25</code> asked for <code>updates.vendor.example</code> once. "Only one PC" isn't enough to call something bad on its own. Add the repetition, the fingerprints (Section 13) and the content (Section 12) before you decide.</li>
 <li>Plenty of other pairings work too: <code>ip.src</code>–<code>ip.dst</code> (who talks to whom), <code>ip.src</code>–<code>host.http</code> (who visits which website), SMB user–file name, and so on.</li>
+</ul>
+<p>It's worth knowing the controls above the graph too (going by the interface's own tooltips):</p>
+<ul>
+<li><strong>Node/Link weight</strong>: the field that sets node size and <strong>link width</strong>. It defaults to sessions, so a thicker line means more sessions share those two values. Switch it to bytes or packets to see the relationships that carry the most traffic.</li>
+<li><strong>Min connections</strong>: hides relationships with fewer sessions than this. Useful when the graph gets too crowded.</li>
+<li><strong>Query size</strong>: how many connections to draw. It defaults to <strong>100</strong>, so on a large dataset you only see part of the picture. Raise it into the thousands as in Lesson 4.11, but going too high will slow the interface down.</li>
+<li><strong>Baseline</strong>: runs a separate search over the period <strong>before</strong> the current time range, so you can show or hide each node depending on whether it was there in the baseline as well. Good for spotting "peers we hadn't seen before".</li>
+<li><strong>Hide Node</strong> in the node info panel lets you clear away nodes you've already checked. If you've dragged nodes into place, a button at the top unlocks them again.</li>
 </ul>
 <h2 id="hunt">12. Hunt: searching the raw packets<a class="headerlink" href="#hunt" title="Permanent link">¶</a></h2>
 <p>SPI is fast, but it can only find <strong>fields that were indexed</strong>. Content that isn't indexed, such as text inside a request body, won't show up in an SPI search. That's what <strong>Hunt</strong> is for: it <strong>reopens the raw pcap</strong> of the sessions selected by your session search and looks for text or byte patterns.</p>
@@ -17668,59 +17817,83 @@
 <p>I searched for the text <code>Q4-forecast</code> both with SPI and with a hunt.</p>
 <details class="example">
 <summary>akhunt.py (a helper that creates a hunt through the API and waits for it to finish)</summary>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="ch">#!/usr/bin/env python3</span>
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="sd">"""akhunt.py: create an Arkime packet-search hunt over the sessions an expression matches, then wait</span>
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="sd">for it to finish.   Usage: python3 akhunt.py NAME 'TEXT' ['EXPRESSION']"""</span>
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span><span class="o">,</span><span class="w"> </span><span class="nn">urllib.request</span><span class="o">,</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="o">,</span><span class="w"> </span><span class="nn">http.cookiejar</span>
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="n">BASE</span><span class="p">,</span> <span class="n">USER</span><span class="p">,</span> <span class="n">PW</span> <span class="o">=</span> <span class="s1">'http://localhost:8005'</span><span class="p">,</span> <span class="s1">'analyst1'</span><span class="p">,</span> <span class="s1">'lab410pw'</span>
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">pm</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPPasswordMgrWithDefaultRealm</span><span class="p">();</span> <span class="n">pm</span><span class="o">.</span><span class="n">add_password</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">BASE</span><span class="p">,</span> <span class="n">USER</span><span class="p">,</span> <span class="n">PW</span><span class="p">)</span>
-</span><span id="__span-14-7"><a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="n">jar</span> <span class="o">=</span> <span class="n">http</span><span class="o">.</span><span class="n">cookiejar</span><span class="o">.</span><span class="n">CookieJar</span><span class="p">()</span>
-</span><span id="__span-14-8"><a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a><span class="n">op</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">build_opener</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPDigestAuthHandler</span><span class="p">(</span><span class="n">pm</span><span class="p">),</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPCookieProcessor</span><span class="p">(</span><span class="n">jar</span><span class="p">))</span>
-</span><span id="__span-14-9"><a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
-</span><span id="__span-14-10"><a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>    <span class="n">tok</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">jar</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">'ARKIME-COOKIE'</span><span class="p">),</span> <span class="s1">''</span><span class="p">)</span>
-</span><span id="__span-14-11"><a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>    <span class="n">req</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">BASE</span> <span class="o">+</span> <span class="n">path</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="k">if</span> <span class="n">body</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
-</span><span id="__span-14-12"><a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>                                 <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s1">'Content-Type'</span><span class="p">:</span> <span class="s1">'application/json'</span><span class="p">,</span> <span class="s1">'x-arkime-cookie'</span><span class="p">:</span> <span class="n">tok</span><span class="p">})</span>
-</span><span id="__span-14-13"><a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>    <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">req</span><span class="p">))</span>
-</span><span id="__span-14-14"><a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a><span class="n">name</span><span class="p">,</span> <span class="n">text</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
-</span><span id="__span-14-15"><a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a><span class="n">expr</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span> <span class="k">else</span> <span class="s1">''</span>
-</span><span id="__span-14-16"><a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a><span class="n">n</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'/api/sessions?'</span> <span class="o">+</span> <span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">urlencode</span><span class="p">({</span><span class="s1">'date'</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'expression'</span><span class="p">:</span> <span class="n">expr</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">:</span> <span class="mi">1</span><span class="p">}))[</span><span class="s1">'recordsFiltered'</span><span class="p">]</span>
-</span><span id="__span-14-17"><a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a><span class="n">call</span><span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'/api/hunts?history=false'</span><span class="p">)</span>                     <span class="c1"># also hands us the ARKIME-COOKIE token</span>
-</span><span id="__span-14-18"><a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a><span class="n">hunt</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="s1">'POST'</span><span class="p">,</span> <span class="s1">'/api/hunt'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s1">'totalSessions'</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s1">'size'</span><span class="p">:</span> <span class="mi">50</span><span class="p">,</span> <span class="s1">'search'</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span> <span class="s1">'searchType'</span><span class="p">:</span> <span class="s1">'ascii'</span><span class="p">,</span>
-</span><span id="__span-14-19"><a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a>            <span class="s1">'type'</span><span class="p">:</span> <span class="s1">'reassembled'</span><span class="p">,</span> <span class="s1">'src'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'dst'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
-</span><span id="__span-14-20"><a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>            <span class="s1">'query'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'expression'</span><span class="p">:</span> <span class="n">expr</span><span class="p">,</span> <span class="s1">'startTime'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'stopTime'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())}})</span>
-</span><span id="__span-14-21"><a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>                                                 <span class="c1"># finished hunts are listed with history=true</span>
-</span><span id="__span-14-22"><a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-</span><span id="__span-14-23"><a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>    <span class="n">done</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">call</span><span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'/api/hunts?history=true&amp;length=100'</span><span class="p">)[</span><span class="s1">'data'</span><span class="p">]</span> <span class="k">if</span> <span class="n">x</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span> <span class="o">==</span> <span class="n">name</span><span class="p">]</span>
-</span><span id="__span-14-24"><a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a>    <span class="k">if</span> <span class="n">done</span><span class="p">:</span> <span class="n">h</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span> <span class="k">break</span>
-</span><span id="__span-14-25"><a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a><span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">h</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'id'</span><span class="p">,</span> <span class="s1">'status'</span><span class="p">,</span> <span class="s1">'search'</span><span class="p">,</span> <span class="s1">'searchType'</span><span class="p">,</span> <span class="s1">'type'</span><span class="p">,</span> <span class="s1">'size'</span><span class="p">,</span> <span class="s1">'src'</span><span class="p">,</span> <span class="s1">'dst'</span><span class="p">,</span>
-</span><span id="__span-14-26"><a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>                  <span class="s1">'totalSessions'</span><span class="p">,</span> <span class="s1">'searchedSessions'</span><span class="p">,</span> <span class="s1">'matchedSessions'</span><span class="p">,</span> <span class="s1">'query'</span><span class="p">)},</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="ch">#!/usr/bin/env python3</span>
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a><span class="sd">"""akhunt.py: create an Arkime packet-search hunt over the sessions an expression matches, then wait</span>
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a><span class="sd">for it to finish.   Usage: python3 akhunt.py NAME 'TEXT' ['EXPRESSION']"""</span>
+</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span><span class="o">,</span><span class="w"> </span><span class="nn">urllib.request</span><span class="o">,</span><span class="w"> </span><span class="nn">urllib.parse</span><span class="o">,</span><span class="w"> </span><span class="nn">http.cookiejar</span>
+</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a><span class="n">BASE</span><span class="p">,</span> <span class="n">USER</span><span class="p">,</span> <span class="n">PW</span> <span class="o">=</span> <span class="s1">'http://localhost:8005'</span><span class="p">,</span> <span class="s1">'analyst1'</span><span class="p">,</span> <span class="s1">'lab410pw'</span>
+</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a><span class="n">pm</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPPasswordMgrWithDefaultRealm</span><span class="p">();</span> <span class="n">pm</span><span class="o">.</span><span class="n">add_password</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">BASE</span><span class="p">,</span> <span class="n">USER</span><span class="p">,</span> <span class="n">PW</span><span class="p">)</span>
+</span><span id="__span-18-7"><a id="__codelineno-18-7" name="__codelineno-18-7" href="#__codelineno-18-7"></a><span class="n">jar</span> <span class="o">=</span> <span class="n">http</span><span class="o">.</span><span class="n">cookiejar</span><span class="o">.</span><span class="n">CookieJar</span><span class="p">()</span>
+</span><span id="__span-18-8"><a id="__codelineno-18-8" name="__codelineno-18-8" href="#__codelineno-18-8"></a><span class="n">op</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">build_opener</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPDigestAuthHandler</span><span class="p">(</span><span class="n">pm</span><span class="p">),</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPCookieProcessor</span><span class="p">(</span><span class="n">jar</span><span class="p">))</span>
+</span><span id="__span-18-9"><a id="__codelineno-18-9" name="__codelineno-18-9" href="#__codelineno-18-9"></a><span class="k">def</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="n">path</span><span class="p">,</span> <span class="n">body</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span><span id="__span-18-10"><a id="__codelineno-18-10" name="__codelineno-18-10" href="#__codelineno-18-10"></a>    <span class="n">tok</span> <span class="o">=</span> <span class="nb">next</span><span class="p">((</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">jar</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">'ARKIME-COOKIE'</span><span class="p">),</span> <span class="s1">''</span><span class="p">)</span>
+</span><span id="__span-18-11"><a id="__codelineno-18-11" name="__codelineno-18-11" href="#__codelineno-18-11"></a>    <span class="n">req</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">BASE</span> <span class="o">+</span> <span class="n">path</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="n">method</span><span class="p">,</span> <span class="n">data</span><span class="o">=</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">body</span><span class="p">)</span><span class="o">.</span><span class="n">encode</span><span class="p">()</span> <span class="k">if</span> <span class="n">body</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-18-12"><a id="__codelineno-18-12" name="__codelineno-18-12" href="#__codelineno-18-12"></a>                                 <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s1">'Content-Type'</span><span class="p">:</span> <span class="s1">'application/json'</span><span class="p">,</span> <span class="s1">'x-arkime-cookie'</span><span class="p">:</span> <span class="n">tok</span><span class="p">})</span>
+</span><span id="__span-18-13"><a id="__codelineno-18-13" name="__codelineno-18-13" href="#__codelineno-18-13"></a>    <span class="k">return</span> <span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">req</span><span class="p">))</span>
+</span><span id="__span-18-14"><a id="__codelineno-18-14" name="__codelineno-18-14" href="#__codelineno-18-14"></a><span class="n">name</span><span class="p">,</span> <span class="n">text</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span>
+</span><span id="__span-18-15"><a id="__codelineno-18-15" name="__codelineno-18-15" href="#__codelineno-18-15"></a><span class="n">expr</span> <span class="o">=</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span> <span class="k">else</span> <span class="s1">''</span>
+</span><span id="__span-18-16"><a id="__codelineno-18-16" name="__codelineno-18-16" href="#__codelineno-18-16"></a><span class="n">n</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'/api/sessions?'</span> <span class="o">+</span> <span class="n">urllib</span><span class="o">.</span><span class="n">parse</span><span class="o">.</span><span class="n">urlencode</span><span class="p">({</span><span class="s1">'date'</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="s1">'expression'</span><span class="p">:</span> <span class="n">expr</span><span class="p">,</span> <span class="s1">'length'</span><span class="p">:</span> <span class="mi">1</span><span class="p">}))[</span><span class="s1">'recordsFiltered'</span><span class="p">]</span>
+</span><span id="__span-18-17"><a id="__codelineno-18-17" name="__codelineno-18-17" href="#__codelineno-18-17"></a><span class="n">call</span><span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'/api/hunts?history=false'</span><span class="p">)</span>                     <span class="c1"># also hands us the ARKIME-COOKIE token</span>
+</span><span id="__span-18-18"><a id="__codelineno-18-18" name="__codelineno-18-18" href="#__codelineno-18-18"></a><span class="n">hunt</span> <span class="o">=</span> <span class="n">call</span><span class="p">(</span><span class="s1">'POST'</span><span class="p">,</span> <span class="s1">'/api/hunt'</span><span class="p">,</span> <span class="p">{</span><span class="s1">'name'</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s1">'totalSessions'</span><span class="p">:</span> <span class="n">n</span><span class="p">,</span> <span class="s1">'size'</span><span class="p">:</span> <span class="mi">50</span><span class="p">,</span> <span class="s1">'search'</span><span class="p">:</span> <span class="n">text</span><span class="p">,</span> <span class="s1">'searchType'</span><span class="p">:</span> <span class="s1">'ascii'</span><span class="p">,</span>
+</span><span id="__span-18-19"><a id="__codelineno-18-19" name="__codelineno-18-19" href="#__codelineno-18-19"></a>            <span class="s1">'type'</span><span class="p">:</span> <span class="s1">'reassembled'</span><span class="p">,</span> <span class="s1">'src'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span> <span class="s1">'dst'</span><span class="p">:</span> <span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-18-20"><a id="__codelineno-18-20" name="__codelineno-18-20" href="#__codelineno-18-20"></a>            <span class="s1">'query'</span><span class="p">:</span> <span class="p">{</span><span class="s1">'expression'</span><span class="p">:</span> <span class="n">expr</span><span class="p">,</span> <span class="s1">'startTime'</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s1">'stopTime'</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">time</span><span class="o">.</span><span class="n">time</span><span class="p">())}})</span>
+</span><span id="__span-18-21"><a id="__codelineno-18-21" name="__codelineno-18-21" href="#__codelineno-18-21"></a><span class="k">while</span> <span class="kc">True</span><span class="p">:</span>                                                 <span class="c1"># finished hunts are listed with history=true</span>
+</span><span id="__span-18-22"><a id="__codelineno-18-22" name="__codelineno-18-22" href="#__codelineno-18-22"></a>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
+</span><span id="__span-18-23"><a id="__codelineno-18-23" name="__codelineno-18-23" href="#__codelineno-18-23"></a>    <span class="n">done</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">call</span><span class="p">(</span><span class="s1">'GET'</span><span class="p">,</span> <span class="s1">'/api/hunts?history=true&amp;length=100'</span><span class="p">)[</span><span class="s1">'data'</span><span class="p">]</span> <span class="k">if</span> <span class="n">x</span><span class="p">[</span><span class="s1">'name'</span><span class="p">]</span> <span class="o">==</span> <span class="n">name</span><span class="p">]</span>
+</span><span id="__span-18-24"><a id="__codelineno-18-24" name="__codelineno-18-24" href="#__codelineno-18-24"></a>    <span class="k">if</span> <span class="n">done</span><span class="p">:</span> <span class="n">h</span> <span class="o">=</span> <span class="n">done</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span> <span class="k">break</span>
+</span><span id="__span-18-25"><a id="__codelineno-18-25" name="__codelineno-18-25" href="#__codelineno-18-25"></a><span class="nb">print</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="n">h</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">k</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="s1">'name'</span><span class="p">,</span> <span class="s1">'id'</span><span class="p">,</span> <span class="s1">'status'</span><span class="p">,</span> <span class="s1">'search'</span><span class="p">,</span> <span class="s1">'searchType'</span><span class="p">,</span> <span class="s1">'type'</span><span class="p">,</span> <span class="s1">'size'</span><span class="p">,</span> <span class="s1">'src'</span><span class="p">,</span> <span class="s1">'dst'</span><span class="p">,</span>
+</span><span id="__span-18-26"><a id="__codelineno-18-26" name="__codelineno-18-26" href="#__codelineno-18-26"></a>                  <span class="s1">'totalSessions'</span><span class="p">,</span> <span class="s1">'searchedSessions'</span><span class="p">,</span> <span class="s1">'matchedSessions'</span><span class="p">,</span> <span class="s1">'query'</span><span class="p">)},</span> <span class="n">indent</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
 </span></code></pre></div>
 </details>
 <p><strong>(Hands-on output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a># 1 sessions match: http.uri == *Q4-forecast*
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>
-</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>$ python3 akhunt.py q4-forecast "Q4-forecast"      # = Hunt tab: ascii, reassembled, src+dst, 50 packets
-</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>name=q4-forecast status=finished search='Q4-forecast' type=reassembled searched=146/146 matched=2
-</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>
-</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a># 2 sessions match: huntName == q4-forecast
-</span><span id="__span-15-8"><a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']  ['jKMtb6IBuw8Y8FUgJqEa']
-</span><span id="__span-15-9"><a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  ['sync.cloudnote-app.example/api/v2/upload']  ['jKMtb6IBuw8Y8FUgJqEa']
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a># 1 sessions match: http.uri == *Q4-forecast*
+</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']
+</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>
+</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>$ python3 akhunt.py q4-forecast "Q4-forecast"      # = Hunt tab: ascii, reassembled, src+dst, 50 packets
+</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>name=q4-forecast status=finished search='Q4-forecast' type=reassembled searched=146/146 matched=2
+</span><span id="__span-19-6"><a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>
+</span><span id="__span-19-7"><a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a># 2 sessions match: huntName == q4-forecast
+</span><span id="__span-19-8"><a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']  ['jKMtb6IBuw8Y8FUgJqEa']
+</span><span id="__span-19-9"><a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  ['sync.cloudnote-app.example/api/v2/upload']  ['jKMtb6IBuw8Y8FUgJqEa']
 </span></code></pre></div>
 <ul>
 <li>The SPI search (<code>http.uri == *Q4-forecast*</code>) found <strong>only the intranet download</strong>. The upload request's URI is <code>/api/v2/upload</code>, so the file name wasn't in the SPI.</li>
 <li>The hunt went through the packets of all 146 sessions and found <strong>2</strong>. The second is the <strong>upload body</strong> that <code>10.10.6.23</code> sent out.</li>
 <li>Sessions matched by a hunt get <strong><code>huntName</code> and <code>huntId</code></strong> fields. These are stored in the SPI, so afterwards you can search straight away with <code>huntName == q4-forecast</code>.</li>
+<li><strong>These fields stay even if you delete the hunt job.</strong> I deleted a re-run hunt (<code>huntId</code> <code>2CArcKIBR9cFTXilFeSq</code>) through the API, leaving the hunt list empty, and searching on <code>huntName</code> and <code>huntId</code> still found the same two sessions. Tidying up the job list doesn't lose the record of which sessions matched; that lives with the sessions.</li>
 </ul>
+<details class="example">
+<summary>delhunt.py (a helper that deletes one hunt job through the API)</summary>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="ch">#!/usr/bin/env python3</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a><span class="sd">"""delhunt.py: delete one Arkime hunt job by id (the session fields it added stay).   Usage: python3 delhunt.py HUNT_ID"""</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span><span class="o">,</span><span class="w"> </span><span class="nn">urllib.request</span><span class="o">,</span><span class="w"> </span><span class="nn">http.cookiejar</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a><span class="n">BASE</span> <span class="o">=</span> <span class="s1">'http://localhost:8005'</span>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a><span class="n">pm</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPPasswordMgrWithDefaultRealm</span><span class="p">();</span> <span class="n">pm</span><span class="o">.</span><span class="n">add_password</span><span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">BASE</span><span class="p">,</span> <span class="s1">'analyst1'</span><span class="p">,</span> <span class="s1">'lab410pw'</span><span class="p">)</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a><span class="n">jar</span> <span class="o">=</span> <span class="n">http</span><span class="o">.</span><span class="n">cookiejar</span><span class="o">.</span><span class="n">CookieJar</span><span class="p">()</span>
+</span><span id="__span-20-7"><a id="__codelineno-20-7" name="__codelineno-20-7" href="#__codelineno-20-7"></a><span class="n">op</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">build_opener</span><span class="p">(</span><span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPDigestAuthHandler</span><span class="p">(</span><span class="n">pm</span><span class="p">),</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">HTTPCookieProcessor</span><span class="p">(</span><span class="n">jar</span><span class="p">))</span>
+</span><span id="__span-20-8"><a id="__codelineno-20-8" name="__codelineno-20-8" href="#__codelineno-20-8"></a><span class="n">op</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">BASE</span> <span class="o">+</span> <span class="s1">'/api/hunts?history=false'</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span>          <span class="c1"># hands us the ARKIME-COOKIE token</span>
+</span><span id="__span-20-9"><a id="__codelineno-20-9" name="__codelineno-20-9" href="#__codelineno-20-9"></a><span class="n">tok</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">jar</span> <span class="k">if</span> <span class="n">c</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s1">'ARKIME-COOKIE'</span><span class="p">)</span>
+</span><span id="__span-20-10"><a id="__codelineno-20-10" name="__codelineno-20-10" href="#__codelineno-20-10"></a><span class="n">req</span> <span class="o">=</span> <span class="n">urllib</span><span class="o">.</span><span class="n">request</span><span class="o">.</span><span class="n">Request</span><span class="p">(</span><span class="n">BASE</span> <span class="o">+</span> <span class="s1">'/api/hunt/'</span> <span class="o">+</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">method</span><span class="o">=</span><span class="s1">'DELETE'</span><span class="p">,</span> <span class="n">headers</span><span class="o">=</span><span class="p">{</span><span class="s1">'x-arkime-cookie'</span><span class="p">:</span> <span class="n">tok</span><span class="p">})</span>
+</span><span id="__span-20-11"><a id="__codelineno-20-11" name="__codelineno-20-11" href="#__codelineno-20-11"></a><span class="nb">print</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">req</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">decode</span><span class="p">())</span>
+</span><span id="__span-20-12"><a id="__codelineno-20-12" name="__codelineno-20-12" href="#__codelineno-20-12"></a><span class="nb">print</span><span class="p">(</span><span class="s1">'remaining hunts:'</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">op</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="n">BASE</span> <span class="o">+</span> <span class="s1">'/api/hunts?history=true&amp;length=100'</span><span class="p">))[</span><span class="s1">'data'</span><span class="p">]))</span>
+</span></code></pre></div>
+</details>
+<p><strong>(Hands-on output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>$ python3 delhunt.py 2CArcKIBR9cFTXilFeSq      # DELETE /api/hunt/&lt;id&gt;
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>{"success":true,"text":"Deleted hunt successfully","i18n":"api.hunts.deleted"}
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>remaining hunts: 0
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a># 2 sessions match: huntName == q4-forecast
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a># 2 sessions match: huntId == 2CArcKIBR9cFTXilFeSq
+</span></code></pre></div>
 <p>I also checked what happens once the original pcap is gone, by temporarily moving the files out of the storage folder and trying again.</p>
 <p><strong>(Hands-on output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>$ mv /opt/arkime/raw/*.pcap.zst /somewhere/else/        # the stored pcap is gone (expired, moved, deleted)
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a># 2 sessions match: huntName == q4-forecast
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']
-</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  ['sync.cloudnote-app.example/api/v2/upload']
-</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>$ curl -s --digest -u analyst1:lab410pw -o gone.pcap '.../api/sessions/pcap/sessions.pcap?date=-1&amp;expression=huntName%20%3D%3D%20q4-forecast'; capinfos -c gone.pcap
-</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>Number of packets:   0
-</span><span id="__span-16-7"><a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>0 bytes
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>$ mv /opt/arkime/raw/*.pcap.zst /somewhere/else/        # the stored pcap is gone (expired, moved, deleted)
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a># 2 sessions match: huntName == q4-forecast
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>05:06:42Z  10.10.6.22:62509      -&gt; 10.10.1.80:80        tcp,http     2355  ['intranet.corp.example/finance/Q4-forecast-draft.csv']
+</span><span id="__span-22-4"><a id="__codelineno-22-4" name="__codelineno-22-4" href="#__codelineno-22-4"></a>05:13:32Z  10.10.6.23:64628      -&gt; 198.51.100.44:80     tcp,http     2517  ['sync.cloudnote-app.example/api/v2/upload']
+</span><span id="__span-22-5"><a id="__codelineno-22-5" name="__codelineno-22-5" href="#__codelineno-22-5"></a>$ curl -s --digest -u analyst1:lab410pw -o gone.pcap '.../api/sessions/pcap/sessions.pcap?date=-1&amp;expression=huntName%20%3D%3D%20q4-forecast'; capinfos -c gone.pcap
+</span><span id="__span-22-6"><a id="__codelineno-22-6" name="__codelineno-22-6" href="#__codelineno-22-6"></a>Number of packets:   0
+</span><span id="__span-22-7"><a id="__codelineno-22-7" name="__codelineno-22-7" href="#__codelineno-22-7"></a>0 bytes
 </span></code></pre></div>
 <p><strong>The SPI (including <code>huntName</code>) can still be searched, but the pcap export came back empty (0 bytes).</strong> This is where the different retention periods bite. After the pcap expires, the facts that "this session happened" and "a hunt matched it" remain, but <strong>you can't re-check the contents or run a new hunt.</strong> When an incident comes up, export and preserve the pcap of the relevant sessions first. Saved hunts can also be re-run against a different set of sessions, which is handy for searches you repeat.</p>
 <h2 id="enrichment">13. Fingerprints and enrichment<a class="headerlink" href="#enrichment" title="Permanent link">¶</a></h2>
@@ -17731,14 +17904,14 @@
 <li><strong>HASSH / HASSH Server</strong>: the same idea applied to SSH.</li>
 </ul>
 <p><strong>(Hands-on output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a># 47 sessions match: tls.ja4 == EXISTS!
-</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a> 18  login.saas-office.example          t13d1510h2_8daaf6152771_723c724467bb
-</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a> 10  weather.example                    t13d1510h2_8daaf6152771_723c724467bb
-</span><span id="__span-17-4"><a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a> 10  www.newsportal.example             t13d1510h2_8daaf6152771_723c724467bb
-</span><span id="__span-17-5"><a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a>  9  sync.cloudnote-app.example         t13d140900_c6117781caa0_723c724467bb
+<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a># 47 sessions match: tls.ja4 == EXISTS!
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a> 18  login.saas-office.example          t13d1510h2_8daaf6152771_723c724467bb
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a> 10  weather.example                    t13d1510h2_8daaf6152771_723c724467bb
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a> 10  www.newsportal.example             t13d1510h2_8daaf6152771_723c724467bb
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>  9  sync.cloudnote-app.example         t13d140900_c6117781caa0_723c724467bb
 </span></code></pre></div>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a># 1 sessions match: ssh.hassh == EXISTS!
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>05:08:50Z  10.10.6.31:54299      -&gt; 10.10.1.22:22        ssh,tcp     10012  ['ssh-2.0-openssh_9.6p1 ubuntu-3ubuntu13.8', 'ssh-2.0-openssh_for_windows_9.5']  ['612fafe622a986519d4434645e4c2c70']  ['bad33127fcba38a6431e0cf6a7003749']
+<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a># 1 sessions match: ssh.hassh == EXISTS!
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>05:08:50Z  10.10.6.31:54299      -&gt; 10.10.1.22:22        ssh,tcp     10012  ['ssh-2.0-openssh_9.6p1 ubuntu-3ubuntu13.8', 'ssh-2.0-openssh_for_windows_9.5']  ['612fafe622a986519d4434645e4c2c70']  ['bad33127fcba38a6431e0cf6a7003749']
 </span></code></pre></div>
 <ul>
 <li>All 38 browser connections share one JA4 (<code>t13d1510h2_…</code>); only the nine to <code>sync.cloudnote-app.example</code> have a <strong>different JA4</strong> (<code>t13d140900_…</code>, no ALPN). The same PC's (<code>10.10.6.23</code>) browser connections carry the same fingerprint as everyone else's, so it's natural to read those nine as connections made by <strong>a program other than the browser</strong>. That fits with the upload request's User-Agent, <code>python-requests/2.32.3</code>.</li>
@@ -17750,7 +17923,7 @@
 </div>
 <p><strong>Enrichment</strong> adds outside information to the SPI.</p>
 <ul>
-<li><strong>GeoIP and ASN</strong>: country and AS for each IP, from local copies of MaxMind databases. MaxMind's licensing means they can't ship with Arkime, so you need to create a free account and licence key and download them yourself. I didn't set this up for the lab, so the capture log showed <code>No Geo Country file could be loaded</code> and the country fields were empty.</li>
+<li><strong>GeoIP and ASN</strong>: country and AS for each IP, from local copies of MaxMind databases. MaxMind's licensing means they can't ship with Arkime, so you need to create a free account and licence key and download them yourself. I didn't set this up for the lab, so the capture log showed <code>No Geo Country file could be loaded</code> and the country fields were empty. Downloading them once isn't the end of it; they need <strong>regular updates</strong>. <code>/opt/arkime/bin/arkime_update_geo.sh</code> fetches the OUI file and, if MaxMind's <code>geoipupdate</code> program is installed, runs that too. Scheduling the script with cron or similar is the usual approach.</li>
 <li><strong>Yara and Suricata</strong>: when they run on the same box, Yara rule matches or Suricata alerts can be stored in the SPI of the matching session.</li>
 <li><strong>WISE</strong> ("With Intelligence See Everything"): looks up values such as IPs, domains, email addresses, file hashes and URLs against external threat intelligence services or <strong>internal data</strong> (other search indices, Redis, LDAP, local JSON or CSV files and more), and attaches the results to the SPI. Using internal sources lets you enrich without sending sensitive values to outside services.</li>
 </ul>
@@ -17766,8 +17939,8 @@
 <ul>
 <li>Arkime is made up of <strong>capture</strong> (parsing, SPI, writing pcap), <strong>OpenSearch/Elasticsearch</strong> (storing and searching the SPI) and the <strong>viewer</strong> (web interface and API), and each part scales on its own. Today's names and paths are <code>/opt/arkime/…</code>.</li>
 <li>Load evidence in the order <strong>hash → <code>capture -R … --copy -t case-number -t location</code></strong>. The stored copy is a working copy rewritten with zstd, so its hashes and file boundaries differ from the original (the packets are identical).</li>
-<li>Each row is a <strong>session with both directions merged</strong>; unroll it to see the SPI and packets. Enable Uncompressing and Show Images &amp; Files (<code>.pellet</code>) let you check the contents straight away, and you can match a downloaded file's hash against <code>http.md5</code>.</li>
-<li>The query syntax supports <code>==</code>, <code>!=</code>, <code>&amp;&amp;</code>, <code>||</code>, <code>EXISTS!</code>, lists, wildcards, regex, CIDR, <code>address:port</code> and numeric ranges. On 6.9.3, token searches went through <code>.tokens</code> fields, and <code>?</code> only worked together with <code>*</code>.</li>
+<li>Each row is a <strong>session with both directions merged</strong>; unroll it to see the SPI and packets. Enable Uncompressing and Show Images &amp; Files (<code>.pellet</code>) let you check the contents straight away, and you can match a downloaded file's hash against <code>http.md5</code>. For trickier encoding, send one direction of the data to the built-in <strong>CyberChef</strong>, decode it with a recipe, and record both the recipe and the hash of the result.</li>
+<li>The query syntax supports <code>==</code>, <code>!=</code>, <code>&amp;&amp;</code>, <code>||</code>, <code>EXISTS!</code>, lists, wildcards, regex, CIDR, <code>address:port</code> and numeric ranges. On 6.9.3, token searches went through <code>.tokens</code> fields, and <code>?</code> only worked together with <code>*</code>. Dates also take relative times such as <code>"-30d"</code>, and case sensitivity varies by field.</li>
 <li>Exported pcaps can be out of order, and <strong>re-exporting can change the hash</strong>, so record the hash immediately. History keeps the investigation trail.</li>
 <li><strong>Connections</strong> shows the relationship between two fields, and <strong>Hunt</strong> finds content that isn't in the SPI by searching the raw pcap, tagging matches with <code>huntName</code> and <code>huntId</code>. Once the pcap is gone, only the SPI remains and the contents can't be viewed.</li>
 <li>JA3, JA3S, JA4 and HASSH fingerprints and GeoIP, Yara, Suricata and WISE enrichment make the SPI richer.</li>
@@ -17800,9 +17973,9 @@
 </details>
 <h2 id="references">References<a class="headerlink" href="#references" title="Permanent link">¶</a></h2>
 <ul>
-<li>Tools used in the working environment: Arkime 6.9.3 (published 10 December 2026), OpenSearch 3.3.2, Python 3.13, scapy 2.8.0, tshark/capinfos/reordercap 4.2.2, zstd, and Playwright (screenshots). The output was captured on the afternoon of 2026-12-13 (KST).</li>
+<li>Tools used in the working environment: Arkime 6.9.3 (published 10 December 2026, with CyberChef 11.5.0 built in), OpenSearch 3.3.2, Python 3.13, scapy 2.8.0, tshark/capinfos/reordercap 4.2.2, zstd, and Playwright (screenshots). The output was captured on the afternoon of 2026-12-13 (KST).</li>
 <li>Official Arkime documentation: <a href="https://arkime.com/faq">FAQ (supported search engine versions, loading pcaps)</a>, <a href="https://arkime.com/release-v5">Arkime 5 release notes</a>, <a href="https://arkime.com/release-v6">Arkime 6 release notes</a>, <a href="https://arkime.com/release-v7">Arkime 7 (RC) release notes</a>, <a href="https://arkime.com/settings">settings</a>.</li>
-<li>In this series: <a href="../../part-1/network-evidence-acquisition/">Lesson 1.11</a> (evidence acquisition and hashing), <a href="../../part-2/zeek/">Lesson 2.8</a> (Zeek and JA3), <a href="../../part-2/elastic-stack-sof-elk/">Lesson 2.13</a> (the Elastic Stack), <a href="../../part-3/netflow-concepts/">Lesson 3.1</a> (flow records), <a href="../cli-tools/">Lesson 4.8</a> (command-line tools such as editcap and reordercap) and <a href="../cli-intrusion-lab/">Lesson 4.9</a> (a command-line intrusion analysis). Next up, Lesson 4.11 is a proper hunting lab in Arkime.</li>
+<li>In this series: <a href="../../part-1/network-evidence-acquisition/">Lesson 1.11</a> (evidence acquisition and hashing), <a href="../../part-2/zeek/">Lesson 2.8</a> (Zeek and JA3), <a href="../../part-2/elastic-stack-sof-elk/">Lesson 2.13</a> (the Elastic Stack), <a href="../../part-3/netflow-concepts/">Lesson 3.1</a> (flow records), <a href="../../part-1/working-environment-tips/#cyberchef">Lesson 1.14</a> (CyberChef recipes), <a href="../cli-tools/">Lesson 4.8</a> (command-line tools such as editcap and reordercap) and <a href="../cli-intrusion-lab/">Lesson 4.9</a> (a command-line intrusion analysis). Next up, Lesson 4.11 is a proper hunting lab in Arkime.</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">About this page</p>

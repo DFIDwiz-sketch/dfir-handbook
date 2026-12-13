@@ -17425,7 +17425,7 @@
 <h1 id="sorting-alerts">Sorting through the alerts — 가짜 Chrome 업데이트에서 WScript C2와 후속 C2 시도까지<a class="headerlink" href="#sorting-alerts" title="Permanent link">¶</a></h1>
 <div class="admonition abstract">
 <p class="admonition-title">사례 요약</p>
-<p>malware-traffic-analysis.net의 <strong>2018-06-30 "Sorting through the alerts" 실습</strong>을 홈 랩 <strong>pcapbox</strong> VM에서 한 단계씩 분석한 기록이에요. 주 도구는 <strong>Splunk</strong>(Zeek 로그)이고, <strong>Splunk로 볼 수 없는 것(페이지 내용, POST 본문)만 Arkime</strong>로 봐요. 윈도우 7 PC 한 대(<strong>CONSERVATOR-PC, 사용자 lloyd.maxwell</strong>)가 <strong>해킹된 교회 웹사이트</strong>를 열어요. 사이트에 숨겨진 스크립트가 브라우저를 <strong>지문 검사 리다이렉터</strong>(TDS)를 거쳐 <strong>가짜 "Update Chrome" 페이지</strong>로 보내고, 그 페이지가 <strong>Dropbox에서 <code>Chrome_72.3.22.js</code></strong>를 내려받게 해요. 46초 뒤 사용자가 그 파일을 실행해요. <code>wscript.exe</code>가 C2에 <strong>XOR로 감춘 POST 3개</strong>(호스트, 사용자, 도메인, 프로세스 목록)를 보내고 <strong>349 KB 인코딩된 페이로드</strong>를 받아 <code>%TEMP%</code>의 <code>Chrome_72.3.22.exe</code>로 보고해요. 10초 뒤부터 PC는 <strong>하드코딩된 C2 IP 두 곳</strong>에 약 7.5분마다 접속을 시도해요. <strong>한 곳은 거절하고 한 곳은 대답이 없어요.</strong> 간단한 Snort 룰 하나와 짧은 보고서로 마무리해요.</p>
+<p>malware-traffic-analysis.net의 <strong>2018-06-30 "Sorting through the alerts" 실습</strong>을 홈 랩 <strong>pcapbox</strong> VM에서 한 단계씩 분석한 기록이에요. 주 도구는 <strong>Splunk</strong>(Zeek 로그)이고, <strong>Splunk로 볼 수 없는 것(페이지 내용, POST 본문)만 Arkime</strong>로 봐요. 윈도우 7 PC 한 대(<strong>CONSERVATOR-PC, 사용자 lloyd.maxwell</strong>)가 <strong>해킹된 교회 웹사이트</strong>를 열어요. 사이트에 숨겨진 스크립트가 브라우저를 <strong>지문 검사 리다이렉터</strong>(TDS)를 거쳐 <strong>가짜 "Update Chrome" 페이지</strong>로 보내고, 그 페이지가 **Dropbox에서 <code>Chrome_72.3.22.js</code>**를 내려받게 해요. 46초 뒤 사용자가 그 파일을 실행해요. <code>wscript.exe</code>가 C2에 <strong>XOR로 감춘 POST 3개</strong>(호스트, 사용자, 도메인, 프로세스 목록)를 보내고 <strong>349 KB 인코딩된 페이로드</strong>를 받아 <code>%TEMP%</code>의 <code>Chrome_72.3.22.exe</code>로 보고해요. 10초 뒤부터 PC는 <strong>하드코딩된 C2 IP 두 곳</strong>에 약 7.5분마다 접속을 시도해요. <strong>한 곳은 거절하고 한 곳은 대답이 없어요.</strong> 간단한 Snort 룰 하나와 짧은 보고서로 마무리해요.</p>
 </div>
 <table>
 <thead>
@@ -17545,7 +17545,7 @@
 <h2 id="prep">0단계 — PCAP 넣고 케이스 확인<a class="headerlink" href="#prep" title="Permanent link">¶</a></h2>
 <p><strong>목적:</strong> PCAP에 <strong>케이스 이름</strong>을 붙여서 다른 실습 로그와 섞이지 않게 하고, 모든 도구가 <strong>UTC</strong>로 보이게 해요.</p>
 <ol>
-<li>파일 이름을 <strong><code>20180630_SORTING_THROUGH_THE_ALERTS.pcap</code></strong>으로 바꾸고 <code>\\10.50.10.60\incoming</code>에 넣어요.</li>
+<li>파일 이름을 **<code>20180630_SORTING_THROUGH_THE_ALERTS.pcap</code>**으로 바꾸고 <code>\\10.50.10.60\incoming</code>에 넣어요.</li>
 <li>pcapbox에서 <code>tail -f /data/logs/ingest.log</code>를 보다가 <code>DONE case=20180630_SORTING_THROUGH_THE_ALERTS</code>가 나오면 끝이에요.</li>
 <li>Splunk <strong>Preferences → Time zone = UTC</strong>, Arkime <strong>Settings → Timezone = UTC</strong>, 시간 범위 <strong>All</strong>.</li>
 </ol>
@@ -17941,7 +17941,7 @@
 <p><strong>[데이터] 결과 읽기:</strong></p>
 <ol>
 <li><strong>20:27:53 — 사용자가 교회 사이트를 열었어요.</strong> <code>GET /</code>에 <strong>Referer가 없어요</strong>. 주소를 직접 쳤거나 즐겨찾기를 눌렀어요. 앞에 피싱 링크가 없어요. <code>/</code> → <code>/new</code>(301) → <code>/new/</code>(진짜 페이지) → 사이트 자체 스크립트 7개.</li>
-<li><strong>20:27:55~56 — 교회 페이지가 낯선 서버를 불렀어요.</strong> <code>track.positiverefreshment.org</code>의 <strong>Referer가 <code>…stmarybahrain.com/new/</code></strong>예요. 교회 페이지 안의 무언가가 불렀어요. <strong>[추측]</strong> 사이트가 <strong>해킹</strong>됐어요.</li>
+<li><strong>20:27:55~56 — 교회 페이지가 낯선 서버를 불렀어요.</strong> <code>track.positiverefreshment.org</code>의 **Referer가 <code>…stmarybahrain.com/new/</code>**예요. 교회 페이지 안의 무언가가 불렀어요. <strong>[추측]</strong> 사이트가 <strong>해킹</strong>됐어요.</li>
 <li><strong><code>s_code.js</code>를 세 번, URL이 갈수록 길어져요.</strong> 세 번째에 <strong>브라우저 지문</strong>이 있어요: 브라우저, User-Agent 전체, <code>Win32</code>, 화면 <code>1920x1080</code>, <code>en-US</code>, 플러그인, <strong>그래픽 카드(<code>NVIDIA GeForce GT 730</code>)</strong>, 색상 설정. <strong>TDS</strong>(트래픽 분배 시스템)가 감염시킬지 정하는 거예요. 진짜 윈도우 PC → 통과, 가상 머신·샌드박스·연구자·휴대폰 → 걸러요.</li>
 <li><strong>20:27:57 — 통과.</strong> <code>lw2e.sineadhollywoodnutt.com/topics/index.php</code> — 이것도 Referer가 교회 페이지예요. <code>cid=220</code>(TDS)와 <code>b=220</code>(이 서버)이 <strong>같은 번호 = 같은 캠페인</strong>이에요. 응답은 HTML이 아니라 자바스크립트예요.</li>
 <li><strong>20:27:58 — 위장.</strong> 구글이 아닌 도메인의 <strong><code>/chromefiles/</code></strong> 폴더에서 글꼴과 <code>css.css</code>를 불러와요.</li>
@@ -18174,7 +18174,7 @@
 <p>이번에는 해독 함수가 없어요. PC 안의 <code>.js</code>에 있거든요. 그래서 <strong>생김새를 읽어요</strong>.</p>
 <ol>
 <li><code>a=</code> 뒤가 <code>0-9a-f</code>뿐, 짝수 길이 → <strong>hex</strong>. From Hex → 알아볼 수 없는 바이트 → <strong>한 겹 더</strong>.</li>
-<li>가장 흔한 단순한 겹은 <strong>1바이트 XOR</strong>이에요(키 256개뿐). 맞는 키는 <strong>crib</strong>(원래 글에 꼭 있을 글자)으로 골라요. 폼 데이터(<code>이름=값&amp;…</code>)이고 바깥 이름이 한 글자(<code>a=</code>, <code>b=</code>)라서 <strong><code>&amp;1=</code></strong>을 써 봐요.</li>
+<li>가장 흔한 단순한 겹은 <strong>1바이트 XOR</strong>이에요(키 256개뿐). 맞는 키는 <strong>crib</strong>(원래 글에 꼭 있을 글자)으로 골라요. 폼 데이터(<code>이름=값&amp;…</code>)이고 바깥 이름이 한 글자(<code>a=</code>, <code>b=</code>)라서 **<code>&amp;1=</code>**을 써 봐요.</li>
 </ol>
 <p><strong>레시피</strong>(본문마다 따로, <code>a=</code>, <code>b=</code>, <code>c=</code> <strong>뒤의</strong> hex만 복사):</p>
 <ol>
@@ -18260,14 +18260,14 @@
 <p><strong>[추측]</strong> 공격자는 이걸로 다음 단계를 보낼 가치가 있는지 판단해요. 도메인 가입, 진짜 하드웨어, 기본 백신만 → 통과 → 바로 <strong>349 KB</strong> 응답이 왔어요.</p>
 <div class="admonition question">
 <p class="admonition-title">질문: <code>c=</code>는 어디 있나요?</p>
-<p>같은 Arkime 세션의 세 번째 POST예요. Arkime는 기본으로 <strong>처음 200개 패킷</strong>만 보여 주는데, 이 세션은 299 + 296개예요. <code>c=</code>는 349 KB 응답 <strong>뒤</strong>에 있어서 안 보였어요. <strong><code>200 packets</code></strong>를 더 큰 값으로 바꾸거나, <strong><code>Dst</code></strong>를 꺼서 PC 쪽만 보거나, Ctrl+F로 <code>Content-Length: 256</code>을 찾아요. Arkime에서 있어야 할 게 안 보이면 세션의 패킷 수와 표시 제한부터 비교해요.</p>
+<p>같은 Arkime 세션의 세 번째 POST예요. Arkime는 기본으로 <strong>처음 200개 패킷</strong>만 보여 주는데, 이 세션은 299 + 296개예요. <code>c=</code>는 349 KB 응답 <strong>뒤</strong>에 있어서 안 보였어요. **<code>200 packets</code>**를 더 큰 값으로 바꾸거나, **<code>Dst</code>**를 꺼서 PC 쪽만 보거나, Ctrl+F로 <code>Content-Length: 256</code>을 찾아요. Arkime에서 있어야 할 게 안 보이면 세션의 패킷 수와 표시 제한부터 비교해요.</p>
 <p><code>c=</code>가 있다는 걸 어떻게 알았을까요? 분석자 데이터에서: 4-1에 <strong>256바이트</strong> 본문의 세 번째 POST가 있었어요. 이름이 <code>c=</code>라는 건 <code>a=</code>, <code>b=</code>를 보고 한 추측이었고, 이 PCAP을 미리 분석해서 알고 있기도 했어요 — 그 점을 먼저 말했어야 했어요.</p>
 </div>
 <p><strong><code>c=</code> — 키 <code>c8</code>, 그다음 URL Decode</strong></p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-49-1"><a id="__codelineno-49-1" name="__codelineno-49-1" href="#__codelineno-49-1"></a>0=507&amp;1=C:\Users\LLOYD~1.MAX\AppData\Local\Temp\Chrome_72.3.22.exe&amp;2=0&amp;3=0&amp;4=1&amp;5=0&amp;6=0&amp;7=0&amp;8=0&amp;9=1530390529896&amp;
 </span></code></pre></div>
 <ul>
-<li><strong>[데이터]</strong> 같은 이름의 <strong><code>.exe</code></strong>가 사용자의 <strong><code>%TEMP%</code></strong>에 있어요. <code>LLOYD~1.MAX</code>는 <code>lloyd.maxwell</code>의 8.3 짧은 이름이에요(<code>%TEMP%</code>를 펼치면 자주 이렇게 나와요). <code>9=</code> = 20:28:49.896 UTC. <code>2=</code>–<code>8=</code>은 상태 표시값 같지만 뜻은 몰라요.</li>
+<li><strong>[데이터]</strong> 같은 이름의 **<code>.exe</code>**가 사용자의 **<code>%TEMP%</code>**에 있어요. <code>LLOYD~1.MAX</code>는 <code>lloyd.maxwell</code>의 8.3 짧은 이름이에요(<code>%TEMP%</code>를 펼치면 자주 이렇게 나와요). <code>9=</code> = 20:28:49.896 UTC. <code>2=</code>–<code>8=</code>은 상태 표시값 같지만 뜻은 몰라요.</li>
 <li><strong>[추측]</strong> 스크립트가 349 KB 응답을 풀어서 <code>Chrome_72.3.22.exe</code>로 저장하고 실행한 뒤 경로를 보고했어요. 실행은 네트워크 증거가 필요해요 → 5단계.</li>
 </ul>
 <div class="admonition question">
