@@ -151,6 +151,64 @@ HTTP/2 (RFC 9113) keeps the **meaning** of methods, status codes and headers fro
 - **Multiplexing:** several **streams** (numbered request/response pairs) travel simultaneously in one TCP connection. Streams opened by the client have odd numbers (1, 3, 5, …).
 - **TLS:** not mandatory by the standard, but browsers use HTTP/2 **only over TLS**. Cleartext HTTP/2 (h2c) appears only between servers or in tools.
 
+!!! info "[Changed] Stream priority: from the RFC 7540 scheme to RFC 9218 (checked 2026-12-14)"
+    From the start, HTTP/2 let clients give each stream a **priority** so that more important content could arrive first. The original HTTP/2 standard (RFC 7540, 2015) did this with a **weight** and a **dependency** (which stream this one should follow) for each stream, carried in HEADERS or PRIORITY frames.
+
+    That scheme was complex and few servers followed it properly, so the 2022 revision, **RFC 9113, deprecated it**. The fields are still in the frames for compatibility, but they no longer mean anything. In its place, the same year brought **RFC 9218 (Extensible Priorities)**.
+
+    - It's sent as an ordinary `priority` header. `u` is urgency (0 to 7, lower is more urgent, default 3) and `i` says whether the response is usable in pieces (default false). Values equal to the default are left out.
+    - To change a priority after the request has gone, the client sends a PRIORITY_UPDATE frame (type 0x10 in HTTP/2, 0xF0700 in HTTP/3).
+    - It's the same header in HTTP/1.1, HTTP/2 and HTTP/3, so you read it the same way whatever the version.
+
+    **I tried it.** I opened a page on a practice HTTP/2 server (Node.js 22, with `shop.example` mapped to loopback) in headless Chromium 158. The page loads a stylesheet, a script, two images and one `fetch()` request. I captured loopback and decrypted it with the keys Chromium wrote to `SSLKEYLOGFILE`. tshark 4.2.2 has no field for the `priority` header alone (`http2.headers.priority` came back as an invalid field), so I pulled header names and values as pairs and matched them up with `awk`.
+
+    ```bash
+    tshark -n -r h2.pcapng -o tls.keylog_file:keys.log -Y 'http2.header.name == "priority"' \
+      -T fields -E aggregator='|' -e http2.streamid -e http2.header.name -e http2.header.value |
+      awk -F'\t' '{split($2,n,"|"); split($3,v,"|");
+        for(i in n){if(n[i]==":path")p=v[i]; if(n[i]=="priority")q=v[i]} print $1, p, "priority: " q}'
+    ```
+
+    **(Actual output)**
+
+    ```text
+    1 / priority: u=0, i
+    3 /a.css priority: u=0
+    5 /app.js priority: u=1
+    7 /hero.png priority: u=2, i
+    9 /api/cart priority: u=1, i
+    11 /below.png priority: i
+    ```
+
+    The last line has no `u`: it's the default of 3, so it was left out. I also looked at the **old fields** in the same requests' HEADERS frames.
+
+    ```bash
+    tshark -n -r h2.pcapng -o tls.keylog_file:keys.log -Y 'http2.type == 1 && tcp.dstport == 8443' \
+      -T fields -e http2.streamid -e http2.headers.weight -e http2.exclusive -e http2.stream_dependency
+    ```
+
+    - `tcp.dstport == 8443`: only frames heading to the server, that is, the requests.
+    - The columns are stream number, weight, exclusive flag and the stream it depends on.
+
+    **(Actual output)**
+
+    ```text
+    1	255	True	0
+    3	255	True	0
+    5	219	True	3
+    7	182	True	5
+    9	219	True	0
+    11	146	True	0
+    ```
+
+    Chromium **still fills in the old weight and dependency** alongside the new header (a weight field of 255 means an actual weight of 256). So seeing these fields in Wireshark doesn't mean the server acted on them.
+
+    **What it means for investigations**
+
+    - In decrypted HTTP/2 or HTTP/3, `priority` is a weak clue to **what a request was for**. In this run the page itself was `u=0, i`, the stylesheet `u=0`, the script `u=1`, images `u=2, i` and the `fetch()` call `u=1, i`. It pairs well with `Sec-Fetch-Dest` (lesson 2.1).
+    - The browser picks the values. The standard doesn't say which value goes with which kind of resource, so they vary by browser and version. Don't conclude "a person opened this" from one value.
+    - A request to the same server from curl 8.5.0 (`--http2`) had no `priority` header. If the User-Agent says Chrome but the request lacks the `priority` and `Sec-Fetch-*` headers that the same version of real Chrome sends, that supports a **hypothesis** that a program is imitating a browser. Compare against a test browser opening the same site before you write it down.
+
 ### 8.2 Seeing it: zero lines without keys, a table with them { #http2-lab }
 
 I requested two files from `nghttpd` over HTTPS. `curl` put both requests on **one TCP connection**.
@@ -234,6 +292,8 @@ In the end, for both HTTP/2 and HTTP/3, investigators need records from **one en
 - **[Changed]** Browsers cap cookie lifetimes (Chrome 400 days, Safari 7 days). The upper bound on first-visit times depends on the browser.
 - HTTP/2 is binary framing, HPACK, pseudo-headers and multiplexing. Without keys, zero lines; with session keys, HTTP/2 streams 1 and 3 appeared inside one TCP connection. Cleartext starts with `PRI * HTTP/2.0`.
 - **[Changed]** Server push has been removed from Chrome 106 and Firefox. **[Supplement]** Strictly, it was switched off by default in Chrome 106 and Firefox 132 (2024); check that a setting hasn't turned it back on.
+
+- **[Changed]** HTTP/2's old stream priorities (weight and dependency) were deprecated in RFC 9113 and replaced by the `priority` header (RFC 9218, `u` and `i`). Chromium 158 sent both; curl 8.5.0 sent no `priority`.
 - HTTP/3 encrypts almost everything over QUIC on UDP 443. Content is visible only through endpoint records or session keys.
 
 ## Review questions { #review }
@@ -292,6 +352,7 @@ In the end, for both HTTP/2 and HTTP/3, investigators need records from **one en
 - Mozilla, Firefox 132 release notes for developers and bug 1915848, "Pref off HTTP/2 push" (checked through search results on 2026-12-10). Disabled by default in Firefox 132.
 - IETF, [RFC 9113: HTTP/2](https://www.rfc-editor.org/rfc/rfc9113) (section 3.4 connection preface, section 5 streams), [RFC 7541: HPACK](https://www.rfc-editor.org/rfc/rfc7541), [RFC 9114: HTTP/3](https://www.rfc-editor.org/rfc/rfc9114), [RFC 9204: QPACK](https://www.rfc-editor.org/rfc/rfc9204), [RFC 9000: QUIC](https://www.rfc-editor.org/rfc/rfc9000), [RFC 8297: 103 Early Hints](https://www.rfc-editor.org/rfc/rfc8297).
 - Marketing cookie lifetimes disagreed between published cookie lists on several sites (13 months versus 6 months, search on 2026-11-05). Check the vendor's current official documentation.
+- Priority box (section 8.1, 2026-12-14): Chromium 158 (Playwright headless, `SSLKEYLOGFILE`), a Node.js 22 `http2` server, curl 8.5.0, tshark 4.2.2. IETF [RFC 9218: Extensible Prioritization Scheme for HTTP](https://www.rfc-editor.org/rfc/rfc9218) (`priority` header, PRIORITY_UPDATE), [RFC 9113](https://www.rfc-editor.org/rfc/rfc9113) section 5.3 (old priorities deprecated).
 
 !!! note "About this page"
     A personal study note, rewritten in my own words from several learning resources. The cookie values and experiment traffic are my own, and the scenarios are hypothetical.
