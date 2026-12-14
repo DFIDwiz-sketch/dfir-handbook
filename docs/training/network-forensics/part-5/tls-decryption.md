@@ -79,6 +79,7 @@ EXPORTER_SECRET <Client Random> <secret>                              ← not us
 
 - The second value is the **Random (32 bytes)** from that connection's Client Hello. Wireshark uses it to work out **which line belongs to which connection**.
 - TLS 1.2 needs one line (the master secret). TLS 1.3 has separate secrets per direction for the handshake and for data, so it needs four lines. With only the two data lines you'll see the data but not the encrypted parts of the handshake, such as the certificate.
+- A connection that used 0-RTT (early data) also gets `CLIENT_EARLY_TRAFFIC_SECRET` and `EARLY_EXPORTER_SECRET` lines. With those two, RFC 9850 defines seven labels for TLS 1.3.
 
 ### 4.2 How to produce one { #keylog-make }
 
@@ -439,7 +440,7 @@ In Lesson 5.3 the server chose **`0xc013` (ECDHE-RSA-AES128-SHA)** all 11 times.
 
 ## 10. Updates as of 2026 { #updates-2026 }
 
-- **[Changed] The key log format is documented.** RFC 9850, "The SSLKEYLOGFILE Format for TLS" (July 2026, Informational), sets out the labels (five for TLS 1.3, plus `ECH_SECRET` and `ECH_CONFIG` for ECH) and the media type `application/sslkeylogfile`. It also explicitly rules out production use.
+- **[Changed] The key log format is documented.** RFC 9850, "The SSLKEYLOGFILE Format for TLS" (July 2026, Informational), sets out the labels (seven for TLS 1.3, plus `ECH_SECRET` and `ECH_CONFIG` for ECH) and the media type `application/sslkeylogfile`. It also explicitly rules out production use.
 - **[Changed] The server private key method is increasingly rare.** With TLS 1.3 and ECDHE as the default, connections that a server private key can open survive only in old systems and home-made tools.
 - **[Supplement] ECH and decryption.** For a connection using ECH, the key log needs an `ECH_SECRET` line before you can see the inner Client Hello (the real SNI).
 - **[Supplement] QUIC (HTTP/3)** can be decrypted with a key log file too. The format is the same, so the same file works.

@@ -16,7 +16,7 @@ tags:
     - Reading the traces of a port scan, a brute-force attack, remote desktop control, keylogger uploads, web shell commands and data exfiltration
     - Pulling what you find into a **timeline**, and revising it each time you learn something new
 
-!!! note "Lab environment and labels"
+!!! note "Lab environment and conventions"
     The evidence set was built with the scripts on this page. The **HTTPS sessions to the web server are real**: curl sent actual requests to a Python lab web server (TLS 1.2), they were captured, and only the timestamps and MAC addresses were shifted to fit the scenario. That means the ciphertext and hashes change every time you run it. Everything else (the scan, VNC, HTTP downloads, keylogger uploads and DNS) is **training data** written by a Python pcap writer. The downloaded "tools" are fakes with only the start made to look like the real format, the names and email addresses in the leaked order data are made up, and the card numbers are only the **published test numbers** from the payments industry. Analysis used nfdump 1.7.3, tcpdump, mergecap, tshark 4.2.2 and Python 3.13, and the **(Lab output)** blocks were produced on 14 December 2026 (KST). All analysis times are in **UTC** (`TZ=UTC`). The case is **(hypothetical)**.
 
 ## 1. The situation { #situation }
@@ -1265,7 +1265,7 @@ The "admin pages only from inside the office" control became meaningless **once 
 - Use high-level evidence (NetFlow) to **look broadly**, decide what to look at, then go **narrow and deep** with low-level evidence (pcaps). If you'd opened the pcaps first, you'd most likely have got lost among encrypted bytes and screen data.
 - This lab was done on the command line, but the same flow works with NetFlow and logs in a search platform such as SOF-ELK (Lesson 2.13), and pcaps in Arkime (Lesson 4.10). Try it both ways and see which is quicker for you.
 
-## 11. 2026 supplements { #updates-2026 }
+## 11. Updates as of 2026 { #updates-2026 }
 
 - **[Supplement] Cases you can decrypt with the server's private key are getting rarer.** TLS 1.3 dropped RSA key exchange altogether, and most modern server configurations only allow ECDHE. Decryption worked in this incident only because the server **had kept an old cipher suite around**. To be ready for your own organisation's servers, plan ahead for TLS inspection (Lesson 5.7) or key logs (Lesson 5.4).
 - **[Supplement] Time conditions in nfdump 1.7.3 filters**: rather than putting a start-time condition inside the filter, use the **time window option**, as in `-t 2026/11/24.06:02:00-2026/11/24.06:17:00`. It keeps only flows that fall **entirely inside** the window (Lesson 3.3).

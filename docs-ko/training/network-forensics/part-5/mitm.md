@@ -323,7 +323,7 @@ $ tshark -r lan-uplink.pcap -Y 'dhcp.option.dhcp==2' -T fields -e frame.time -e 
 - Wireshark Bugzilla, [Bug 6195: Duplicate IP address detection in ARP frames](https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=6195)(중복 IP 탐지의 한계 논의). 확인: 2026-12-14.
 - RFC 6105, [IPv6 Router Advertisement Guard](https://www.rfc-editor.org/rfc/rfc6105). 확인: 2026-12-14.
 - RFC 5452, [Measures for Making DNS More Resilient against Forged Answers](https://www.rfc-editor.org/rfc/rfc5452)(출발지 포트·ID 무작위화). 확인: 2026-12-14.
-- 이 시리즈의 [1.11강](../part-1/network-evidence-acquisition.md)(증거 수집과 센서 위치), [5.3강](tls-profiling.md)(TTL·크기·시간으로 읽기), 5.7강(TLS 가로채기).
+- 이 시리즈의 [1.11강](../part-1/network-evidence-acquisition.md)(증거 수집과 센서 위치), [5.3강](tls-profiling.md)(크기·시간으로 읽기), [5.7강](tls-inspection.md)(TLS 가로채기).
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 이 강의의 출력은 모두 설명을 위해 꾸민 예시이고, 실제로 실행한 결과가 아닙니다. 사례와 이름, 주소는 가상입니다.

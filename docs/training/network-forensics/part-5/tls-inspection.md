@@ -18,7 +18,7 @@ tags:
     - How **certificate pinning**, the now-dead HPKP and **Certificate Transparency** interact with TLS inspection
     - Legal and privacy issues, scoping, and what's left when you can't decrypt
 
-!!! note "Lab environment and labels"
+!!! note "Lab environment and conventions"
     I brought the ten lab sites from Lesson 5.5 (Python TLS servers and a made-up public CA, "Example Trust") back up on loopback and put NETRESEC's **PolarProxy 2.0.2** (free edition, released 8 September 2026) in front of them as an HTTP CONNECT proxy. The clients were curl 8.5.0 (OpenSSL 3.0.13), Python 3.13 and `openssl s_client`; analysis was done with tshark 4.2.2. Everything ran on one machine (`127.0.0.1`), so every address is the same and the legs are told apart by port (8080 = PC↔proxy, 44301–44310 = proxy↔site). The **(Lab output)** blocks were produced on the afternoon of 14 December 2026 (KST). The few **(Illustrative output)** blocks were constructed to explain a point and are not the result of running anything. The case is **(hypothetical)**.
 
 ## 1. The situation: the company has switched on TLS inspection { #situation }
@@ -365,7 +365,7 @@ Even when there's no inspection, or a connection is exempt and can't be decrypte
 
 It's more accurate to think of encryption not as making investigations "harder" but as **changing where you look**.
 
-## 10. Notes for 2026 { #updates-2026 }
+## 10. Updates as of 2026 { #updates-2026 }
 
 - **[Supplement] ECH and inspection proxies**: ECH (Lesson 5.2) hides the SNI, which defeats domain-based policy on **devices that don't terminate the connection (transparent devices)**. Inspection proxies that terminate and re-establish the connection are reported to be less affected. Companies with transparent devices sometimes block ECH connections, or turn ECH off on managed PCs with Chrome and Edge's `EncryptedClientHelloEnabled` policy or Firefox's policy for disabling ECH.
 - **[Supplement] TLS 1.3 and server private keys**: there used to be an approach where you loaded the server's private key into a device and passively decrypted inbound traffic, but that's impossible with TLS 1.3 (forward secrecy every time; see Lesson 5.4). So inbound traffic is now decrypted at the termination point (load balancer and so on) or with key logs instead.

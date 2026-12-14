@@ -17,7 +17,7 @@ tags:
     - Ways to reduce the risk: third-party services, a separate connection, a research browser, and "never do internet research from the forensic workstation"
     - The value of the intelligence we produce, and protecting it: the Pyramid of Pain
 
-!!! note "Lab environment and labels"
+!!! note "Lab environment and conventions"
     The attacker's authoritative DNS server and web server, a web cache service, the company DNS resolver, a mobile carrier's resolver and two investigator machines were all set up as **network namespaces** on one computer. Every address and name comes from documentation ranges, and the attacker's servers are small Python programs written for the lab. The browser was Chromium 158 (Playwright headless), DNS lookups used dig, capture used tcpdump, and analysis used tshark 4.2.2. The **(Lab output)** blocks were produced on the afternoon of 14 December 2026 (KST). The **(Illustrative output)** block was constructed to explain a point and is not the result of running anything. The case is **(hypothetical)**.
 
 ## 1. The situation: what you want to do the moment the alert fires { #situation }
@@ -404,7 +404,7 @@ To gauge the impact of losing indicators, use David Bianco's **Pyramid of Pain**
 
 If the attacker knows we only have **IPs and domains**, they just change them. But if they find out we understand **the protocol structure or their TTPs**, which they can't easily change, **the leak itself is a serious loss**. Keep this table in mind when deciding what to share.
 
-## 11. Notes for 2026 { #updates-2026 }
+## 11. Updates as of 2026 { #updates-2026 }
 
 - **[Supplement] The end of search-engine caches**: Google's search cache, which investigators often used to "look from a distance", lost its links in 2024, and in September that year even the `cache:` operator was removed. Other services such as internet archives are used now, and the caution in section 4.4 applies to them just the same.
 - **[Supplement] DoH in browsers**: if the research browser uses DNS over HTTPS, its DNS queries go to **the DoH provider** rather than the company or carrier resolver, and the attacker's DNS sees the provider's address. There are pros and cons, so know which path your names are resolved through.
