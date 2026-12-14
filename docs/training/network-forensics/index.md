@@ -64,7 +64,7 @@ The diagram shows the flow of the series. Going down, it moves from "how to get 
 
     ---
 
-    SSL/TLS profiling and decryption, analysing undocumented protocols, investigator OPSEC and threat intelligence, and a comprehensive investigation lab. (In progress)
+    SSL/TLS profiling and decryption, analysing undocumented protocols, investigator OPSEC and threat intelligence, and a comprehensive investigation lab.
 
     [:octicons-arrow-right-24: Part 5](part-5/index.md)
 

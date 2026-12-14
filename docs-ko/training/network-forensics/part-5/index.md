@@ -25,7 +25,7 @@ tags:
 | [5.9강](lab-protocol-reversing.md) | 실습: 악성코드 통신에서 지표와 명령 목록 뽑기 | 게시 |
 | [5.10강](investigator-opsec.md) | 조사자의 OPSEC: 공격자가 볼 수 있는 조사 흔적, 너무 이른 차단 | 게시 |
 | [5.11강](threat-intel-sharing.md) | 위협 정보 공유: ISAC·ISAO, TLP 2.0, STIX·TAXII·MISP | 게시 |
-| 5.12강 | 종합 실습: NetFlow·pcap·TLS 복호화로 사건 재구성 | 준비 중 |
+| 5.12강 | [종합 실습: NetFlow·웹 로그·pcap·TLS 복호화로 사건 재구성](lab-comprehensive.md) | 게시 |
 
 ## 시리즈 처음으로 { #back }
 
