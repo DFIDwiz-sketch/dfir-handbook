@@ -24,7 +24,7 @@ tags:
 | [5.8](protocol-reversing.md) | Analysing undocumented protocols: odd HTTP headers, XOR, binary protocols | Published |
 | [5.9](lab-protocol-reversing.md) | Lab: pulling indicators and a command list out of malware traffic | Published |
 | [5.10](investigator-opsec.md) | Investigator OPSEC: investigation traces the attacker can see, blocking too early | Published |
-| 5.11 | Threat intelligence and sharing: the Pyramid of Pain, ISACs, TLP, MISP and STIX | In preparation |
+| [5.11](threat-intel-sharing.md) | Sharing threat intelligence: ISACs and ISAOs, TLP 2.0, STIX, TAXII and MISP | Published |
 | 5.12 | Comprehensive lab: rebuilding an incident from NetFlow, pcap and TLS decryption | In preparation |
 
 ## Back to the series { #back }
