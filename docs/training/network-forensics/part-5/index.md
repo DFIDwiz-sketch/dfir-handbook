@@ -23,7 +23,7 @@ tags:
 | [5.7](tls-inspection.md) | Enterprise TLS inspection: intercepting proxies, certificate pinning, Certificate Transparency | Published |
 | [5.8](protocol-reversing.md) | Analysing undocumented protocols: odd HTTP headers, XOR, binary protocols | Published |
 | [5.9](lab-protocol-reversing.md) | Lab: pulling indicators and a command list out of malware traffic | Published |
-| 5.10 | Investigator OPSEC: investigation traces the attacker can see, blocking too early | In preparation |
+| [5.10](investigator-opsec.md) | Investigator OPSEC: investigation traces the attacker can see, blocking too early | Published |
 | 5.11 | Threat intelligence and sharing: the Pyramid of Pain, ISACs, TLP, MISP and STIX | In preparation |
 | 5.12 | Comprehensive lab: rebuilding an incident from NetFlow, pcap and TLS decryption | In preparation |
 
