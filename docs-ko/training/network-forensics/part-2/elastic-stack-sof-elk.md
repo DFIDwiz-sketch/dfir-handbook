@@ -269,6 +269,25 @@ SOF-ELK는 실시간 수집기로도 쓸 수 있고, 예전 자료들은 syslog(
 
     실제로 쓸 때는 가상 머신 안에서 `sudo ss -tulpn | grep java`처럼 Logstash가 실제로 열어 둔 포트를 확인하는 게 가장 확실해요.
 
+!!! info "[보충] 포트 여는 스크립트와 HTTPD 입력의 현재 위치 (확인: 2026-12-14)"
+    예전 자료는 실시간 입력을 쓰기 전에 `firewall-modify.sh`로 방화벽 포트를 열라고 안내해요. 같은 공식 저장소의 `public/v20260706` 브랜치를 받아 다시 확인해 보니:
+
+    - **스크립트 이름이 `fw_modify.sh`로 바뀌었어요.** `supporting-scripts/fw_modify.sh`에 있고, 설치 과정에서 `/usr/local/sbin/fw_modify.sh`로 링크돼요. 옵션은 예전과 같아요(`-a open|close`, `-p 포트`, `-r tcp|udp`). 안에서는 `firewall-cmd --zone=public --add-port=포트/프로토콜 --permanent`를 실행한 뒤 `firewall-cmd --reload`로 적용해요. 관리자 권한이 없으면 멈춰요.
+    - **HTTPD 5515 입력은 "지원하지 않음" 폴더에 있어요.** 위 상자에서 찾지 못한 파일은 `configfiles-UNSUPPORTED/0300-input-httpdlog.conf`였고, syslog 방식 **5515**와 RELP 방식 **5517**로 HTTPD 로그를 받도록 적혀 있어요. 저장소 안내에 따르면 이 폴더는 "운영에 쓸 준비가 안 됐거나, 시험 중이거나, 잠시 치워 둔" 설정이고, 설치 과정은 `configfiles/`의 파일만 Logstash에 연결해요. 그러니 현재 배포판에서는 **기본으로 열리지 않는 입력**으로 봐야 해요.
+    - **NetFlow 9995는 Logstash가 아니라 Filebeat가 받아요.** `lib/filebeat_inputs/netflow.yml`에 `0.0.0.0:9995`, v5·v9·IPFIX가 적혀 있어요.
+
+    그래서 확인된 포트만으로 쓰면 이렇게 돼요.
+
+    ```bash
+    sudo fw_modify.sh -a open -p 5514 -r tcp    # syslog (TCP)
+    sudo fw_modify.sh -a open -p 5514 -r udp    # syslog (UDP)
+    sudo fw_modify.sh -a open -p 5516 -r tcp    # syslog (RELP)
+    sudo fw_modify.sh -a open -p 9995 -r udp    # NetFlow v5/v9/IPFIX
+    sudo firewall-cmd --list-ports              # 실제로 열렸는지 확인
+    ```
+
+    예전 자료에는 HTTPD 입력 포트를 열면서 TCP는 5515, UDP는 **5514**를 여는 예시가 섞여 있어요. 5515를 쓰려 했다면 UDP도 5515여야 맞아요. 다만 위처럼 현재 배포판에는 그 입력이 기본으로 없으니, 웹 서버 로그를 실시간으로 받을 때는 syslog 입력(5514)으로 보내고 분류가 제대로 되는지 확인하는 편이 안전해요. 이번에는 SOF-ELK 가상 머신을 띄우지 않고 설정 파일과 스크립트만 읽었어요. 실제 동작은 가상 머신에서 `sudo ss -tulpn`으로 확인하세요.
+
 ### 4.3 기본 대시보드 { #sof-elk-dashboards }
 
 SOF-ELK는 넣는 데이터와 해석 설정이 정해져 있으니, 기본 대시보드도 함께 제공합니다.
@@ -341,6 +360,7 @@ SOF-ELK는 넣는 데이터와 해석 설정이 정해져 있으니, 기본 대�
 - SOF-ELK 공식 저장소의 위키 문서 "Virtual Machine README"와 "Inputs and Preprocessing"(2026-11-05 확인: 2026-07-06판, Ubuntu 26.04, Elastic 9.4.3, 입력 디렉터리, Filebeat 9 주의 사항, NetFlow 입력).
 - SOF-ELK 공식 저장소의 `public/v20260706` 브랜치 `configfiles/0004-input-syslog.conf`, `configfiles/0000-input-beats.conf`(2026-12-10 확인: syslog 5514, RELP 5516, Beats 5044).
 - MaxMind, [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data).
+- 포트 여는 스크립트 상자(4.2절, 2026-12-14): 공식 저장소 `public/v20260706` 브랜치(커밋 a2bfe4d)의 `supporting-scripts/fw_modify.sh`, `configfiles-UNSUPPORTED/0300-input-httpdlog.conf`, `lib/filebeat_inputs/netflow.yml`, 설치용 Ansible 역할과 README를 직접 읽어 확인했어요.
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 실습 데이터와 설정은 직접 만들었고, 사례는 가상입니다.

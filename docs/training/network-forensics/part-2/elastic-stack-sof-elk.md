@@ -269,6 +269,25 @@ SOF-ELK can act as a live collector too, and older material lists ports for sysl
 
     In practice, the surest check is inside the VM: see which ports Logstash actually has open, for example with `sudo ss -tulpn | grep java`.
 
+!!! info "[Supplement] The port-opening script and where the HTTPD input lives now (checked 2026-12-14)"
+    Older material says to open the firewall port with `firewall-modify.sh` before using a live input. I fetched the same official repository's `public/v20260706` branch again and found:
+
+    - **The script has been renamed `fw_modify.sh`.** It lives at `supporting-scripts/fw_modify.sh` and the install links it to `/usr/local/sbin/fw_modify.sh`. The options are unchanged (`-a open|close`, `-p port`, `-r tcp|udp`). Under the hood it runs `firewall-cmd --zone=public --add-port=port/protocol --permanent`, then applies it with `firewall-cmd --reload`. It stops if you aren't root.
+    - **The HTTPD 5515 input sits in the "unsupported" folder.** The file I couldn't find in the box above is `configfiles-UNSUPPORTED/0300-input-httpdlog.conf`, which takes HTTPD logs over syslog on **5515** and over RELP on **5517**. According to the repository's README, that folder holds configurations that are "not ready for operational use, in testing, or otherwise staged/stashed", and the install only wires the files in `configfiles/` into Logstash. So in the current release, treat it as **an input that isn't open by default**.
+    - **NetFlow on 9995 is received by Filebeat, not Logstash.** `lib/filebeat_inputs/netflow.yml` lists `0.0.0.0:9995` with v5, v9 and IPFIX.
+
+    Using only the confirmed ports, that gives:
+
+    ```bash
+    sudo fw_modify.sh -a open -p 5514 -r tcp    # syslog (TCP)
+    sudo fw_modify.sh -a open -p 5514 -r udp    # syslog (UDP)
+    sudo fw_modify.sh -a open -p 5516 -r tcp    # syslog (RELP)
+    sudo fw_modify.sh -a open -p 9995 -r udp    # NetFlow v5/v9/IPFIX
+    sudo firewall-cmd --list-ports              # check they're actually open
+    ```
+
+    Older material also has an example that opens TCP 5515 but UDP **5514** for the HTTPD input. If you meant to use 5515, UDP should be 5515 too. Since the current release doesn't ship that input by default, though, it's safer to send web server logs to the syslog input (5514) and check they're classified properly. This time I only read the configuration files and the script; I didn't boot a SOF-ELK VM. Check the real behaviour inside the VM with `sudo ss -tulpn`.
+
 ### 4.3 Built-in dashboards { #sof-elk-dashboards }
 
 Because SOF-ELK's data loading and parsing are predictable, it ships with default dashboards.
@@ -341,6 +360,7 @@ Because SOF-ELK's data loading and parsing are predictable, it ships with defaul
 - Wiki pages "Virtual Machine README" and "Inputs and Preprocessing" in the official SOF-ELK repository (checked 2026-11-05: release v20260706, Ubuntu 26.04, Elastic 9.4.3, ingest directories, Filebeat 9 caveats, NetFlow input).
 - `configfiles/0004-input-syslog.conf` and `configfiles/0000-input-beats.conf` on the `public/v20260706` branch of the official SOF-ELK repository (checked 2026-12-10: syslog 5514, RELP 5516, Beats 5044).
 - MaxMind, [GeoLite2](https://dev.maxmind.com/geoip/geolite2-free-geolocation-data).
+- Port-opening script box (section 4.2, 2026-12-14): read directly from the official repository's `public/v20260706` branch (commit a2bfe4d): `supporting-scripts/fw_modify.sh`, `configfiles-UNSUPPORTED/0300-input-httpdlog.conf`, `lib/filebeat_inputs/netflow.yml`, the install Ansible role and the README.
 
 !!! note "About this page"
     A personal study note, rewritten in my own words from several learning resources. The lab data and configuration are my own, and the scenarios are hypothetical.
