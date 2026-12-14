@@ -22,7 +22,7 @@ tags:
 | [5.6](mitm.md) | Meddler-in-the-middle attacks and their traces: ARP spoofing, port stealing, first-response-wins UDP | Published |
 | [5.7](tls-inspection.md) | Enterprise TLS inspection: intercepting proxies, certificate pinning, Certificate Transparency | Published |
 | [5.8](protocol-reversing.md) | Analysing undocumented protocols: odd HTTP headers, XOR, binary protocols | Published |
-| 5.9 | Lab: pulling indicators and a command list out of malware traffic | In preparation |
+| [5.9](lab-protocol-reversing.md) | Lab: pulling indicators and a command list out of malware traffic | Published |
 | 5.10 | Investigator OPSEC: investigation traces the attacker can see, blocking too early | In preparation |
 | 5.11 | Threat intelligence and sharing: the Pyramid of Pain, ISACs, TLP, MISP and STIX | In preparation |
 | 5.12 | Comprehensive lab: rebuilding an incident from NetFlow, pcap and TLS decryption | In preparation |
