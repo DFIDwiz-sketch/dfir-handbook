@@ -17899,6 +17899,23 @@
 </ul>
 <p>In practice, the surest check is inside the VM: see which ports Logstash actually has open, for example with <code>sudo ss -tulpn | grep java</code>.</p>
 </div>
+<div class="admonition info">
+<p class="admonition-title">[Supplement] The port-opening script and where the HTTPD input lives now (checked 2026-12-14)</p>
+<p>Older material says to open the firewall port with <code>firewall-modify.sh</code> before using a live input. I fetched the same official repository's <code>public/v20260706</code> branch again and found:</p>
+<ul>
+<li><strong>The script has been renamed <code>fw_modify.sh</code>.</strong> It lives at <code>supporting-scripts/fw_modify.sh</code> and the install links it to <code>/usr/local/sbin/fw_modify.sh</code>. The options are unchanged (<code>-a open|close</code>, <code>-p port</code>, <code>-r tcp|udp</code>). Under the hood it runs <code>firewall-cmd --zone=public --add-port=port/protocol --permanent</code>, then applies it with <code>firewall-cmd --reload</code>. It stops if you aren't root.</li>
+<li><strong>The HTTPD 5515 input sits in the "unsupported" folder.</strong> The file I couldn't find in the box above is <code>configfiles-UNSUPPORTED/0300-input-httpdlog.conf</code>, which takes HTTPD logs over syslog on <strong>5515</strong> and over RELP on <strong>5517</strong>. According to the repository's README, that folder holds configurations that are "not ready for operational use, in testing, or otherwise staged/stashed", and the install only wires the files in <code>configfiles/</code> into Logstash. So in the current release, treat it as <strong>an input that isn't open by default</strong>.</li>
+<li><strong>NetFlow on 9995 is received by Filebeat, not Logstash.</strong> <code>lib/filebeat_inputs/netflow.yml</code> lists <code>0.0.0.0:9995</code> with v5, v9 and IPFIX.</li>
+</ul>
+<p>Using only the confirmed ports, that gives:</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>sudo<span class="w"> </span>fw_modify.sh<span class="w"> </span>-a<span class="w"> </span>open<span class="w"> </span>-p<span class="w"> </span><span class="m">5514</span><span class="w"> </span>-r<span class="w"> </span>tcp<span class="w">    </span><span class="c1"># syslog (TCP)</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>sudo<span class="w"> </span>fw_modify.sh<span class="w"> </span>-a<span class="w"> </span>open<span class="w"> </span>-p<span class="w"> </span><span class="m">5514</span><span class="w"> </span>-r<span class="w"> </span>udp<span class="w">    </span><span class="c1"># syslog (UDP)</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>sudo<span class="w"> </span>fw_modify.sh<span class="w"> </span>-a<span class="w"> </span>open<span class="w"> </span>-p<span class="w"> </span><span class="m">5516</span><span class="w"> </span>-r<span class="w"> </span>tcp<span class="w">    </span><span class="c1"># syslog (RELP)</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>sudo<span class="w"> </span>fw_modify.sh<span class="w"> </span>-a<span class="w"> </span>open<span class="w"> </span>-p<span class="w"> </span><span class="m">9995</span><span class="w"> </span>-r<span class="w"> </span>udp<span class="w">    </span><span class="c1"># NetFlow v5/v9/IPFIX</span>
+</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>sudo<span class="w"> </span>firewall-cmd<span class="w"> </span>--list-ports<span class="w">              </span><span class="c1"># check they're actually open</span>
+</span></code></pre></div>
+<p>Older material also has an example that opens TCP 5515 but UDP <strong>5514</strong> for the HTTPD input. If you meant to use 5515, UDP should be 5515 too. Since the current release doesn't ship that input by default, though, it's safer to send web server logs to the syslog input (5514) and check they're classified properly. This time I only read the configuration files and the script; I didn't boot a SOF-ELK VM. Check the real behaviour inside the VM with <code>sudo ss -tulpn</code>.</p>
+</div>
 <h3 id="sof-elk-dashboards">4.3 Built-in dashboards<a class="headerlink" href="#sof-elk-dashboards" title="Permanent link">¶</a></h3>
 <p>Because SOF-ELK's data loading and parsing are predictable, it ships with default dashboards.</p>
 <ul>
@@ -17969,6 +17986,7 @@
 <li>Wiki pages "Virtual Machine README" and "Inputs and Preprocessing" in the official SOF-ELK repository (checked 2026-11-05: release v20260706, Ubuntu 26.04, Elastic 9.4.3, ingest directories, Filebeat 9 caveats, NetFlow input).</li>
 <li><code>configfiles/0004-input-syslog.conf</code> and <code>configfiles/0000-input-beats.conf</code> on the <code>public/v20260706</code> branch of the official SOF-ELK repository (checked 2026-12-10: syslog 5514, RELP 5516, Beats 5044).</li>
 <li>MaxMind, <a href="https://dev.maxmind.com/geoip/geolite2-free-geolocation-data">GeoLite2</a>.</li>
+<li>Port-opening script box (section 4.2, 2026-12-14): read directly from the official repository's <code>public/v20260706</code> branch (commit a2bfe4d): <code>supporting-scripts/fw_modify.sh</code>, <code>configfiles-UNSUPPORTED/0300-input-httpdlog.conf</code>, <code>lib/filebeat_inputs/netflow.yml</code>, the install Ansible role and the README.</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">About this page</p>

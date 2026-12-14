@@ -17961,28 +17961,56 @@
 <p class="admonition-title">[보충] \"매시 정각에 로그를 압축 보관한다\"는 운영 환경의 이야기</p>
 <p>Zeek는 흔히 기본으로 <strong>매시 정각에</strong> 로그를 보관·압축한다고 설명됩니다. 이건 ZeekControl이나 클러스터로 운영하는 실시간 센서의 기본 동작이에요. 이 실습처럼 <code>zeek -r</code>로 pcap을 처리할 때는 회전하지 않고 파일 하나씩만 만듭니다(Zeek 9.0.1에서 <code>Log::default_rotation_interval</code>을 출력하니 <code>0 secs</code>였습니다). 운영 센서의 로그를 받아 조사한다면 <code>conn.20:00:00-21:00:00.log.gz</code>처럼 <strong>시간별로 나뉜 여러 파일</strong>을 함께 봐야 전체 그림이 나옵니다.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">[변경됨] <code>known_devices.log</code>는 이제 만들어지지 않는다 (확인: 2026-12-14)</p>
+<p>예전 자료의 로그 목록에는 "관찰로 만드는 목록" 칸에 <code>known_devices.log</code>(관찰된 기기 목록)도 있어요. 하루에 한 번, 본 적 있는 <strong>MAC 주소</strong>를 적는 로그였어요. 이 로그는 스스로 MAC을 모으지 않고 DHCP 스크립트(<code>known-devices-and-hostnames</code>)가 넘겨 주는 값을 받아 적었어요.</p>
+<p>Zeek의 전신인 Bro <strong>2.6(2018)</strong>​에서 DHCP 분석기를 새로 쓰면서 두 스크립트가 함께 빠졌고, 릴리스 노트에 "<code>known_devices.log</code>는 더 이상 만들어지지 않는다"고 적혀 있어요. 이번에 Zeek 9.0.1 이미지의 스크립트 폴더를 찾아봐도 이 이름은 없었어요(<code>policy/protocols/dhcp</code>에는 <code>msg-orig</code>, <code>software</code>, <code>sub-opts</code>만 있어요). 그래서 이 강의의 표에는 넣지 않았어요.</p>
+<p>지금은 같은 질문("이 IP를 쓴 기기는 무엇인가")에 두 가지로 답해요.</p>
+<ul>
+<li><strong><code>dhcp.log</code>(기본):</strong> MAC 주소, 기기가 밝힌 호스트 이름, 받은 IP, 임대 시간이 한 줄에 같이 있어요.</li>
+<li><strong><code>protocols/conn/mac-logging</code>(정책 스크립트):</strong> <code>conn.log</code>에 양쪽 MAC(<code>orig_l2_addr</code>, <code>resp_l2_addr</code>)을 더해요.</li>
+</ul>
+<p>DHCP로 주소를 받고 웹에 접속하는 PC 한 대를 흉내 낸 작은 pcap(<code>dhcp-demo.pcap</code>, 직접 조립)으로 돌려 봤어요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>zeek<span class="w"> </span>-C<span class="w"> </span>-r<span class="w"> </span>dhcp-demo.pcap<span class="w"> </span>protocols/conn/mac-logging<span class="w"> </span>LogAscii::use_json<span class="o">=</span>F
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>zeek-cut<span class="w"> </span>-d<span class="w"> </span>ts<span class="w"> </span>mac<span class="w"> </span>host_name<span class="w"> </span>assigned_addr<span class="w"> </span>lease_time<span class="w"> </span>msg_types<span class="w"> </span>&lt;<span class="w"> </span>dhcp.log
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>zeek-cut<span class="w"> </span>id.orig_h<span class="w"> </span>id.resp_h<span class="w"> </span>id.resp_p<span class="w"> </span>orig_l2_addr<span class="w"> </span>resp_l2_addr<span class="w"> </span>&lt;<span class="w"> </span>conn.log
+</span></code></pre></div>
+<p><strong>(직접 실행 결과, Zeek 9.0.1)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>2026-11-04T08:30:00+0000    3c:22:fb:7a:10:44   FIN-LT-07   10.10.8.44  86400.000000    DISCOVER,OFFER,REQUEST,ACK
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>10.10.8.44  198.51.100.20   80  3c:22:fb:7a:10:44   00:1c:7f:00:08:01
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>10.10.8.44  10.10.8.1   67  3c:22:fb:7a:10:44   00:1c:7f:00:08:01
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>0.0.0.0 255.255.255.255 67  3c:22:fb:7a:10:44   ff:ff:ff:ff:ff:ff
+</span></code></pre></div>
+<p><code>dhcp.log</code> 한 줄로 "08:30에 MAC <code>3c:22:fb:7a:10:44</code>, 이름 <code>FIN-LT-07</code>인 기기가 <code>10.10.8.44</code>를 하루 동안 받았다"가 나와요. <code>conn.log</code>의 웹 연결에도 같은 MAC이 붙어 있어 둘을 이을 수 있어요.</p>
+<p>주의할 점:</p>
+<ul>
+<li><strong>MAC은 센서와 같은 구간에서만 기기의 것이에요.</strong> 라우터를 하나 넘으면 <code>resp_l2_addr</code>처럼 <strong>게이트웨이의 MAC</strong>이 찍혀요. 위의 <code>00:1c:7f:00:08:01</code>은 바깥 서버가 아니라 게이트웨이예요.</li>
+<li><strong>요즘 휴대폰과 노트북은 MAC을 무작위로 바꿔요</strong>(네트워크마다, 또는 주기적으로). 예전처럼 "MAC 하나 = 기기 하나"로 목록을 만들면 같은 기기가 여러 개로 보이거나 놓칠 수 있어요. 호스트 이름, DHCP 클라이언트 지문, 무선 컨트롤러의 인증 기록을 함께 봐요.</li>
+<li>호스트 이름은 기기가 <strong>스스로 밝힌</strong> 값이라 바꿀 수 있어요.</li>
+</ul>
+</div>
 <h3 id="tsv-json">3.1 TSV와 JSON<a class="headerlink" href="#tsv-json" title="Permanent link">¶</a></h3>
 <p>예전에는 <strong>탭으로 구분한(TSV)</strong> 형식이 기본이었고, <strong>지금도 기본값은 TSV</strong>입니다(Zeek 9.0.1에서 <code>LogAscii::use_json</code>이 <code>F</code>). 하지만 JSON 로그가 널리 쓰이는 흐름이 Zeek에도 와서, 실제 현장에서는 JSON을 아주 많이 만납니다.</p>
 <p>TSV 로그는 머리말에 형식 정보가 있습니다.</p>
 <p><strong>(직접 실행 결과, <code>http.log</code>의 머리말 일부)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>#separator \x09
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>#set_separator  ,
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>#empty_field    (empty)
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>#unset_field    -
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>#path   http
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>#fields ts  uid id.orig_h   id.orig_p   id.resp_h   id.resp_p   trans_depth method  host    uri referrer    ...
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>#types  time    string  addr    port    addr    port    count   string  string  string  string  ...
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>#separator \x09
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>#set_separator  ,
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>#empty_field    (empty)
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>#unset_field    -
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>#path   http
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>#fields ts  uid id.orig_h   id.orig_p   id.resp_h   id.resp_p   trans_depth method  host    uri referrer    ...
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>#types  time    string  addr    port    addr    port    count   string  string  string  string  ...
 </span></code></pre></div>
 <p>TSV에서 원하는 칸만 뽑을 때는 **<code>zeek-cut</code>**을 씁니다. 칸 번호가 아니라 <strong>이름</strong>으로 고르니, 버전마다 칸 순서가 달라도 안전해요. <code>-d</code>는 시각을 사람이 읽는 형식으로 바꿉니다.</p>
 <p><strong>(직접 실행 결과)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ zeek-cut -d ts uid method host uri status_code &lt; http.log
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /   200
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /notes.txt  200
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /report.zip 200
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>2026-11-05T07:36:46+0000    CqNOtq2Enp8yKk3sE8  GET www.lab.example /admin/ 401
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ zeek-cut -d ts uid method host uri status_code &lt; http.log
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /   200
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /notes.txt  200
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /report.zip 200
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>2026-11-05T07:36:46+0000    CqNOtq2Enp8yKk3sE8  GET www.lab.example /admin/ 401
 </span></code></pre></div>
 <p>JSON으로 쓰려면 <code>LogAscii::use_json=T</code>를 줍니다. 이 강의의 나머지는 JSON 기준이에요.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>zeek -C -r lab.pcap local policy/protocols/conn/community-id-logging LogAscii::use_json=T
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>zeek -C -r lab.pcap local policy/protocols/conn/community-id-logging LogAscii::use_json=T
 </span></code></pre></div>
 <h2 id="fields">4. 필드 읽기<a class="headerlink" href="#fields" title="Permanent link">¶</a></h2>
 <p>JSON 로그는 어느 정도 <strong>스스로 설명</strong>합니다. 필드 이름 체계에 익숙해지는 데는 시간이 걸리지만 핵심은 단순해요. 여러 로그에 공통으로 나오는 필드가 있고, 나머지는 로그마다 다릅니다(관리자 설정으로 바뀌기도 함).</p>
@@ -18011,28 +18039,28 @@
 </table>
 <p><code>orig</code>(originator)는 연결을 <strong>시작한</strong> 쪽, <code>resp</code>(responder)는 <strong>응답한</strong> 쪽입니다. "출발지·목적지"가 아니라 "누가 먼저 연결했나"라는 점이 중요해요. UDP처럼 연결이 없는 경우에는 Zeek가 첫 패킷과 포트로 짐작합니다.</p>
 <p><strong><code>http.log</code>의 필드</strong> (연습용 pcap의 한 줄, 직접 실행 결과)</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ jq 'select(.uri=="/report.zip")' http.log
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>{
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  "ts": 1793864206.74854,
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  "uid": "CAU56U3BuXGG04UEil",
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>  "id.orig_h": "127.0.0.1",
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  "id.orig_p": 33246,
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>  "id.resp_h": "127.0.0.1",
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>  "id.resp_p": 8080,
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>  "trans_depth": 3,
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>  "method": "GET",
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>  "host": "www.lab.example",
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>  "uri": "/report.zip",
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>  "version": "1.1",
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>  "user_agent": "curl/8.5.0",
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>  "request_body_len": 0,
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>  "response_body_len": 46,
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>  "status_code": 200,
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>  "status_msg": "OK",
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>  "tags": [],
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>  "resp_fuids": [ "FMxNrn1TAZX9SSFI3f" ],
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>  "resp_mime_types": [ "application/zip" ]
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ jq 'select(.uri=="/report.zip")' http.log
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  "ts": 1793864206.74854,
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  "uid": "CAU56U3BuXGG04UEil",
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>  "id.orig_h": "127.0.0.1",
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>  "id.orig_p": 33246,
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>  "id.resp_h": "127.0.0.1",
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>  "id.resp_p": 8080,
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>  "trans_depth": 3,
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>  "method": "GET",
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>  "host": "www.lab.example",
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>  "uri": "/report.zip",
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>  "version": "1.1",
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>  "user_agent": "curl/8.5.0",
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>  "request_body_len": 0,
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>  "response_body_len": 46,
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>  "status_code": 200,
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>  "status_msg": "OK",
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>  "tags": [],
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>  "resp_fuids": [ "FMxNrn1TAZX9SSFI3f" ],
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>  "resp_mime_types": [ "application/zip" ]
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>}
 </span></code></pre></div>
 <table>
 <thead>
@@ -18101,11 +18129,11 @@
 <p class="admonition-title">[정정] <code>password</code> 칸은 기본으로 비어 있다</p>
 <p><code>password</code>는 흔히 "Basic 인증이 있으면 그 비밀번호"라고 소개되지만, Zeek는 <strong>기본으로 비밀번호를 남기지 않습니다</strong>(<code>HTTP::default_capture_password</code>의 기본값이 <code>F</code>, Zeek 9.0.1에서 확인). 같은 pcap에서:</p>
 <p><strong>(직접 실행 결과)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>기본값:                        {"uri":"/admin/","status_code":401,"username":"jdoe","password":null}
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":null}
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>HTTP::default_capture_password=T:
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>                               {"uri":"/admin/","status_code":401,"username":"jdoe","password":"wrong"}
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":"Lab-Practice-1"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>기본값:                        {"uri":"/admin/","status_code":401,"username":"jdoe","password":null}
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":null}
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>HTTP::default_capture_password=T:
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>                               {"uri":"/admin/","status_code":401,"username":"jdoe","password":"wrong"}
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":"Lab-Practice-1"}
 </span></code></pre></div>
 <p><code>username</code>은 기본으로도 남고, 2.5강의 Apache처럼 <strong>401(실패)에도 남습니다</strong>. 비밀번호를 켜면 조사에는 도움이 되지만(어떤 비밀번호로 무차별 대입했나), 2.5강의 <code>mod_log_forensic</code>처럼 <strong>로그 자체가 계정 유출 위험</strong>이 됩니다. 켜야 한다면 기간과 접근 권한을 엄격히 하세요. 운영 센서의 로그에 <code>password</code>가 비어 있다고 "인증이 없었다"고 판단하면 안 되는 이유이기도 합니다.</p>
 </div>
@@ -18118,8 +18146,8 @@
 <h3 id="jq-pretty">5.1 보기 좋게 출력: <code>.</code><a class="headerlink" href="#jq-pretty" title="Permanent link">¶</a></h3>
 <p>가장 단순한 쓰임은 JSON을 표준 입력으로 주고 <strong>보기 좋게 다시 출력</strong>하는 것입니다. <code>.</code>은 "입력 전체"라는 뜻이에요. 4절의 출력이 <code>select</code>를 더한 그 모양입니다. 운영 센서의 압축된 로그라면 <code>zcat http.20:00:00-21:00:00.log.gz | jq '.'</code>처럼 씁니다. 한 줄에 한 기록씩 보고 싶으면 <code>-c</code>(compact)를 붙입니다.</p>
 <h3 id="jq-select">5.2 고르고 뽑기: <code>select()</code>와 <code>{ }</code><a class="headerlink" href="#jq-select" title="Permanent link">¶</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ jq -c 'select(.host=="portal.lab.example") | {ts, uid, "id.orig_h", "id.resp_h", host, status_code}' http.log
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{"ts":1793864206.769968,"uid":"CiMdK3w2miyU2zLCc","id.orig_h":"127.0.0.1","id.resp_h":"127.0.0.1","host":"portal.lab.example","status_code":null}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ jq -c 'select(.host=="portal.lab.example") | {ts, uid, "id.orig_h", "id.resp_h", host, status_code}' http.log
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{"ts":1793864206.769968,"uid":"CiMdK3w2miyU2zLCc","id.orig_h":"127.0.0.1","id.resp_h":"127.0.0.1","host":"portal.lab.example","status_code":null}
 </span></code></pre></div>
 <p>한 조각씩:</p>
 <ul>
@@ -18128,33 +18156,33 @@
 <li><code>{ts, uid, "id.orig_h", …}</code>: 그 필드들만 담은 새 객체를 만듭니다. <strong><code>id.orig_h</code>처럼 점이 든 이름은 큰따옴표로</strong> 감싸야 해요. 따옴표가 없으면 jq는 "<code>id</code> 안의 <code>orig_h</code>"로 읽습니다.</li>
 </ul>
 <h3 id="jq-todate">5.3 시각 바꾸기: <code>|= todate</code><a class="headerlink" href="#jq-todate" title="Permanent link">¶</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>$ jq -c 'select(.uid=="CqGnde2epFh6bIDYyf") | .ts |= todate | {ts, uid, username, status_code}' http.log
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>{"ts":"2026-11-05T07:36:46Z","uid":"CqGnde2epFh6bIDYyf","username":"jdoe","status_code":401}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ jq -c 'select(.uid=="CqGnde2epFh6bIDYyf") | .ts |= todate | {ts, uid, username, status_code}' http.log
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>{"ts":"2026-11-05T07:36:46Z","uid":"CqGnde2epFh6bIDYyf","username":"jdoe","status_code":401}
 </span></code></pre></div>
 <p><code>.ts |= todate</code>는 "<code>ts</code> 필드를 그 값에 <code>todate</code>를 적용한 결과로 <strong>바꿔 넣어라</strong>"입니다. 유닉스 시각이 ISO 8601 형식(UTC)으로 바뀌어요. 다른 로그에서 찾은 흥미로운 <code>uid</code>로 이렇게 바로 찾아 들어가는 것이 흔한 흐름입니다. 소수점 아래(마이크로초)는 <code>todate</code>에서 버려진다는 점은 기억하세요. 정밀한 순서가 필요하면 원래 값도 함께 남깁니다.</p>
 <h3 id="jq-arrays">5.4 배열 다루기: <code>.answers</code>와 <code>.answers[0]</code><a class="headerlink" href="#jq-arrays" title="Permanent link">¶</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | {uid, query, answers, TTLs}' dns.log
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{"uid":"CYHFhr4EQi9PFrUR84","query":"cdn.example.com","answers":["edge.example.net"],"TTLs":[300.0]}
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>{"uid":"CCRnDa3WxlmQ8naShe","query":"cdn.example.com","answers":["edge.example.net","198.51.100.80"],"TTLs":[300.0,30.0]}
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | .answers[0]' dns.log | head -1
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>"edge.example.net"
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | {uid, query, answers, TTLs}' dns.log
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{"uid":"CYHFhr4EQi9PFrUR84","query":"cdn.example.com","answers":["edge.example.net"],"TTLs":[300.0]}
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>{"uid":"CCRnDa3WxlmQ8naShe","query":"cdn.example.com","answers":["edge.example.net","198.51.100.80"],"TTLs":[300.0,30.0]}
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | .answers[0]' dns.log | head -1
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>"edge.example.net"
 </span></code></pre></div>
 <p><code>answers</code>와 <code>TTLs</code>는 <strong>배열</strong>이고, 같은 위치끼리 짝입니다(<code>edge.example.net</code>은 300초, <code>198.51.100.80</code>은 30초. 2.6강의 CNAME과 A의 TTL이 따로 노는 모습). <code>[0]</code>을 붙이면 첫 원소 하나만 나와요.</p>
 <p>두 줄인 이유도 2.6강에서 배운 그대로입니다. 첫 줄은 리졸버가 <strong>권한 서버에게서</strong> 받은 답(CNAME만), 둘째 줄은 리졸버가 <strong>클라이언트에게</strong> 준 답(CNAME과 A를 합친 것)이에요. 이 pcap이 루프백의 모든 53번 트래픽을 담았기 때문입니다. <code>id.orig_h</code>로 어느 쪽 기록인지 꼭 확인하세요.</p>
 <h3 id="jq-pivot">5.5 로그 사이를 오가기: <code>uid</code>와 <code>fuid</code><a class="headerlink" href="#jq-pivot" title="Permanent link">¶</a></h3>
 <p><code>http.log</code>에서 <code>/report.zip</code>의 파일 ID를 얻고, <code>files.log</code>에서 그 파일의 해시를 찾았습니다.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ F=$(jq -r 'select(.uri=="/report.zip") | .resp_fuids[0]' http.log); echo $F
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>FMxNrn1TAZX9SSFI3f
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>$ jq -c --arg f "$F" 'select(.fuid==$f) | {fuid, mime_type, total_bytes, md5, sha1, source, uid}' files.log
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>{"fuid":"FMxNrn1TAZX9SSFI3f","mime_type":"application/zip","total_bytes":46,"md5":"f4d3fed54615b950dcd351770272d341","sha1":"3d9a0375eb63d96912bf6c316f9caa6e487c40d4","source":"HTTP","uid":"CAU56U3BuXGG04UEil"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$ F=$(jq -r 'select(.uri=="/report.zip") | .resp_fuids[0]' http.log); echo $F
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>FMxNrn1TAZX9SSFI3f
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>$ jq -c --arg f "$F" 'select(.fuid==$f) | {fuid, mime_type, total_bytes, md5, sha1, source, uid}' files.log
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>{"fuid":"FMxNrn1TAZX9SSFI3f","mime_type":"application/zip","total_bytes":46,"md5":"f4d3fed54615b950dcd351770272d341","sha1":"3d9a0375eb63d96912bf6c316f9caa6e487c40d4","source":"HTTP","uid":"CAU56U3BuXGG04UEil"}
 </span></code></pre></div>
 <ul>
 <li><code>-r</code>: 문자열을 따옴표 없이(raw) 출력. 셸 변수에 담을 때 필요합니다.</li>
 <li><code>--arg f "$F"</code>: 셸 변수를 jq 안의 <code>$f</code>로 넘깁니다. 값을 필터 문자열에 직접 붙이는 것보다 안전해요(따옴표·특수 문자 문제 없음).</li>
 </ul>
 <p>서버의 실제 파일로 확인하니 <code>md5sum</code>이 <code>f4d3fed54615b950dcd351770272d341</code>로 <strong>같았습니다</strong>. <code>files.log</code>의 <code>uid</code>는 이 파일이 오간 연결이고, 같은 <code>uid</code>로 <code>conn.log</code>를 찾으면 그 연결 전체의 크기와 상태가 나옵니다.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ jq -c 'select(.uid=="CAU56U3BuXGG04UEil") | {uid, service, duration, orig_bytes, resp_bytes, conn_state, history}' conn.log
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{"uid":"CAU56U3BuXGG04UEil","service":"http","duration":0.0016560554504394531,"orig_bytes":289,"resp_bytes":4842,"conn_state":"SF","history":"ShADadFf"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ jq -c 'select(.uid=="CAU56U3BuXGG04UEil") | {uid, service, duration, orig_bytes, resp_bytes, conn_state, history}' conn.log
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>{"uid":"CAU56U3BuXGG04UEil","service":"http","duration":0.0016560554504394531,"orig_bytes":289,"resp_bytes":4842,"conn_state":"SF","history":"ShADadFf"}
 </span></code></pre></div>
 <p><code>http.log</code> → <code>files.log</code> → <code>conn.log</code>로, "어떤 요청이 → 어떤 파일을 받았고(해시) → 그 연결은 어땠나"를 이었습니다. 1.10강에서 배운 <code>conn_state</code>(<code>SF</code> = 정상 종료)와 <code>history</code>도 그대로 읽을 수 있어요.</p>
 <div class="admonition warning">
@@ -18165,13 +18193,13 @@
 <p>jq만으로 모든 일을 하면 다른 도구와 함께 쓸 때보다 <strong>훨씬 느릴</strong> 수 있습니다. 이건 jq만의 문제가 아니에요. 조사자는 자기 도구의 한계를 알고, 처리 시간까지 생각해 여러 도구를 조합해야 합니다.</p>
 <p>무작위로 만든 가짜 <code>dns.log</code> <strong>150만 줄</strong>(gzip으로 약 31MB)에서 <code>beacon.example.org</code>를 두 가지 방법으로 찾았습니다.</p>
 <p><strong>(직접 실행 결과, 가짜 데이터)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$ time (zcat big_dns.log.gz | jq -c 'select(.query=="beacon.example.org") | {ts,"id.orig_h"}' | wc -l)
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>6
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>real    0m7.916s
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>$ time (zgrep -F '"beacon.example.org"' big_dns.log.gz | jq -c '{ts,"id.orig_h"}' | wc -l)
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>6
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>real    0m1.780s
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ time (zcat big_dns.log.gz | jq -c 'select(.query=="beacon.example.org") | {ts,"id.orig_h"}' | wc -l)
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>6
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>real    0m7.916s
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>$ time (zgrep -F '"beacon.example.org"' big_dns.log.gz | jq -c '{ts,"id.orig_h"}' | wc -l)
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>6
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>real    0m1.780s
 </span></code></pre></div>
 <p>결과는 같고(6줄), <code>zgrep</code>으로 먼저 좁힌 쪽이 <strong>약 4.4배</strong> 빨랐습니다. jq는 모든 줄을 JSON으로 해석해야 하지만, <code>grep</code>은 글자만 비교하니까요. <code>-F</code>는 정규 표현식이 아닌 <strong>고정 문자열</strong>로 찾으라는 옵션이라 점(<code>.</code>)을 이스케이프할 필요가 없고, 큰따옴표까지 넣어 <code>xbeacon.example.org</code> 같은 더 긴 이름에 걸리지 않게 했습니다.</p>
 <p>그렇다고 <code>select()</code>를 쓰지 말라는 뜻은 아닙니다. <code>grep</code>은 <strong>필드를 모릅니다</strong>. 같은 글자가 <code>answers</code> 칸(다른 이름의 CNAME 대상)에 있어도 걸려요. 그래서 "<strong><code>grep</code>으로 넓게 좁히고, <code>jq</code>의 <code>select()</code>로 정확히 거른다</strong>"가 좋은 조합입니다. 복잡한 조건을 원시 JSON에 대한 정규 표현식으로 정확히 쓰기는 어렵고, jq는 JSON에 맞는 훨씬 풍부한 검색 문법을 줍니다. 상황에 맞게 고르는 것이 조사자의 몫이에요.</p>
@@ -18188,26 +18216,26 @@
 <li><code>files.log</code>에 나오는 파일은 <strong>매직 값</strong>(파일 첫 바이트의 형식 표시)이나 알려 온 MIME 형식으로 평가할 수 있습니다.</li>
 </ul>
 <p>Snort 같은 순수 IDS만큼 풍부한 내용 기반 탐지는 아니지만, NSM의 다른 기능과 함께라면 조사 중 중요한 트래픽에 표시를 다는 데 충분할 때가 많습니다. 연습용 시그니처를 하나 써 봤습니다.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>signature lab-python-tool-post {
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>  ip-proto == tcp
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>  http-request /.*cgi-bin\/search\.cgi/
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>  http-request-header /User-Agent: python-requests/
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>  event "Practice: scripted POST to search.cgi"
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>signature lab-python-tool-post {
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  ip-proto == tcp
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  http-request /.*cgi-bin\/search\.cgi/
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>  http-request-header /User-Agent: python-requests/
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>  event "Practice: scripted POST to search.cgi"
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>}
 </span></code></pre></div>
 <p><code>http-request</code>는 요청 URI에, <code>http-request-header</code>는 요청 헤더에 정규 표현식을 맞춥니다. 조건은 <strong>모두</strong> 만족해야 해요. <code>-s</code> 옵션으로 불러와 돌렸습니다.</p>
 <p><strong>(직접 실행 결과)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ zeek -C -r lab.pcap -s lab.sig LogAscii::use_json=T
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>$ jq -c . signatures.log
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>{"ts":1793864206.769968,"uid":"C4K6n638HpgJwWWbpf","src_addr":"127.0.0.1","src_port":33276,"dst_addr":"127.0.0.1","dst_port":8080,"note":"Signatures::Sensitive_Signature","sig_id":"lab-python-tool-post","event_msg":"127.0.0.1: Practice: scripted POST to search.cgi","sub_msg":"python-requests/2.31.0"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$ zeek -C -r lab.pcap -s lab.sig LogAscii::use_json=T
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>$ jq -c . signatures.log
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>{"ts":1793864206.769968,"uid":"C4K6n638HpgJwWWbpf","src_addr":"127.0.0.1","src_port":33276,"dst_addr":"127.0.0.1","dst_port":8080,"note":"Signatures::Sensitive_Signature","sig_id":"lab-python-tool-post","event_msg":"127.0.0.1: Practice: scripted POST to search.cgi","sub_msg":"python-requests/2.31.0"}
 </span></code></pre></div>
 <p><code>signatures.log</code>와 <code>notice.log</code>가 함께 생겼고, <code>sub_msg</code>에 맞은 헤더 값이 들어 있습니다. 사고 중 공격자의 알려진(또는 의심되는) 행동으로 시그니처를 만들면, <strong>과거 pcap을 다시 돌려</strong> 언제부터 그 행동이 있었는지 찾을 수 있어요.</p>
 <h3 id="scripts">7.2 스크립트<a class="headerlink" href="#scripts" title="Permanent link">¶</a></h3>
 <p>Zeek의 진짜 힘은 <strong>스크립트 프레임워크</strong>입니다. 특정 이벤트(연결 성립, HTTP 요청, 파일 발견 등)에 처리를 붙여 <strong>덧붙인 정보와 조회 결과를 로그에</strong> 남길 수 있어요. 예를 들어 관찰한 파일의 해시를 평판 서비스에 조회하기, MAC 주소가 정해진 기준보다 자주 바뀌는 IP 찾기, DNS 활동 빈도 보고, TLS 클라이언트 지문 만들기 같은 일입니다. 이 실습의 <code>software.log</code>(관찰한 소프트웨어 목록)도 기본 제공 스크립트가 만든 거예요.</p>
 <p><strong>(직접 실행 결과, <code>software.log</code> 일부)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"&lt;unknown browser&gt;","unparsed_version":"Mozilla/5.0 (X11; Linux x86_64) LabBrowser/1.0"}
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>{"host":"127.0.0.1","host_p":8080,"software_type":"HTTP::SERVER","name":"Apache","version.major":2,"version.minor":4,"version.minor2":58,"version.addl":"Ubuntu","unparsed_version":"Apache/2.4.58 (Ubuntu)"}
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"python-requests","version.major":2,"version.minor":31,"version.minor2":0,"unparsed_version":"python-requests/2.31.0"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"&lt;unknown browser&gt;","unparsed_version":"Mozilla/5.0 (X11; Linux x86_64) LabBrowser/1.0"}
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>{"host":"127.0.0.1","host_p":8080,"software_type":"HTTP::SERVER","name":"Apache","version.major":2,"version.minor":4,"version.minor2":58,"version.addl":"Ubuntu","unparsed_version":"Apache/2.4.58 (Ubuntu)"}
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"python-requests","version.major":2,"version.minor":31,"version.minor2":0,"unparsed_version":"python-requests/2.31.0"}
 </span></code></pre></div>
 <p><code>User-Agent</code>와 <code>Server</code> 헤더로 클라이언트와 서버의 소프트웨어와 버전을 정리했습니다. 낯선 도구(<code>python-requests</code>)가 사내에 나타난 시점을 찾는 데 좋아요. Zeek 스크립트로 공격 행동을 찾아내는 공개 프로젝트(예: ATT&amp;CK 기법에 맞춰 Zeek 로그를 되짚는 BZAR)도 있습니다.</p>
 <div class="admonition warning">
@@ -18223,7 +18251,7 @@
 <h3 id="why-community-id">8.1 왜 필요한가<a class="headerlink" href="#why-community-id" title="Permanent link">¶</a></h3>
 <p>네트워크 조사의 오랜 문제는 <strong>하나의 흐름(flow)을 가리키는 공통의 이름</strong>이 없다는 것이었습니다. 도구마다 자기 방식의 ID가 있고(Zeek의 <code>uid</code>처럼), 한 도구에서 다른 도구로 넘어가려면 주소·포트·시각으로 손수 맞춰야 했어요. 그리고 5.5절에서 봤듯이 Zeek의 <code>uid</code>는 처리할 때마다 바뀝니다.</p>
 <p><strong>Community ID</strong>는 Corelight의 Christian Kreibich가 만든 표준으로, 여러 도구에서 <strong>같은 흐름에 같은 값</strong>을 붙이게 합니다. 계산은 이렇습니다.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>버전 + ":" + base64( sha1( 씨앗 + 출발 주소 + 목적 주소 + 프로토콜 + 0x00 + 출발 포트 + 목적 포트 ) )
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>버전 + ":" + base64( sha1( 씨앗 + 출발 주소 + 목적 주소 + 프로토콜 + 0x00 + 출발 포트 + 목적 포트 ) )
 </span></code></pre></div>
 <ul>
 <li><strong>버전</strong>: 지금은 <code>1</code>만 정의되어 있고, 나중을 위해 남겨 둔 자리입니다.</li>
@@ -18234,26 +18262,26 @@
 </ul>
 <h3 id="cid-lab">8.2 직접 계산해서 세 도구와 맞춰 보기<a class="headerlink" href="#cid-lab" title="Permanent link">¶</a></h3>
 <p>명세대로 짧은 Python 함수를 직접 썼습니다. 순서 규칙은 "(주소, 포트)가 더 작은 쪽을 앞에"로 구현했어요.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">community_id</span><span class="p">(</span><span class="n">saddr</span><span class="p">,</span> <span class="n">daddr</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">saddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span><span class="p">;</span> <span class="n">d</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">daddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>    <span class="k">if</span> <span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">sport</span><span class="p">)</span> <span class="o">&gt;</span> <span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dport</span><span class="p">):</span>            <span class="c1"># 양방향이 같은 값이 되도록 순서를 정한다</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>        <span class="n">s</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span> <span class="o">=</span> <span class="n">d</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">sport</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!H"</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">s</span> <span class="o">+</span> <span class="n">d</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!BB"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!HH"</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">)</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>    <span class="k">return</span> <span class="s2">"1:"</span> <span class="o">+</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">community_id</span><span class="p">(</span><span class="n">saddr</span><span class="p">,</span> <span class="n">daddr</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">saddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span><span class="p">;</span> <span class="n">d</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">daddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    <span class="k">if</span> <span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">sport</span><span class="p">)</span> <span class="o">&gt;</span> <span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dport</span><span class="p">):</span>            <span class="c1"># 양방향이 같은 값이 되도록 순서를 정한다</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>        <span class="n">s</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span> <span class="o">=</span> <span class="n">d</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">sport</span>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!H"</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">s</span> <span class="o">+</span> <span class="n">d</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!BB"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!HH"</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">)</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    <span class="k">return</span> <span class="s2">"1:"</span> <span class="o">+</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
 </span></code></pre></div>
 <p>연습용 pcap의 POST 연결(<code>127.0.0.1:33276 → 127.0.0.1:8080</code>, TCP)에 대해 세 곳의 값을 비교했습니다.</p>
 <p><strong>(직접 실행 결과)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>직접 구현 (정방향)           1:agacjPK3vGloIKDtKkjCFusqawU=
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>직접 구현 (역방향)           1:agacjPK3vGloIKDtKkjCFusqawU=
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>직접 구현 (씨앗 1)           1:nucogqK6PevUrbNex7HDUz00Iv8=
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>Zeek conn.log community_id   1:agacjPK3vGloIKDtKkjCFusqawU=
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>TShark communityid 필드      1:agacjPK3vGloIKDtKkjCFusqawU=
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>직접 구현 (정방향)           1:agacjPK3vGloIKDtKkjCFusqawU=
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>직접 구현 (역방향)           1:agacjPK3vGloIKDtKkjCFusqawU=
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>직접 구현 (씨앗 1)           1:nucogqK6PevUrbNex7HDUz00Iv8=
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>Zeek conn.log community_id   1:agacjPK3vGloIKDtKkjCFusqawU=
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>TShark communityid 필드      1:agacjPK3vGloIKDtKkjCFusqawU=
 </span></code></pre></div>
 <p>세 도구가 <strong>같은 값</strong>을 냈고, 방향을 뒤집어도 같았으며, 씨앗을 바꾸면 완전히 달라졌습니다. 그러니 Zeek에서 찾은 흥미로운 연결의 <code>community_id</code>를 그대로 Wireshark나 다른 도구의 검색창에 넣으면 같은 흐름이 나와요. 4부에서 다룰 Arkime(예전 이름 Moloch)도 수집할 때 이 값을 메타데이터(<code>communityid</code>)로 붙입니다.</p>
 <p>TShark에서는 이렇게 켰습니다.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>$ tshark -r lab.pcap --enable-protocol communityid -Y 'tcp.srcport==33276 &amp;&amp; tcp.flags.syn==1' \
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport -e communityid
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>127.0.0.1   33276   127.0.0.1   8080    1:agacjPK3vGloIKDtKkjCFusqawU=
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>$ tshark -r lab.pcap --enable-protocol communityid -Y 'tcp.srcport==33276 &amp;&amp; tcp.flags.syn==1' \
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>    -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport -e communityid
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>127.0.0.1   33276   127.0.0.1   8080    1:agacjPK3vGloIKDtKkjCFusqawU=
 </span></code></pre></div>
 <p>Wireshark 화면에서는 "Analyze &gt; Enabled Protocols"에서 <code>CommunityID</code>를 켜면 패킷 상세에 값이 나오고, <code>communityid == "1:…"</code>로 걸러 낼 수 있습니다.</p>
 <div class="admonition info">
@@ -18269,16 +18297,16 @@
 <p>둘 다 로그라는 형태의 증거를 줍니다. 공격이나 위협 행위자에 대한 정보가 <strong>나중에 알려진 뒤에</strong>, 과거의 활동 중 의심스러운 것을 다시 찾아내는 데 아주 쓸모 있어요. 그리고 사고 중에는 공격자의 알려진(또는 의심되는) 행동에 대한 시그니처를 직접 만들어, 공격자가 전술을 바꿀 때 빠르게 알아챌 수 있습니다(7.1절).</p>
 <h2 id="forensic-policy">10. 조사용 Zeek 정책 꾸리기<a class="headerlink" href="#forensic-policy" title="Permanent link">¶</a></h2>
 <p>조사용 정책을 꾸릴 때 쓸 만한 원칙 두 가지가 있습니다. 이 실습용으로 직접 정책 파일을 만들어 돌려 봤어요.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a># Practice policy for offline (pcap) forensic processing.
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a># Loads selected pieces instead of "local", so the hash lookup over DNS (detect-MHR) is not loaded.
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>@load frameworks/files/hash-all-files                # MD5/SHA1/SHA256 in files.log
-</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>@load protocols/conn/known-hosts                     # known_hosts.log
-</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>@load protocols/conn/known-services                  # known_services.log
-</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>@load protocols/http/software                        # software.log from HTTP headers
-</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>@load policy/protocols/conn/community-id-logging     # community_id in conn.log
-</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>redef LogAscii::use_json = T;                        # JSON logs for jq
-</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>redef ignore_checksums = T;                          # same effect as -C (offloaded checksums)
-</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>redef Site::local_nets += { 127.0.0.0/8 };           # what counts as "local" in this lab
+<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a># Practice policy for offline (pcap) forensic processing.
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a># Loads selected pieces instead of "local", so the hash lookup over DNS (detect-MHR) is not loaded.
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>@load frameworks/files/hash-all-files                # MD5/SHA1/SHA256 in files.log
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>@load protocols/conn/known-hosts                     # known_hosts.log
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>@load protocols/conn/known-services                  # known_services.log
+</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>@load protocols/http/software                        # software.log from HTTP headers
+</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a>@load policy/protocols/conn/community-id-logging     # community_id in conn.log
+</span><span id="__span-23-8"><a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>redef LogAscii::use_json = T;                        # JSON logs for jq
+</span><span id="__span-23-9"><a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a>redef ignore_checksums = T;                          # same effect as -C (offloaded checksums)
+</span><span id="__span-23-10"><a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a>redef Site::local_nets += { 127.0.0.0/8 };           # what counts as "local" in this lab
 </span></code></pre></div>
 <p><code>zeek -r lab.pcap forensic.zeek</code>로 돌리니 <code>-C</code> 없이도 <code>http.log</code>, <code>dns.log</code>, <code>files.log</code>(SHA-256 포함), <code>known_hosts.log</code> 등이 JSON으로 생겼고, <code>conn.log</code>에 <code>community_id</code>가 들어 있었습니다(직접 실행 결과). 원칙별로 정리하면:</p>
 <table>
@@ -18364,9 +18392,9 @@
 <p>먼저 <code>weird.log</code>와 <code>reporter.log</code>, 그리고 Zeek의 경고 메시지를 봅니다. <code>bad_TCP_checksum</code>이나 "checksum offloading" 경고가 있다면, Zeek가 체크섬이 틀린 패킷을 버려 응용 계층 분석을 못 한 것입니다(2.1절의 실험에서 똑같이 <code>http.log</code>가 사라졌음). <code>-C</code>(또는 <code>ignore_checksums = T</code>)로 다시 돌려 확인합니다. 그 밖에 <code>conn.log</code>의 <code>service</code>, <code>resp_p</code>(80, 8080, 443…)를 보고, HTTPS(443)라면 <code>http.log</code>가 아니라 <code>ssl.log</code>에 남는다는 점, 그리고 캡처가 실제로 그 서버의 트래픽을 담았는지(1.11강의 수집 위치)도 확인합니다.</p>
 </details>
 <p><strong>문제 2. (필드 읽기)</strong> 다음 <code>http.log</code> 세 줄(필드 일부)에서 알 수 있는 것을 말해 보세요.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>{"uid":"CX1","trans_depth":1,"method":"GET","host":"files.example.com","uri":"/","status_code":200,"user_agent":"Mozilla/5.0 ..."}
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>{"uid":"CX1","trans_depth":2,"method":"GET","host":"files.example.com","uri":"/dl/setup.msi","status_code":200,"resp_mime_types":["application/x-dosexec"]}
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>{"uid":"CX1","trans_depth":3,"method":"POST","host":"files.example.com","uri":"/api/report","status_code":204,"request_body_len":48211}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>{"uid":"CX1","trans_depth":1,"method":"GET","host":"files.example.com","uri":"/","status_code":200,"user_agent":"Mozilla/5.0 ..."}
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>{"uid":"CX1","trans_depth":2,"method":"GET","host":"files.example.com","uri":"/dl/setup.msi","status_code":200,"resp_mime_types":["application/x-dosexec"]}
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>{"uid":"CX1","trans_depth":3,"method":"POST","host":"files.example.com","uri":"/api/report","status_code":204,"request_body_len":48211}
 </span></code></pre></div>
 <details class="success">
 <summary>정답과 해설</summary>
@@ -18417,6 +18445,7 @@
 <li>FoxIO, <a href="https://github.com/FoxIO-LLC/ja4">JA4+ 저장소</a> (JA4 계열과 라이선스). Chrome의 ClientHello 확장 순서 무작위화(2023년 초, Chrome 110 무렵)는 공개된 발표와 분석을 요약했습니다.</li>
 <li>Team Cymru, Malware Hash Registry (Zeek의 <code>detect-MHR</code> 스크립트가 쓰는 서비스).</li>
 <li>Richard Bejtlich, <em>The Tao of Network Security Monitoring</em>, <em>The Practice of Network Security Monitoring</em>.</li>
+<li><code>known_devices.log</code> 상자(3절, 2026-12-14): Zeek(당시 Bro) <a href="https://raw.githubusercontent.com/zeek/zeek/v2.6/NEWS">2.6 NEWS</a>("<code>known_devices.log</code> will no longer be created"), Zeek 9.0.1 Docker 이미지의 스크립트 폴더, <code>protocols/conn/mac-logging</code>. <code>dhcp-demo.pcap</code>은 Python(Scapy)으로 직접 조립했어요(SHA-256 앞 16자리 9c7a06b4824d3784).</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">이 페이지에 대하여</p>

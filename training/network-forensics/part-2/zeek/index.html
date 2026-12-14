@@ -17961,28 +17961,56 @@
 <p class="admonition-title">[Supplement] \"Rotates logs every hour on the hour\" is about operational sensors</p>
 <p>Zeek is often said to archive and compress logs <strong>every hour on the hour</strong> by default. That's the default for live sensors run with ZeekControl or as a cluster. When you process a pcap with <code>zeek -r</code>, as here, there's no rotation, just one file per log (printing <code>Log::default_rotation_interval</code> in Zeek 9.0.1 gave <code>0 secs</code>). When investigating logs from an operational sensor, you'll need <strong>several hourly files</strong> such as <code>conn.20:00:00-21:00:00.log.gz</code> to see the full picture.</p>
 </div>
+<div class="admonition warning">
+<p class="admonition-title">[Changed] <code>known_devices.log</code> is no longer produced (checked 2026-12-14)</p>
+<p>Older log lists include <code>known_devices.log</code> (observed device inventory) among the "inventories built by observation". It recorded each <strong>MAC address</strong> seen, once a day. It didn't collect MACs itself; it logged values handed over by a DHCP script (<code>known-devices-and-hostnames</code>).</p>
+<p>When Bro, Zeek's predecessor, rewrote its DHCP analyser in <strong>2.6 (2018)</strong>, both scripts were removed, and the release notes say "<code>known_devices.log</code> will no longer be created". I also searched the script directory in the Zeek 9.0.1 image this time and found no such name (<code>policy/protocols/dhcp</code> holds only <code>msg-orig</code>, <code>software</code> and <code>sub-opts</code>). That's why the table in this lesson leaves it out.</p>
+<p>Today you answer the same question ("which device used this IP?") in two ways:</p>
+<ul>
+<li><strong><code>dhcp.log</code> (default):</strong> MAC address, the host name the device announced, the assigned IP and lease time, all on one line.</li>
+<li><strong><code>protocols/conn/mac-logging</code> (policy script):</strong> adds both sides' MACs (<code>orig_l2_addr</code>, <code>resp_l2_addr</code>) to <code>conn.log</code>.</li>
+</ul>
+<p>I ran it over a small pcap (<code>dhcp-demo.pcap</code>, built by hand) imitating one PC that gets an address by DHCP and then opens a web connection.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>zeek<span class="w"> </span>-C<span class="w"> </span>-r<span class="w"> </span>dhcp-demo.pcap<span class="w"> </span>protocols/conn/mac-logging<span class="w"> </span>LogAscii::use_json<span class="o">=</span>F
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>zeek-cut<span class="w"> </span>-d<span class="w"> </span>ts<span class="w"> </span>mac<span class="w"> </span>host_name<span class="w"> </span>assigned_addr<span class="w"> </span>lease_time<span class="w"> </span>msg_types<span class="w"> </span>&lt;<span class="w"> </span>dhcp.log
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>zeek-cut<span class="w"> </span>id.orig_h<span class="w"> </span>id.resp_h<span class="w"> </span>id.resp_p<span class="w"> </span>orig_l2_addr<span class="w"> </span>resp_l2_addr<span class="w"> </span>&lt;<span class="w"> </span>conn.log
+</span></code></pre></div>
+<p><strong>(Actual output, Zeek 9.0.1)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>2026-11-04T08:30:00+0000    3c:22:fb:7a:10:44   FIN-LT-07   10.10.8.44  86400.000000    DISCOVER,OFFER,REQUEST,ACK
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>10.10.8.44  198.51.100.20   80  3c:22:fb:7a:10:44   00:1c:7f:00:08:01
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>10.10.8.44  10.10.8.1   67  3c:22:fb:7a:10:44   00:1c:7f:00:08:01
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>0.0.0.0 255.255.255.255 67  3c:22:fb:7a:10:44   ff:ff:ff:ff:ff:ff
+</span></code></pre></div>
+<p>One <code>dhcp.log</code> line tells you "at 08:30, a device with MAC <code>3c:22:fb:7a:10:44</code> calling itself <code>FIN-LT-07</code> was given <code>10.10.8.44</code> for a day". The web connection in <code>conn.log</code> carries the same MAC, so you can tie the two together.</p>
+<p>Things to watch:</p>
+<ul>
+<li><strong>A MAC belongs to the device only on the sensor's own segment.</strong> Past a router you see the <strong>gateway's MAC</strong>, as in <code>resp_l2_addr</code>. The <code>00:1c:7f:00:08:01</code> above is the gateway, not the outside server.</li>
+<li><strong>Modern phones and laptops randomise their MAC</strong> (per network, or periodically). Building an inventory the old way, one MAC per device, can make one device look like several or miss it entirely. Look at host names, DHCP client fingerprints and wireless controller authentication logs as well.</li>
+<li>The host name is whatever the device <strong>chose to announce</strong>, so it can be changed.</li>
+</ul>
+</div>
 <h3 id="tsv-json">3.1 TSV and JSON<a class="headerlink" href="#tsv-json" title="Permanent link">¶</a></h3>
 <p>Tab-separated values (TSV) was historically the default, and <strong>TSV is still the default</strong> (in Zeek 9.0.1, <code>LogAscii::use_json</code> is <code>F</code>). But the move to JSON logging reached Zeek too, and in practice you'll meet JSON logs very often.</p>
 <p>TSV logs carry format information in a header.</p>
 <p><strong>(Actual output; part of the <code>http.log</code> header)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>#separator \x09
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>#set_separator  ,
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>#empty_field    (empty)
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>#unset_field    -
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>#path   http
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>#fields ts  uid id.orig_h   id.orig_p   id.resp_h   id.resp_p   trans_depth method  host    uri referrer    ...
-</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>#types  time    string  addr    port    addr    port    count   string  string  string  string  ...
+<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>#separator \x09
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>#set_separator  ,
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>#empty_field    (empty)
+</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>#unset_field    -
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>#path   http
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>#fields ts  uid id.orig_h   id.orig_p   id.resp_h   id.resp_p   trans_depth method  host    uri referrer    ...
+</span><span id="__span-5-7"><a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>#types  time    string  addr    port    addr    port    count   string  string  string  string  ...
 </span></code></pre></div>
 <p>To pull columns from TSV, use <strong><code>zeek-cut</code></strong>. It selects by <strong>name</strong>, not column number, so it's safe across versions with different column orders. <code>-d</code> converts timestamps to a human-readable form.</p>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>$ zeek-cut -d ts uid method host uri status_code &lt; http.log
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /   200
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /notes.txt  200
-</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /report.zip 200
-</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>2026-11-05T07:36:46+0000    CqNOtq2Enp8yKk3sE8  GET www.lab.example /admin/ 401
+<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ zeek-cut -d ts uid method host uri status_code &lt; http.log
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /   200
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /notes.txt  200
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>2026-11-05T07:36:46+0000    CpYAlK2BmtOQIQBL0c  GET www.lab.example /report.zip 200
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>2026-11-05T07:36:46+0000    CqNOtq2Enp8yKk3sE8  GET www.lab.example /admin/ 401
 </span></code></pre></div>
 <p>For JSON, pass <code>LogAscii::use_json=T</code>. The rest of this lesson uses JSON.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>zeek -C -r lab.pcap local policy/protocols/conn/community-id-logging LogAscii::use_json=T
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>zeek -C -r lab.pcap local policy/protocols/conn/community-id-logging LogAscii::use_json=T
 </span></code></pre></div>
 <h2 id="fields">4. Reading the fields<a class="headerlink" href="#fields" title="Permanent link">¶</a></h2>
 <p>JSON logs are, to an extent, <strong>self-describing</strong>. Learning Zeek's naming takes time, but the core is simple: some fields appear in most logs, and the rest vary by log (and can be changed by configuration).</p>
@@ -18011,28 +18039,28 @@
 </table>
 <p><code>orig</code> (originator) is the side that <strong>started</strong> the connection; <code>resp</code> (responder) is the side that <strong>answered</strong>. It's about "who connected first", not "source and destination". For connectionless traffic like UDP, Zeek infers it from the first packet and the ports.</p>
 <p><strong><code>http.log</code> fields</strong> (one line from the practice pcap, Actual output)</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>$ jq 'select(.uri=="/report.zip")' http.log
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>{
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>  "ts": 1793864206.74854,
-</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>  "uid": "CAU56U3BuXGG04UEil",
-</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>  "id.orig_h": "127.0.0.1",
-</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>  "id.orig_p": 33246,
-</span><span id="__span-6-7"><a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>  "id.resp_h": "127.0.0.1",
-</span><span id="__span-6-8"><a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>  "id.resp_p": 8080,
-</span><span id="__span-6-9"><a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>  "trans_depth": 3,
-</span><span id="__span-6-10"><a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>  "method": "GET",
-</span><span id="__span-6-11"><a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a>  "host": "www.lab.example",
-</span><span id="__span-6-12"><a id="__codelineno-6-12" name="__codelineno-6-12" href="#__codelineno-6-12"></a>  "uri": "/report.zip",
-</span><span id="__span-6-13"><a id="__codelineno-6-13" name="__codelineno-6-13" href="#__codelineno-6-13"></a>  "version": "1.1",
-</span><span id="__span-6-14"><a id="__codelineno-6-14" name="__codelineno-6-14" href="#__codelineno-6-14"></a>  "user_agent": "curl/8.5.0",
-</span><span id="__span-6-15"><a id="__codelineno-6-15" name="__codelineno-6-15" href="#__codelineno-6-15"></a>  "request_body_len": 0,
-</span><span id="__span-6-16"><a id="__codelineno-6-16" name="__codelineno-6-16" href="#__codelineno-6-16"></a>  "response_body_len": 46,
-</span><span id="__span-6-17"><a id="__codelineno-6-17" name="__codelineno-6-17" href="#__codelineno-6-17"></a>  "status_code": 200,
-</span><span id="__span-6-18"><a id="__codelineno-6-18" name="__codelineno-6-18" href="#__codelineno-6-18"></a>  "status_msg": "OK",
-</span><span id="__span-6-19"><a id="__codelineno-6-19" name="__codelineno-6-19" href="#__codelineno-6-19"></a>  "tags": [],
-</span><span id="__span-6-20"><a id="__codelineno-6-20" name="__codelineno-6-20" href="#__codelineno-6-20"></a>  "resp_fuids": [ "FMxNrn1TAZX9SSFI3f" ],
-</span><span id="__span-6-21"><a id="__codelineno-6-21" name="__codelineno-6-21" href="#__codelineno-6-21"></a>  "resp_mime_types": [ "application/zip" ]
-</span><span id="__span-6-22"><a id="__codelineno-6-22" name="__codelineno-6-22" href="#__codelineno-6-22"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ jq 'select(.uri=="/report.zip")' http.log
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>  "ts": 1793864206.74854,
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>  "uid": "CAU56U3BuXGG04UEil",
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>  "id.orig_h": "127.0.0.1",
+</span><span id="__span-8-6"><a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a>  "id.orig_p": 33246,
+</span><span id="__span-8-7"><a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a>  "id.resp_h": "127.0.0.1",
+</span><span id="__span-8-8"><a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a>  "id.resp_p": 8080,
+</span><span id="__span-8-9"><a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a>  "trans_depth": 3,
+</span><span id="__span-8-10"><a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>  "method": "GET",
+</span><span id="__span-8-11"><a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a>  "host": "www.lab.example",
+</span><span id="__span-8-12"><a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a>  "uri": "/report.zip",
+</span><span id="__span-8-13"><a id="__codelineno-8-13" name="__codelineno-8-13" href="#__codelineno-8-13"></a>  "version": "1.1",
+</span><span id="__span-8-14"><a id="__codelineno-8-14" name="__codelineno-8-14" href="#__codelineno-8-14"></a>  "user_agent": "curl/8.5.0",
+</span><span id="__span-8-15"><a id="__codelineno-8-15" name="__codelineno-8-15" href="#__codelineno-8-15"></a>  "request_body_len": 0,
+</span><span id="__span-8-16"><a id="__codelineno-8-16" name="__codelineno-8-16" href="#__codelineno-8-16"></a>  "response_body_len": 46,
+</span><span id="__span-8-17"><a id="__codelineno-8-17" name="__codelineno-8-17" href="#__codelineno-8-17"></a>  "status_code": 200,
+</span><span id="__span-8-18"><a id="__codelineno-8-18" name="__codelineno-8-18" href="#__codelineno-8-18"></a>  "status_msg": "OK",
+</span><span id="__span-8-19"><a id="__codelineno-8-19" name="__codelineno-8-19" href="#__codelineno-8-19"></a>  "tags": [],
+</span><span id="__span-8-20"><a id="__codelineno-8-20" name="__codelineno-8-20" href="#__codelineno-8-20"></a>  "resp_fuids": [ "FMxNrn1TAZX9SSFI3f" ],
+</span><span id="__span-8-21"><a id="__codelineno-8-21" name="__codelineno-8-21" href="#__codelineno-8-21"></a>  "resp_mime_types": [ "application/zip" ]
+</span><span id="__span-8-22"><a id="__codelineno-8-22" name="__codelineno-8-22" href="#__codelineno-8-22"></a>}
 </span></code></pre></div>
 <table>
 <thead>
@@ -18101,11 +18129,11 @@
 <p class="admonition-title">[Correction] The <code>password</code> field is empty by default</p>
 <p><code>password</code> is often introduced as "the password if Basic auth is provided", but Zeek <strong>does not log passwords by default</strong> (<code>HTTP::default_capture_password</code> defaults to <code>F</code>, checked in Zeek 9.0.1). On the same pcap:</p>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>default:                       {"uri":"/admin/","status_code":401,"username":"jdoe","password":null}
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":null}
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>HTTP::default_capture_password=T:
-</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>                               {"uri":"/admin/","status_code":401,"username":"jdoe","password":"wrong"}
-</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":"Lab-Practice-1"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>default:                       {"uri":"/admin/","status_code":401,"username":"jdoe","password":null}
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":null}
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>HTTP::default_capture_password=T:
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>                               {"uri":"/admin/","status_code":401,"username":"jdoe","password":"wrong"}
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>                               {"uri":"/admin/","status_code":200,"username":"jdoe","password":"Lab-Practice-1"}
 </span></code></pre></div>
 <p><code>username</code> is logged by default, and, like Apache in lesson 2.5, <strong>even on a 401 (failure)</strong>. Turning passwords on helps investigations (which passwords were tried in a brute force?), but, like lesson 2.5's <code>mod_log_forensic</code>, it makes <strong>the log itself a credential-leak risk</strong>. If you must enable it, restrict retention and access tightly. It's also why an empty <code>password</code> column in operational sensor logs doesn't mean "there was no authentication".</p>
 </div>
@@ -18118,8 +18146,8 @@
 <h3 id="jq-pretty">5.1 Pretty-printing: <code>.</code><a class="headerlink" href="#jq-pretty" title="Permanent link">¶</a></h3>
 <p>The simplest use is to feed JSON on standard input and <strong>reprint it readably</strong>. <code>.</code> means "the whole input". Section 4's output is that, with a <code>select</code> added. For compressed logs from an operational sensor, use <code>zcat http.20:00:00-21:00:00.log.gz | jq '.'</code>. Add <code>-c</code> (compact) for one record per line.</p>
 <h3 id="jq-select">5.2 Filtering and projecting: <code>select()</code> and <code>{ }</code><a class="headerlink" href="#jq-select" title="Permanent link">¶</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>$ jq -c 'select(.host=="portal.lab.example") | {ts, uid, "id.orig_h", "id.resp_h", host, status_code}' http.log
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>{"ts":1793864206.769968,"uid":"CiMdK3w2miyU2zLCc","id.orig_h":"127.0.0.1","id.resp_h":"127.0.0.1","host":"portal.lab.example","status_code":null}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ jq -c 'select(.host=="portal.lab.example") | {ts, uid, "id.orig_h", "id.resp_h", host, status_code}' http.log
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{"ts":1793864206.769968,"uid":"CiMdK3w2miyU2zLCc","id.orig_h":"127.0.0.1","id.resp_h":"127.0.0.1","host":"portal.lab.example","status_code":null}
 </span></code></pre></div>
 <p>Piece by piece:</p>
 <ul>
@@ -18128,33 +18156,33 @@
 <li><code>{ts, uid, "id.orig_h", …}</code>: build a new object with just those fields. <strong>Names containing dots, like <code>id.orig_h</code>, must be double-quoted</strong>; unquoted, jq reads them as "<code>orig_h</code> inside <code>id</code>".</li>
 </ul>
 <h3 id="jq-todate">5.3 Converting timestamps: <code>|= todate</code><a class="headerlink" href="#jq-todate" title="Permanent link">¶</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>$ jq -c 'select(.uid=="CqGnde2epFh6bIDYyf") | .ts |= todate | {ts, uid, username, status_code}' http.log
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>{"ts":"2026-11-05T07:36:46Z","uid":"CqGnde2epFh6bIDYyf","username":"jdoe","status_code":401}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ jq -c 'select(.uid=="CqGnde2epFh6bIDYyf") | .ts |= todate | {ts, uid, username, status_code}' http.log
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>{"ts":"2026-11-05T07:36:46Z","uid":"CqGnde2epFh6bIDYyf","username":"jdoe","status_code":401}
 </span></code></pre></div>
 <p><code>.ts |= todate</code> means "<strong>replace</strong> the <code>ts</code> field with <code>todate</code> applied to its value", converting Unix time to ISO 8601 (UTC). Jumping straight to an interesting <code>uid</code> found in another log like this is a common workflow. Note that <code>todate</code> drops the fractional seconds (microseconds); keep the original value too when precise ordering matters.</p>
 <h3 id="jq-arrays">5.4 Arrays: <code>.answers</code> and <code>.answers[0]</code><a class="headerlink" href="#jq-arrays" title="Permanent link">¶</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | {uid, query, answers, TTLs}' dns.log
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>{"uid":"CYHFhr4EQi9PFrUR84","query":"cdn.example.com","answers":["edge.example.net"],"TTLs":[300.0]}
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>{"uid":"CCRnDa3WxlmQ8naShe","query":"cdn.example.com","answers":["edge.example.net","198.51.100.80"],"TTLs":[300.0,30.0]}
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | .answers[0]' dns.log | head -1
-</span><span id="__span-10-5"><a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>"edge.example.net"
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | {uid, query, answers, TTLs}' dns.log
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{"uid":"CYHFhr4EQi9PFrUR84","query":"cdn.example.com","answers":["edge.example.net"],"TTLs":[300.0]}
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>{"uid":"CCRnDa3WxlmQ8naShe","query":"cdn.example.com","answers":["edge.example.net","198.51.100.80"],"TTLs":[300.0,30.0]}
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>$ jq -c 'select(.query=="cdn.example.com" and .answers!=null) | .answers[0]' dns.log | head -1
+</span><span id="__span-12-5"><a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>"edge.example.net"
 </span></code></pre></div>
 <p><code>answers</code> and <code>TTLs</code> are <strong>arrays</strong>, paired by position (<code>edge.example.net</code> with 300 s, <code>198.51.100.80</code> with 30 s — lesson 2.6's CNAME and A records with independent TTLs). Appending <code>[0]</code> returns just the first element.</p>
 <p>There are two lines for the reason learned in lesson 2.6: the first is the answer the resolver got <strong>from the authoritative server</strong> (CNAME only), the second the answer the resolver gave <strong>to the client</strong> (CNAME plus A). This pcap contains all port-53 traffic on loopback. Always check <code>id.orig_h</code> to see which side a record is from.</p>
 <h3 id="jq-pivot">5.5 Pivoting between logs: <code>uid</code> and <code>fuid</code><a class="headerlink" href="#jq-pivot" title="Permanent link">¶</a></h3>
 <p>I took the file ID for <code>/report.zip</code> from <code>http.log</code> and found that file's hashes in <code>files.log</code>.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>$ F=$(jq -r 'select(.uri=="/report.zip") | .resp_fuids[0]' http.log); echo $F
-</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>FMxNrn1TAZX9SSFI3f
-</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>$ jq -c --arg f "$F" 'select(.fuid==$f) | {fuid, mime_type, total_bytes, md5, sha1, source, uid}' files.log
-</span><span id="__span-11-4"><a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a>{"fuid":"FMxNrn1TAZX9SSFI3f","mime_type":"application/zip","total_bytes":46,"md5":"f4d3fed54615b950dcd351770272d341","sha1":"3d9a0375eb63d96912bf6c316f9caa6e487c40d4","source":"HTTP","uid":"CAU56U3BuXGG04UEil"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$ F=$(jq -r 'select(.uri=="/report.zip") | .resp_fuids[0]' http.log); echo $F
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>FMxNrn1TAZX9SSFI3f
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>$ jq -c --arg f "$F" 'select(.fuid==$f) | {fuid, mime_type, total_bytes, md5, sha1, source, uid}' files.log
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>{"fuid":"FMxNrn1TAZX9SSFI3f","mime_type":"application/zip","total_bytes":46,"md5":"f4d3fed54615b950dcd351770272d341","sha1":"3d9a0375eb63d96912bf6c316f9caa6e487c40d4","source":"HTTP","uid":"CAU56U3BuXGG04UEil"}
 </span></code></pre></div>
 <ul>
 <li><code>-r</code>: output strings raw, without quotes; needed when storing them in a shell variable.</li>
 <li><code>--arg f "$F"</code>: pass the shell variable into jq as <code>$f</code>. Safer than pasting values into the filter text (no quoting or special-character problems).</li>
 </ul>
 <p>Checking the real file on the server, <code>md5sum</code> gave <strong>the same</strong> <code>f4d3fed54615b950dcd351770272d341</code>. The <code>uid</code> in <code>files.log</code> is the connection the file travelled on; looking it up in <code>conn.log</code> gives the whole connection's size and state.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>$ jq -c 'select(.uid=="CAU56U3BuXGG04UEil") | {uid, service, duration, orig_bytes, resp_bytes, conn_state, history}' conn.log
-</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>{"uid":"CAU56U3BuXGG04UEil","service":"http","duration":0.0016560554504394531,"orig_bytes":289,"resp_bytes":4842,"conn_state":"SF","history":"ShADadFf"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>$ jq -c 'select(.uid=="CAU56U3BuXGG04UEil") | {uid, service, duration, orig_bytes, resp_bytes, conn_state, history}' conn.log
+</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>{"uid":"CAU56U3BuXGG04UEil","service":"http","duration":0.0016560554504394531,"orig_bytes":289,"resp_bytes":4842,"conn_state":"SF","history":"ShADadFf"}
 </span></code></pre></div>
 <p>From <code>http.log</code> to <code>files.log</code> to <code>conn.log</code>, I linked "which request → received which file (hash) → what that connection looked like". The <code>conn_state</code> (<code>SF</code> = normal close) and <code>history</code> from lesson 1.10 read just the same here.</p>
 <div class="admonition warning">
@@ -18165,13 +18193,13 @@
 <p>Doing everything in jq alone can be <strong>much slower</strong> than combining it with other tools. That's not unique to jq; investigators should know their tools' limits and combine them with processing time in mind.</p>
 <p>I searched a fake <code>dns.log</code> of <strong>1.5 million random lines</strong> (about 31 MB gzipped) for <code>beacon.example.org</code> two ways.</p>
 <p><strong>(Actual output, fake data)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>$ time (zcat big_dns.log.gz | jq -c 'select(.query=="beacon.example.org") | {ts,"id.orig_h"}' | wc -l)
-</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>6
-</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>real    0m7.916s
-</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
-</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>$ time (zgrep -F '"beacon.example.org"' big_dns.log.gz | jq -c '{ts,"id.orig_h"}' | wc -l)
-</span><span id="__span-13-6"><a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>6
-</span><span id="__span-13-7"><a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>real    0m1.780s
+<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ time (zcat big_dns.log.gz | jq -c 'select(.query=="beacon.example.org") | {ts,"id.orig_h"}' | wc -l)
+</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>6
+</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>real    0m7.916s
+</span><span id="__span-15-4"><a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>
+</span><span id="__span-15-5"><a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>$ time (zgrep -F '"beacon.example.org"' big_dns.log.gz | jq -c '{ts,"id.orig_h"}' | wc -l)
+</span><span id="__span-15-6"><a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>6
+</span><span id="__span-15-7"><a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>real    0m1.780s
 </span></code></pre></div>
 <p>Same result (6 lines), and narrowing first with <code>zgrep</code> was <strong>about 4.4 times</strong> faster. jq has to parse every line as JSON; <code>grep</code> just compares characters. <code>-F</code> searches for a <strong>fixed string</strong> rather than a regular expression, so the dots needn't be escaped, and including the double quotes avoids matching longer names such as <code>xbeacon.example.org</code>.</p>
 <p>That doesn't mean never use <code>select()</code>. <code>grep</code> <strong>doesn't know about fields</strong>: it also matches the same text in the <code>answers</code> column (another name's CNAME target). So "<strong>narrow broadly with <code>grep</code>, then filter precisely with jq's <code>select()</code></strong>" is a good combination. Complex conditions are hard to express accurately as regular expressions over raw JSON, and jq offers a much richer, JSON-native search syntax. Choosing per situation is the investigator's call.</p>
@@ -18188,26 +18216,26 @@
 <li>Evaluate files that appear in <code>files.log</code> by their <strong>magic values</strong> (format markers in the first bytes) or advertised MIME type.</li>
 </ul>
 <p>It's not as rich in content-based detection as Snort or other pure IDSes, but combined with Zeek's broader NSM functionality it's often enough to flag important traffic during an investigation. I wrote a practice signature.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-14-1"><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a>signature lab-python-tool-post {
-</span><span id="__span-14-2"><a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a>  ip-proto == tcp
-</span><span id="__span-14-3"><a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a>  http-request /.*cgi-bin\/search\.cgi/
-</span><span id="__span-14-4"><a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>  http-request-header /User-Agent: python-requests/
-</span><span id="__span-14-5"><a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a>  event "Practice: scripted POST to search.cgi"
-</span><span id="__span-14-6"><a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>signature lab-python-tool-post {
+</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  ip-proto == tcp
+</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>  http-request /.*cgi-bin\/search\.cgi/
+</span><span id="__span-16-4"><a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>  http-request-header /User-Agent: python-requests/
+</span><span id="__span-16-5"><a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>  event "Practice: scripted POST to search.cgi"
+</span><span id="__span-16-6"><a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>}
 </span></code></pre></div>
 <p><code>http-request</code> matches a regular expression against the request URI, <code>http-request-header</code> against request headers. <strong>All</strong> conditions must match. I loaded it with <code>-s</code>.</p>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>$ zeek -C -r lab.pcap -s lab.sig LogAscii::use_json=T
-</span><span id="__span-15-2"><a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>$ jq -c . signatures.log
-</span><span id="__span-15-3"><a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>{"ts":1793864206.769968,"uid":"C4K6n638HpgJwWWbpf","src_addr":"127.0.0.1","src_port":33276,"dst_addr":"127.0.0.1","dst_port":8080,"note":"Signatures::Sensitive_Signature","sig_id":"lab-python-tool-post","event_msg":"127.0.0.1: Practice: scripted POST to search.cgi","sub_msg":"python-requests/2.31.0"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>$ zeek -C -r lab.pcap -s lab.sig LogAscii::use_json=T
+</span><span id="__span-17-2"><a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a>$ jq -c . signatures.log
+</span><span id="__span-17-3"><a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a>{"ts":1793864206.769968,"uid":"C4K6n638HpgJwWWbpf","src_addr":"127.0.0.1","src_port":33276,"dst_addr":"127.0.0.1","dst_port":8080,"note":"Signatures::Sensitive_Signature","sig_id":"lab-python-tool-post","event_msg":"127.0.0.1: Practice: scripted POST to search.cgi","sub_msg":"python-requests/2.31.0"}
 </span></code></pre></div>
 <p>Both <code>signatures.log</code> and <code>notice.log</code> appeared, and <code>sub_msg</code> holds the matched header value. During an incident, a signature for the attacker's known (or suspected) behaviour lets you <strong>re-run old pcaps</strong> to find out when it started.</p>
 <h3 id="scripts">7.2 Scripts<a class="headerlink" href="#scripts" title="Permanent link">¶</a></h3>
 <p>Zeek's real power is its <strong>scripting framework</strong>. You attach processing to specific events (connection established, HTTP request, file seen, and so on) and store <strong>enrichment and lookup results in logs</strong>: looking up observed file hashes with reputation services, finding IPs whose MAC changes more often than a threshold, DNS frequency reports, TLS client fingerprints and more. This lab's <code>software.log</code> (inventory of observed software) comes from bundled scripts.</p>
 <p><strong>(Actual output; part of <code>software.log</code>)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-16-1"><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"&lt;unknown browser&gt;","unparsed_version":"Mozilla/5.0 (X11; Linux x86_64) LabBrowser/1.0"}
-</span><span id="__span-16-2"><a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>{"host":"127.0.0.1","host_p":8080,"software_type":"HTTP::SERVER","name":"Apache","version.major":2,"version.minor":4,"version.minor2":58,"version.addl":"Ubuntu","unparsed_version":"Apache/2.4.58 (Ubuntu)"}
-</span><span id="__span-16-3"><a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"python-requests","version.major":2,"version.minor":31,"version.minor2":0,"unparsed_version":"python-requests/2.31.0"}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"&lt;unknown browser&gt;","unparsed_version":"Mozilla/5.0 (X11; Linux x86_64) LabBrowser/1.0"}
+</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>{"host":"127.0.0.1","host_p":8080,"software_type":"HTTP::SERVER","name":"Apache","version.major":2,"version.minor":4,"version.minor2":58,"version.addl":"Ubuntu","unparsed_version":"Apache/2.4.58 (Ubuntu)"}
+</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>{"host":"127.0.0.1","software_type":"HTTP::BROWSER","name":"python-requests","version.major":2,"version.minor":31,"version.minor2":0,"unparsed_version":"python-requests/2.31.0"}
 </span></code></pre></div>
 <p>It summarised client and server software and versions from the <code>User-Agent</code> and <code>Server</code> headers, which is handy for spotting when an unfamiliar tool (<code>python-requests</code>) first appeared internally. There are also public projects that use Zeek scripts to hunt adversary behaviour retrospectively (for example BZAR, which maps Zeek logs to ATT&amp;CK techniques).</p>
 <div class="admonition warning">
@@ -18223,7 +18251,7 @@
 <h3 id="why-community-id">8.1 Why it's needed<a class="headerlink" href="#why-community-id" title="Permanent link">¶</a></h3>
 <p>A long-standing problem in network investigations has been the lack of <strong>a common name for one flow</strong>. Each tool has its own ID (like Zeek's <code>uid</code>), and moving between tools meant matching addresses, ports and times by hand. And, as section 5.5 showed, Zeek's <code>uid</code> changes with every run.</p>
 <p><strong>Community ID</strong>, a standard developed by Christian Kreibich at Corelight, makes different tools assign <strong>the same value to the same flow</strong>. It's computed as:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-17-1"><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a>version + ":" + base64( sha1( seed + source_address + destination_address + protocol + 0x00 + source_port + destination_port ) )
+<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>version + ":" + base64( sha1( seed + source_address + destination_address + protocol + 0x00 + source_port + destination_port ) )
 </span></code></pre></div>
 <ul>
 <li><strong>Version</strong>: only <code>1</code> is defined so far; the field allows future extension.</li>
@@ -18234,26 +18262,26 @@
 </ul>
 <h3 id="cid-lab">8.2 Computing it by hand and matching three tools<a class="headerlink" href="#cid-lab" title="Permanent link">¶</a></h3>
 <p>I wrote a short Python function from the specification, implementing the ordering rule as "put the smaller (address, port) first".</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-18-1"><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">community_id</span><span class="p">(</span><span class="n">saddr</span><span class="p">,</span> <span class="n">daddr</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
-</span><span id="__span-18-2"><a id="__codelineno-18-2" name="__codelineno-18-2" href="#__codelineno-18-2"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">saddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span><span class="p">;</span> <span class="n">d</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">daddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span>
-</span><span id="__span-18-3"><a id="__codelineno-18-3" name="__codelineno-18-3" href="#__codelineno-18-3"></a>    <span class="k">if</span> <span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">sport</span><span class="p">)</span> <span class="o">&gt;</span> <span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dport</span><span class="p">):</span>            <span class="c1"># order endpoints so both directions match</span>
-</span><span id="__span-18-4"><a id="__codelineno-18-4" name="__codelineno-18-4" href="#__codelineno-18-4"></a>        <span class="n">s</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span> <span class="o">=</span> <span class="n">d</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">sport</span>
-</span><span id="__span-18-5"><a id="__codelineno-18-5" name="__codelineno-18-5" href="#__codelineno-18-5"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!H"</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">s</span> <span class="o">+</span> <span class="n">d</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!BB"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!HH"</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">)</span>
-</span><span id="__span-18-6"><a id="__codelineno-18-6" name="__codelineno-18-6" href="#__codelineno-18-6"></a>    <span class="k">return</span> <span class="s2">"1:"</span> <span class="o">+</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a><span class="k">def</span><span class="w"> </span><span class="nf">community_id</span><span class="p">(</span><span class="n">saddr</span><span class="p">,</span> <span class="n">daddr</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">saddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span><span class="p">;</span> <span class="n">d</span> <span class="o">=</span> <span class="n">ipaddress</span><span class="o">.</span><span class="n">ip_address</span><span class="p">(</span><span class="n">daddr</span><span class="p">)</span><span class="o">.</span><span class="n">packed</span>
+</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>    <span class="k">if</span> <span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">sport</span><span class="p">)</span> <span class="o">&gt;</span> <span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">dport</span><span class="p">):</span>            <span class="c1"># order endpoints so both directions match</span>
+</span><span id="__span-20-4"><a id="__codelineno-20-4" name="__codelineno-20-4" href="#__codelineno-20-4"></a>        <span class="n">s</span><span class="p">,</span> <span class="n">d</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span> <span class="o">=</span> <span class="n">d</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">dport</span><span class="p">,</span> <span class="n">sport</span>
+</span><span id="__span-20-5"><a id="__codelineno-20-5" name="__codelineno-20-5" href="#__codelineno-20-5"></a>    <span class="n">data</span> <span class="o">=</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!H"</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">s</span> <span class="o">+</span> <span class="n">d</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!BB"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">struct</span><span class="o">.</span><span class="n">pack</span><span class="p">(</span><span class="s2">"!HH"</span><span class="p">,</span> <span class="n">sport</span><span class="p">,</span> <span class="n">dport</span><span class="p">)</span>
+</span><span id="__span-20-6"><a id="__codelineno-20-6" name="__codelineno-20-6" href="#__codelineno-20-6"></a>    <span class="k">return</span> <span class="s2">"1:"</span> <span class="o">+</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64encode</span><span class="p">(</span><span class="n">hashlib</span><span class="o">.</span><span class="n">sha1</span><span class="p">(</span><span class="n">data</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">())</span><span class="o">.</span><span class="n">decode</span><span class="p">()</span>
 </span></code></pre></div>
 <p>For the practice pcap's POST connection (<code>127.0.0.1:33276 → 127.0.0.1:8080</code>, TCP), I compared three sources.</p>
 <p><strong>(Actual output)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-19-1"><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>own implementation (forward)   1:agacjPK3vGloIKDtKkjCFusqawU=
-</span><span id="__span-19-2"><a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>own implementation (reverse)   1:agacjPK3vGloIKDtKkjCFusqawU=
-</span><span id="__span-19-3"><a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>own implementation (seed 1)    1:nucogqK6PevUrbNex7HDUz00Iv8=
-</span><span id="__span-19-4"><a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>Zeek conn.log community_id     1:agacjPK3vGloIKDtKkjCFusqawU=
-</span><span id="__span-19-5"><a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>TShark communityid field       1:agacjPK3vGloIKDtKkjCFusqawU=
+<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a>own implementation (forward)   1:agacjPK3vGloIKDtKkjCFusqawU=
+</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a>own implementation (reverse)   1:agacjPK3vGloIKDtKkjCFusqawU=
+</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>own implementation (seed 1)    1:nucogqK6PevUrbNex7HDUz00Iv8=
+</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>Zeek conn.log community_id     1:agacjPK3vGloIKDtKkjCFusqawU=
+</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>TShark communityid field       1:agacjPK3vGloIKDtKkjCFusqawU=
 </span></code></pre></div>
 <p>All three tools produced <strong>the same value</strong>, reversing the direction didn't change it, and a different seed changed it completely. So you can paste an interesting connection's <code>community_id</code> from Zeek straight into Wireshark's or another tool's search and get the same flow. Arkime (formerly Moloch), covered in Part 4, also adds this value as metadata (<code>communityid</code>) at ingestion.</p>
 <p>In TShark I enabled it like this:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-20-1"><a id="__codelineno-20-1" name="__codelineno-20-1" href="#__codelineno-20-1"></a>$ tshark -r lab.pcap --enable-protocol communityid -Y 'tcp.srcport==33276 &amp;&amp; tcp.flags.syn==1' \
-</span><span id="__span-20-2"><a id="__codelineno-20-2" name="__codelineno-20-2" href="#__codelineno-20-2"></a>    -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport -e communityid
-</span><span id="__span-20-3"><a id="__codelineno-20-3" name="__codelineno-20-3" href="#__codelineno-20-3"></a>127.0.0.1   33276   127.0.0.1   8080    1:agacjPK3vGloIKDtKkjCFusqawU=
+<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>$ tshark -r lab.pcap --enable-protocol communityid -Y 'tcp.srcport==33276 &amp;&amp; tcp.flags.syn==1' \
+</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>    -T fields -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport -e communityid
+</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>127.0.0.1   33276   127.0.0.1   8080    1:agacjPK3vGloIKDtKkjCFusqawU=
 </span></code></pre></div>
 <p>In the Wireshark GUI, enable <code>CommunityID</code> under "Analyze &gt; Enabled Protocols"; the value appears in packet details and you can filter with <code>communityid == "1:…"</code>.</p>
 <div class="admonition info">
@@ -18269,16 +18297,16 @@
 <p>Both provide evidence in the form of logs. That's extremely useful for finding past activity that becomes recognisably suspicious <strong>after</strong> details about an attack or threat actor come to light. During an incident, you can write signatures for the attacker's known or suspected activity yourself and react quickly as their tactics change (section 7.1).</p>
 <h2 id="forensic-policy">10. Building a Zeek policy for investigations<a class="headerlink" href="#forensic-policy" title="Permanent link">¶</a></h2>
 <p>There are two principles worth following when you put together a policy for an investigation. I wrote my own policy file for this lab and ran it.</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-21-1"><a id="__codelineno-21-1" name="__codelineno-21-1" href="#__codelineno-21-1"></a># Practice policy for offline (pcap) forensic processing.
-</span><span id="__span-21-2"><a id="__codelineno-21-2" name="__codelineno-21-2" href="#__codelineno-21-2"></a># Loads selected pieces instead of "local", so the hash lookup over DNS (detect-MHR) is not loaded.
-</span><span id="__span-21-3"><a id="__codelineno-21-3" name="__codelineno-21-3" href="#__codelineno-21-3"></a>@load frameworks/files/hash-all-files                # MD5/SHA1/SHA256 in files.log
-</span><span id="__span-21-4"><a id="__codelineno-21-4" name="__codelineno-21-4" href="#__codelineno-21-4"></a>@load protocols/conn/known-hosts                     # known_hosts.log
-</span><span id="__span-21-5"><a id="__codelineno-21-5" name="__codelineno-21-5" href="#__codelineno-21-5"></a>@load protocols/conn/known-services                  # known_services.log
-</span><span id="__span-21-6"><a id="__codelineno-21-6" name="__codelineno-21-6" href="#__codelineno-21-6"></a>@load protocols/http/software                        # software.log from HTTP headers
-</span><span id="__span-21-7"><a id="__codelineno-21-7" name="__codelineno-21-7" href="#__codelineno-21-7"></a>@load policy/protocols/conn/community-id-logging     # community_id in conn.log
-</span><span id="__span-21-8"><a id="__codelineno-21-8" name="__codelineno-21-8" href="#__codelineno-21-8"></a>redef LogAscii::use_json = T;                        # JSON logs for jq
-</span><span id="__span-21-9"><a id="__codelineno-21-9" name="__codelineno-21-9" href="#__codelineno-21-9"></a>redef ignore_checksums = T;                          # same effect as -C (offloaded checksums)
-</span><span id="__span-21-10"><a id="__codelineno-21-10" name="__codelineno-21-10" href="#__codelineno-21-10"></a>redef Site::local_nets += { 127.0.0.0/8 };           # what counts as "local" in this lab
+<div class="language-text highlight"><pre><span></span><code><span id="__span-23-1"><a id="__codelineno-23-1" name="__codelineno-23-1" href="#__codelineno-23-1"></a># Practice policy for offline (pcap) forensic processing.
+</span><span id="__span-23-2"><a id="__codelineno-23-2" name="__codelineno-23-2" href="#__codelineno-23-2"></a># Loads selected pieces instead of "local", so the hash lookup over DNS (detect-MHR) is not loaded.
+</span><span id="__span-23-3"><a id="__codelineno-23-3" name="__codelineno-23-3" href="#__codelineno-23-3"></a>@load frameworks/files/hash-all-files                # MD5/SHA1/SHA256 in files.log
+</span><span id="__span-23-4"><a id="__codelineno-23-4" name="__codelineno-23-4" href="#__codelineno-23-4"></a>@load protocols/conn/known-hosts                     # known_hosts.log
+</span><span id="__span-23-5"><a id="__codelineno-23-5" name="__codelineno-23-5" href="#__codelineno-23-5"></a>@load protocols/conn/known-services                  # known_services.log
+</span><span id="__span-23-6"><a id="__codelineno-23-6" name="__codelineno-23-6" href="#__codelineno-23-6"></a>@load protocols/http/software                        # software.log from HTTP headers
+</span><span id="__span-23-7"><a id="__codelineno-23-7" name="__codelineno-23-7" href="#__codelineno-23-7"></a>@load policy/protocols/conn/community-id-logging     # community_id in conn.log
+</span><span id="__span-23-8"><a id="__codelineno-23-8" name="__codelineno-23-8" href="#__codelineno-23-8"></a>redef LogAscii::use_json = T;                        # JSON logs for jq
+</span><span id="__span-23-9"><a id="__codelineno-23-9" name="__codelineno-23-9" href="#__codelineno-23-9"></a>redef ignore_checksums = T;                          # same effect as -C (offloaded checksums)
+</span><span id="__span-23-10"><a id="__codelineno-23-10" name="__codelineno-23-10" href="#__codelineno-23-10"></a>redef Site::local_nets += { 127.0.0.0/8 };           # what counts as "local" in this lab
 </span></code></pre></div>
 <p>Running <code>zeek -r lab.pcap forensic.zeek</code>, even without <code>-C</code>, produced <code>http.log</code>, <code>dns.log</code>, <code>files.log</code> (with SHA-256), <code>known_hosts.log</code> and others in JSON, with <code>community_id</code> in <code>conn.log</code> (actual output). By principle:</p>
 <table>
@@ -18364,9 +18392,9 @@
 <p>First look at <code>weird.log</code>, <code>reporter.log</code> and Zeek's warning messages. If there's <code>bad_TCP_checksum</code> or a "checksum offloading" warning, Zeek discarded packets with bad checksums and couldn't do application-layer analysis (section 2.1's experiment lost <code>http.log</code> the same way). Re-run with <code>-C</code> (or <code>ignore_checksums = T</code>). Also check <code>service</code> and <code>resp_p</code> (80, 8080, 443…) in <code>conn.log</code>: HTTPS (443) lands in <code>ssl.log</code>, not <code>http.log</code>. And confirm the capture actually contains that server's traffic (lesson 1.11's collection points).</p>
 </details>
 <p><strong>Question 2. (Reading fields)</strong> What can you tell from these three <code>http.log</code> lines (selected fields)?</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-22-1"><a id="__codelineno-22-1" name="__codelineno-22-1" href="#__codelineno-22-1"></a>{"uid":"CX1","trans_depth":1,"method":"GET","host":"files.example.com","uri":"/","status_code":200,"user_agent":"Mozilla/5.0 ..."}
-</span><span id="__span-22-2"><a id="__codelineno-22-2" name="__codelineno-22-2" href="#__codelineno-22-2"></a>{"uid":"CX1","trans_depth":2,"method":"GET","host":"files.example.com","uri":"/dl/setup.msi","status_code":200,"resp_mime_types":["application/x-dosexec"]}
-</span><span id="__span-22-3"><a id="__codelineno-22-3" name="__codelineno-22-3" href="#__codelineno-22-3"></a>{"uid":"CX1","trans_depth":3,"method":"POST","host":"files.example.com","uri":"/api/report","status_code":204,"request_body_len":48211}
+<div class="language-text highlight"><pre><span></span><code><span id="__span-24-1"><a id="__codelineno-24-1" name="__codelineno-24-1" href="#__codelineno-24-1"></a>{"uid":"CX1","trans_depth":1,"method":"GET","host":"files.example.com","uri":"/","status_code":200,"user_agent":"Mozilla/5.0 ..."}
+</span><span id="__span-24-2"><a id="__codelineno-24-2" name="__codelineno-24-2" href="#__codelineno-24-2"></a>{"uid":"CX1","trans_depth":2,"method":"GET","host":"files.example.com","uri":"/dl/setup.msi","status_code":200,"resp_mime_types":["application/x-dosexec"]}
+</span><span id="__span-24-3"><a id="__codelineno-24-3" name="__codelineno-24-3" href="#__codelineno-24-3"></a>{"uid":"CX1","trans_depth":3,"method":"POST","host":"files.example.com","uri":"/api/report","status_code":204,"request_body_len":48211}
 </span></code></pre></div>
 <details class="success">
 <summary>Answer and explanation</summary>
@@ -18417,6 +18445,7 @@
 <li>FoxIO, <a href="https://github.com/FoxIO-LLC/ja4">JA4+ repository</a> (the JA4 family and licensing). Chrome's ClientHello extension-order randomisation (early 2023, around Chrome 110) is summarised from published announcements and analyses.</li>
 <li>Team Cymru, Malware Hash Registry (the service used by Zeek's <code>detect-MHR</code> script).</li>
 <li>Richard Bejtlich, <em>The Tao of Network Security Monitoring</em> and <em>The Practice of Network Security Monitoring</em>.</li>
+<li><code>known_devices.log</code> box (section 3, 2026-12-14): Zeek (then Bro) <a href="https://raw.githubusercontent.com/zeek/zeek/v2.6/NEWS">2.6 NEWS</a> ("<code>known_devices.log</code> will no longer be created"), the script directory in the Zeek 9.0.1 Docker image, <code>protocols/conn/mac-logging</code>. <code>dhcp-demo.pcap</code> was built with Python (Scapy) (SHA-256 prefix 9c7a06b4824d3784).</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">About this page</p>

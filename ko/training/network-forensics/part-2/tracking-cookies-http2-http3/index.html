@@ -17723,21 +17723,68 @@
 <li><strong>다중화:</strong> 한 TCP 연결 안에 <strong>스트림</strong>(번호가 붙은 요청·응답 한 쌍)이 여러 개 동시에 오갑니다. 클라이언트가 연 스트림은 홀수 번호(1, 3, 5, …)입니다.</li>
 <li><strong>TLS:</strong> 표준상 필수는 아니지만, 브라우저는 <strong>TLS 위에서만</strong> HTTP/2를 씁니다. 평문 HTTP/2(h2c)는 서버끼리나 도구에서나 볼 수 있어요.</li>
 </ul>
+<div class="admonition info">
+<p class="admonition-title">[변경됨] 스트림 우선순위: RFC 7540 방식에서 RFC 9218로 (확인: 2026-12-14)</p>
+<p>HTTP/2는 처음부터 스트림마다 <strong>우선순위</strong>를 매겨, 더 중요한 자료를 먼저 받을 수 있게 했어요. 첫 HTTP/2 표준(RFC 7540, 2015)의 방식은 스트림마다 <strong>가중치(weight)</strong>​와 <strong>의존 관계</strong>(어느 스트림 뒤에 올지)를 HEADERS 프레임이나 PRIORITY 프레임에 담는 것이었어요.</p>
+<p>이 방식은 복잡하고 제대로 따르는 서버가 적어서, 2022년의 개정 표준 <strong>RFC 9113이 폐기(deprecated)</strong>​했어요. 프레임 안의 자리는 호환을 위해 남아 있지만 이제 뜻은 없어요. 대신 같은 해 <strong>RFC 9218(Extensible Priorities)</strong>​이 나왔어요.</p>
+<ul>
+<li>보통 헤더 <code>priority</code>로 보내요. <code>u</code>는 급한 정도(0~7, 작을수록 급함, 기본 3), <code>i</code>는 조금씩 받아도 바로 쓸 수 있는지(기본 거짓)예요. 기본값과 같으면 생략해요.</li>
+<li>요청을 보낸 뒤 바꾸려면 PRIORITY_UPDATE 프레임(HTTP/2는 형식 번호 0x10, HTTP/3는 0xF0700)을 써요.</li>
+<li>HTTP/1.1, HTTP/2, HTTP/3에서 같은 헤더라, 버전이 달라도 읽는 법이 같아요.</li>
+</ul>
+<p><strong>직접 해 봤어요.</strong> 헤드리스 Chromium 158로 연습용 HTTP/2 서버(Node.js 22, <code>shop.example</code>을 루프백으로 연결)의 페이지를 열었어요. 페이지는 스타일시트, 스크립트, 이미지 두 장, <code>fetch()</code> 요청 하나를 불러요. 루프백을 캡처하고, Chromium이 <code>SSLKEYLOGFILE</code>로 남긴 키로 풀었어요. tshark 4.2.2에는 <code>priority</code> 헤더만 뽑는 필드가 없어서(<code>http2.headers.priority</code>는 "유효하지 않은 필드"였어요), 헤더 이름과 값을 짝으로 뽑아 <code>awk</code>로 맞췄어요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcapng<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.header.name == "priority"'</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-T<span class="w"> </span>fields<span class="w"> </span>-E<span class="w"> </span><span class="nv">aggregator</span><span class="o">=</span><span class="s1">'|'</span><span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.header.name<span class="w"> </span>-e<span class="w"> </span>http2.header.value<span class="w"> </span><span class="p">|</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>awk<span class="w"> </span>-F<span class="s1">'\t'</span><span class="w"> </span><span class="s1">'{split($2,n,"|"); split($3,v,"|");</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s1">    for(i in n){if(n[i]==":path")p=v[i]; if(n[i]=="priority")q=v[i]} print $1, p, "priority: " q}'</span>
+</span></code></pre></div>
+<p><strong>(직접 실행 결과)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>1 / priority: u=0, i
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>3 /a.css priority: u=0
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>5 /app.js priority: u=1
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>7 /hero.png priority: u=2, i
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>9 /api/cart priority: u=1, i
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>11 /below.png priority: i
+</span></code></pre></div>
+<p>마지막 줄은 <code>u</code>가 없어요. 기본값 3이라 생략한 거예요. 같은 요청의 HEADERS 프레임에서 <strong>옛 자리</strong>도 봤어요.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcapng<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.type == 1 &amp;&amp; tcp.dstport == 8443'</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>-T<span class="w"> </span>fields<span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.headers.weight<span class="w"> </span>-e<span class="w"> </span>http2.exclusive<span class="w"> </span>-e<span class="w"> </span>http2.stream_dependency
+</span></code></pre></div>
+<ul>
+<li><code>tcp.dstport == 8443</code>: 서버 쪽으로 가는 프레임, 즉 요청만 골라요.</li>
+<li>열은 차례로 스트림 번호, 가중치, 배타 여부, 의존하는 스트림이에요.</li>
+</ul>
+<p><strong>(직접 실행 결과)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>1   255 True    0
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>3   255 True    0
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>5   219 True    3
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>7   182 True    5
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>9   219 True    0
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>11  146 True    0
+</span></code></pre></div>
+<p>Chromium은 새 헤더와 함께 <strong>옛 가중치와 의존 스트림도 채워</strong> 보냈어요(가중치 칸 255는 실제 가중치 256이에요). 그러니 Wireshark에서 이 칸이 보인다고 서버가 그대로 따랐다는 뜻은 아니에요.</p>
+<p><strong>조사에서의 의미</strong></p>
+<ul>
+<li>키로 푼 HTTP/2·HTTP/3에서 <code>priority</code>는 그 요청이 <strong>무엇을 위한 것인지</strong> 알려 주는 약한 단서예요. 이번 실행에서는 페이지 자체가 <code>u=0, i</code>, 스타일시트 <code>u=0</code>, 스크립트 <code>u=1</code>, 이미지 <code>u=2, i</code>, <code>fetch()</code>가 <code>u=1, i</code>였어요. <code>Sec-Fetch-Dest</code>(2.1강)와 함께 보면 좋아요.</li>
+<li>값을 정하는 건 브라우저예요. 표준은 어떤 자원에 어떤 값을 쓰라고 정하지 않아서, 브라우저와 버전마다 달라요. 값 하나로 "사람이 직접 열었다"고 단정하지 마세요.</li>
+<li>같은 서버에 curl 8.5.0(<code>--http2</code>)으로 요청했더니 <code>priority</code> 헤더가 없었어요. User-Agent는 Chrome인데 같은 버전의 실제 Chrome이 보내는 <code>priority</code>·<code>Sec-Fetch-*</code>가 빠져 있다면, 브라우저를 흉내 낸 프로그램일 수 있다는 <strong>가설</strong>을 세울 수 있어요. 시험용 브라우저로 같은 사이트를 열어 비교한 뒤에 적으세요.</li>
+</ul>
+</div>
 <h3 id="http2-lab">8.2 직접 보기: 키가 없으면 0줄, 있으면 표<a class="headerlink" href="#http2-lab" title="Permanent link">¶</a></h3>
 <p><code>nghttpd</code>에 HTTPS로 두 파일을 요청했습니다. <code>curl</code>은 두 요청을 <strong>한 TCP 연결</strong>에 실었어요.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">SSLKEYLOGFILE</span><span class="o">=</span><span class="nv">$PWD</span>/keys.log<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-k<span class="w"> </span>--http2<span class="w"> </span>-A<span class="w"> </span><span class="s2">"Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Cookie: _ga=GA1.1.1234567890.1793500000"</span><span class="w"> </span>https://127.0.0.1:8445/index.html<span class="w"> </span>https://127.0.0.1:8445/report.txt
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">SSLKEYLOGFILE</span><span class="o">=</span><span class="nv">$PWD</span>/keys.log<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-k<span class="w"> </span>--http2<span class="w"> </span>-A<span class="w"> </span><span class="s2">"Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Cookie: _ga=GA1.1.1234567890.1793500000"</span><span class="w"> </span>https://127.0.0.1:8445/index.html<span class="w"> </span>https://127.0.0.1:8445/report.txt
 </span></code></pre></div>
 <p>세션 키 없이 tshark에 <code>http2</code>를 걸자 <strong>0줄</strong>이었습니다. 내용이 모두 TLS로 암호화돼 있으니까요. <code>SSLKEYLOGFILE</code>로 남긴 키를 주면 이렇게 됩니다.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcap<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.type == 1'</span><span class="w"> </span>-T<span class="w"> </span>fields<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span>-e<span class="w"> </span>tcp.stream<span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.headers.method<span class="w"> </span>-e<span class="w"> </span>http2.headers.path<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span>-e<span class="w"> </span>http2.headers.authority<span class="w"> </span>-e<span class="w"> </span>http2.headers.user_agent<span class="w"> </span>-e<span class="w"> </span>http2.headers.status
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcap<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.type == 1'</span><span class="w"> </span>-T<span class="w"> </span>fields<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span>-e<span class="w"> </span>tcp.stream<span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.headers.method<span class="w"> </span>-e<span class="w"> </span>http2.headers.path<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span>-e<span class="w"> </span>http2.headers.authority<span class="w"> </span>-e<span class="w"> </span>http2.headers.user_agent<span class="w"> </span>-e<span class="w"> </span>http2.headers.status
 </span></code></pre></div>
 <p><strong>(직접 실행 결과, User-Agent 열 일부 생략)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>0   1   GET /index.html 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>0   1,1                 200
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>0   3   GET /report.txt 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>0   3,3                 200
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>0   1   GET /index.html 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>0   1,1                 200
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>0   3   GET /report.txt 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>0   3,3                 200
 </span></code></pre></div>
 <ul>
 <li><code>http2.type == 1</code>은 HEADERS 프레임(헤더를 실은 프레임)만 고르라는 뜻입니다.</li>
@@ -17746,11 +17793,11 @@
 </ul>
 <p>평문 HTTP/2(h2c)로 보낸 요청을 스트림 따라가기로 보면 맨 앞만 글자이고 나머지는 이진 데이터였습니다.</p>
 <p><strong>(직접 실행 결과, 앞부분)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>PRI * HTTP/2.0
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>SM
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>..............d.....................&gt;...
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>PRI * HTTP/2.0
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>SM
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>..............d.....................&gt;...
 </span></code></pre></div>
 <p><code>PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n</code>은 클라이언트가 HTTP/2를 시작한다는 <strong>고정된 시작 문자열</strong>(connection preface)입니다. 이 문자열이 보이면 HTTP/2 평문 연결이고, 그 뒤의 헤더는 HPACK으로 압축돼 사람이 읽을 수 없어요. Wireshark가 해석하게 하려면 그 포트를 HTTP/2로 지정합니다(<code>-d tcp.port==8446,http2</code>). 그렇게 하자 <code>GET /index.html</code>과 <code>200</code>이 바로 나왔습니다​<strong>(직접 실행 결과)</strong>.</p>
 <div class="admonition info">
@@ -17789,7 +17836,12 @@
 <li>마케팅 쿠키는 밀리초 시각을 씁니다. <strong>[변경됨]</strong> 수명은 예전 자료와 달라졌고, 공개 목록끼리도 맞지 않으니 확인이 필요합니다.</li>
 <li><strong>[변경됨]</strong> 브라우저가 쿠키 수명을 자릅니다(Chrome 400일, Safari 7일). 첫 방문 시각의 상한은 브라우저에 달려 있습니다.</li>
 <li>HTTP/2는 이진 형식, HPACK, 의사 헤더, 다중화입니다. 키 없이는 0줄, 세션 키로 풀자 TCP 연결 하나에 HTTP/2 스트림 1과 3이 보였습니다. 평문은 <code>PRI * HTTP/2.0</code>으로 시작합니다.</li>
-<li><strong>[변경됨]</strong> 서버 푸시는 Chrome 106과 Firefox에서 제거됐습니다. <strong>[보충]</strong> 정확히는 Chrome 106과 Firefox 132(2024)에서 기본으로 꺼졌고, 설정이 다시 켜져 있지 않은지 확인합니다.</li>
+<li>
+<p><strong>[변경됨]</strong> 서버 푸시는 Chrome 106과 Firefox에서 제거됐습니다. <strong>[보충]</strong> 정확히는 Chrome 106과 Firefox 132(2024)에서 기본으로 꺼졌고, 설정이 다시 켜져 있지 않은지 확인합니다.</p>
+</li>
+<li>
+<p><strong>[변경됨]</strong> HTTP/2의 옛 스트림 우선순위(가중치·의존 관계)는 RFC 9113에서 폐기되고, <code>priority</code> 헤더(RFC 9218, <code>u</code>·<code>i</code>)로 바뀌었습니다. Chromium 158은 둘 다 보냈고, curl 8.5.0은 <code>priority</code>를 보내지 않았어요.</p>
+</li>
 <li>HTTP/3는 UDP 443의 QUIC 위에서 거의 모든 것을 암호화합니다. 내용은 끝점 기록이나 세션 키로만 봅니다.</li>
 </ul>
 <h2 id="review">복습 문제<a class="headerlink" href="#review" title="Permanent link">¶</a></h2>
@@ -17847,6 +17899,7 @@
 <li>Mozilla, Firefox 132 개발자 릴리스 노트와 버그 1915848 "Pref off HTTP/2 push"(2026-12-10 검색 결과로 확인). Firefox 132에서 기본 비활성.</li>
 <li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc9113">RFC 9113: HTTP/2</a>(3.4절 연결 시작 문자열, 5절 스트림), <a href="https://www.rfc-editor.org/rfc/rfc7541">RFC 7541: HPACK</a>, <a href="https://www.rfc-editor.org/rfc/rfc9114">RFC 9114: HTTP/3</a>, <a href="https://www.rfc-editor.org/rfc/rfc9204">RFC 9204: QPACK</a>, <a href="https://www.rfc-editor.org/rfc/rfc9000">RFC 9000: QUIC</a>, <a href="https://www.rfc-editor.org/rfc/rfc8297">RFC 8297: 103 Early Hints</a>.</li>
 <li>마케팅 쿠키의 수명은 여러 사이트의 쿠키 공개 목록(2026-11-05 검색)에서 13개월과 6개월로 엇갈렸습니다. 업체의 현재 공식 안내를 확인하세요.</li>
+<li>우선순위 상자(8.1절, 2026-12-14): Chromium 158(Playwright 헤드리스, <code>SSLKEYLOGFILE</code>), Node.js 22 <code>http2</code> 서버, curl 8.5.0, tshark 4.2.2. IETF <a href="https://www.rfc-editor.org/rfc/rfc9218">RFC 9218: Extensible Prioritization Scheme for HTTP</a>(<code>priority</code> 헤더, PRIORITY_UPDATE), <a href="https://www.rfc-editor.org/rfc/rfc9113">RFC 9113</a> 5.3절(옛 우선순위 폐기).</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">이 페이지에 대하여</p>

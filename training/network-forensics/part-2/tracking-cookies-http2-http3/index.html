@@ -17723,21 +17723,68 @@
 <li><strong>Multiplexing:</strong> several <strong>streams</strong> (numbered request/response pairs) travel simultaneously in one TCP connection. Streams opened by the client have odd numbers (1, 3, 5, …).</li>
 <li><strong>TLS:</strong> not mandatory by the standard, but browsers use HTTP/2 <strong>only over TLS</strong>. Cleartext HTTP/2 (h2c) appears only between servers or in tools.</li>
 </ul>
+<div class="admonition info">
+<p class="admonition-title">[Changed] Stream priority: from the RFC 7540 scheme to RFC 9218 (checked 2026-12-14)</p>
+<p>From the start, HTTP/2 let clients give each stream a <strong>priority</strong> so that more important content could arrive first. The original HTTP/2 standard (RFC 7540, 2015) did this with a <strong>weight</strong> and a <strong>dependency</strong> (which stream this one should follow) for each stream, carried in HEADERS or PRIORITY frames.</p>
+<p>That scheme was complex and few servers followed it properly, so the 2022 revision, <strong>RFC 9113, deprecated it</strong>. The fields are still in the frames for compatibility, but they no longer mean anything. In its place, the same year brought <strong>RFC 9218 (Extensible Priorities)</strong>.</p>
+<ul>
+<li>It's sent as an ordinary <code>priority</code> header. <code>u</code> is urgency (0 to 7, lower is more urgent, default 3) and <code>i</code> says whether the response is usable in pieces (default false). Values equal to the default are left out.</li>
+<li>To change a priority after the request has gone, the client sends a PRIORITY_UPDATE frame (type 0x10 in HTTP/2, 0xF0700 in HTTP/3).</li>
+<li>It's the same header in HTTP/1.1, HTTP/2 and HTTP/3, so you read it the same way whatever the version.</li>
+</ul>
+<p><strong>I tried it.</strong> I opened a page on a practice HTTP/2 server (Node.js 22, with <code>shop.example</code> mapped to loopback) in headless Chromium 158. The page loads a stylesheet, a script, two images and one <code>fetch()</code> request. I captured loopback and decrypted it with the keys Chromium wrote to <code>SSLKEYLOGFILE</code>. tshark 4.2.2 has no field for the <code>priority</code> header alone (<code>http2.headers.priority</code> came back as an invalid field), so I pulled header names and values as pairs and matched them up with <code>awk</code>.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcapng<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.header.name == "priority"'</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-T<span class="w"> </span>fields<span class="w"> </span>-E<span class="w"> </span><span class="nv">aggregator</span><span class="o">=</span><span class="s1">'|'</span><span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.header.name<span class="w"> </span>-e<span class="w"> </span>http2.header.value<span class="w"> </span><span class="p">|</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>awk<span class="w"> </span>-F<span class="s1">'\t'</span><span class="w"> </span><span class="s1">'{split($2,n,"|"); split($3,v,"|");</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="s1">    for(i in n){if(n[i]==":path")p=v[i]; if(n[i]=="priority")q=v[i]} print $1, p, "priority: " q}'</span>
+</span></code></pre></div>
+<p><strong>(Actual output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>1 / priority: u=0, i
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>3 /a.css priority: u=0
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>5 /app.js priority: u=1
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>7 /hero.png priority: u=2, i
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>9 /api/cart priority: u=1, i
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>11 /below.png priority: i
+</span></code></pre></div>
+<p>The last line has no <code>u</code>: it's the default of 3, so it was left out. I also looked at the <strong>old fields</strong> in the same requests' HEADERS frames.</p>
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcapng<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.type == 1 &amp;&amp; tcp.dstport == 8443'</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w">  </span>-T<span class="w"> </span>fields<span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.headers.weight<span class="w"> </span>-e<span class="w"> </span>http2.exclusive<span class="w"> </span>-e<span class="w"> </span>http2.stream_dependency
+</span></code></pre></div>
+<ul>
+<li><code>tcp.dstport == 8443</code>: only frames heading to the server, that is, the requests.</li>
+<li>The columns are stream number, weight, exclusive flag and the stream it depends on.</li>
+</ul>
+<p><strong>(Actual output)</strong></p>
+<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>1   255 True    0
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>3   255 True    0
+</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>5   219 True    3
+</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>7   182 True    5
+</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>9   219 True    0
+</span><span id="__span-9-6"><a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>11  146 True    0
+</span></code></pre></div>
+<p>Chromium <strong>still fills in the old weight and dependency</strong> alongside the new header (a weight field of 255 means an actual weight of 256). So seeing these fields in Wireshark doesn't mean the server acted on them.</p>
+<p><strong>What it means for investigations</strong></p>
+<ul>
+<li>In decrypted HTTP/2 or HTTP/3, <code>priority</code> is a weak clue to <strong>what a request was for</strong>. In this run the page itself was <code>u=0, i</code>, the stylesheet <code>u=0</code>, the script <code>u=1</code>, images <code>u=2, i</code> and the <code>fetch()</code> call <code>u=1, i</code>. It pairs well with <code>Sec-Fetch-Dest</code> (lesson 2.1).</li>
+<li>The browser picks the values. The standard doesn't say which value goes with which kind of resource, so they vary by browser and version. Don't conclude "a person opened this" from one value.</li>
+<li>A request to the same server from curl 8.5.0 (<code>--http2</code>) had no <code>priority</code> header. If the User-Agent says Chrome but the request lacks the <code>priority</code> and <code>Sec-Fetch-*</code> headers that the same version of real Chrome sends, that supports a <strong>hypothesis</strong> that a program is imitating a browser. Compare against a test browser opening the same site before you write it down.</li>
+</ul>
+</div>
 <h3 id="http2-lab">8.2 Seeing it: zero lines without keys, a table with them<a class="headerlink" href="#http2-lab" title="Permanent link">¶</a></h3>
 <p>I requested two files from <code>nghttpd</code> over HTTPS. <code>curl</code> put both requests on <strong>one TCP connection</strong>.</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="nv">SSLKEYLOGFILE</span><span class="o">=</span><span class="nv">$PWD</span>/keys.log<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-k<span class="w"> </span>--http2<span class="w"> </span>-A<span class="w"> </span><span class="s2">"Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"</span><span class="w"> </span><span class="se">\</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Cookie: _ga=GA1.1.1234567890.1793500000"</span><span class="w"> </span>https://127.0.0.1:8445/index.html<span class="w"> </span>https://127.0.0.1:8445/report.txt
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="nv">SSLKEYLOGFILE</span><span class="o">=</span><span class="nv">$PWD</span>/keys.log<span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-k<span class="w"> </span>--http2<span class="w"> </span>-A<span class="w"> </span><span class="s2">"Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0"</span><span class="w"> </span><span class="se">\</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="w">  </span>-H<span class="w"> </span><span class="s2">"Cookie: _ga=GA1.1.1234567890.1793500000"</span><span class="w"> </span>https://127.0.0.1:8445/index.html<span class="w"> </span>https://127.0.0.1:8445/report.txt
 </span></code></pre></div>
 <p>Applying <code>http2</code> in tshark without session keys gave <strong>zero lines</strong>: everything was encrypted with TLS. Given the keys written via <code>SSLKEYLOGFILE</code>:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcap<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.type == 1'</span><span class="w"> </span>-T<span class="w"> </span>fields<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="w">  </span>-e<span class="w"> </span>tcp.stream<span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.headers.method<span class="w"> </span>-e<span class="w"> </span>http2.headers.path<span class="w"> </span><span class="se">\</span>
-</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="w">  </span>-e<span class="w"> </span>http2.headers.authority<span class="w"> </span>-e<span class="w"> </span>http2.headers.user_agent<span class="w"> </span>-e<span class="w"> </span>http2.headers.status
+<div class="language-bash highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>tshark<span class="w"> </span>-n<span class="w"> </span>-r<span class="w"> </span>h2.pcap<span class="w"> </span>-o<span class="w"> </span>tls.keylog_file:keys.log<span class="w"> </span>-Y<span class="w"> </span><span class="s1">'http2.type == 1'</span><span class="w"> </span>-T<span class="w"> </span>fields<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="w">  </span>-e<span class="w"> </span>tcp.stream<span class="w"> </span>-e<span class="w"> </span>http2.streamid<span class="w"> </span>-e<span class="w"> </span>http2.headers.method<span class="w"> </span>-e<span class="w"> </span>http2.headers.path<span class="w"> </span><span class="se">\</span>
+</span><span id="__span-11-3"><a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="w">  </span>-e<span class="w"> </span>http2.headers.authority<span class="w"> </span>-e<span class="w"> </span>http2.headers.user_agent<span class="w"> </span>-e<span class="w"> </span>http2.headers.status
 </span></code></pre></div>
 <p><strong>(Actual output, User-Agent column partly trimmed)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>0   1   GET /index.html 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>0   1,1                 200
-</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>0   3   GET /report.txt 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
-</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>0   3,3                 200
+<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>0   1   GET /index.html 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
+</span><span id="__span-12-2"><a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>0   1,1                 200
+</span><span id="__span-12-3"><a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>0   3   GET /report.txt 127.0.0.1:8445  Mozilla/5.0 (X11; Linux x86_64; rv:140.0) ...
+</span><span id="__span-12-4"><a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>0   3,3                 200
 </span></code></pre></div>
 <ul>
 <li><code>http2.type == 1</code> selects only HEADERS frames (frames carrying headers).</li>
@@ -17746,11 +17793,11 @@
 </ul>
 <p>Following the stream of a request sent in cleartext HTTP/2 (h2c), only the very beginning was text and the rest was binary.</p>
 <p><strong>(Actual output, beginning)</strong></p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>PRI * HTTP/2.0
-</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>
-</span><span id="__span-9-3"><a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>SM
-</span><span id="__span-9-4"><a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>
-</span><span id="__span-9-5"><a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>..............d.....................&gt;...
+<div class="language-text highlight"><pre><span></span><code><span id="__span-13-1"><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a>PRI * HTTP/2.0
+</span><span id="__span-13-2"><a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>
+</span><span id="__span-13-3"><a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>SM
+</span><span id="__span-13-4"><a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a>
+</span><span id="__span-13-5"><a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>..............d.....................&gt;...
 </span></code></pre></div>
 <p><code>PRI * HTTP/2.0\r\n\r\nSM\r\n\r\n</code> is the <strong>fixed opening string</strong> (connection preface) with which a client starts HTTP/2. If you see it, it's a cleartext HTTP/2 connection, and the headers after it are HPACK-compressed and unreadable. To have Wireshark dissect it, designate the port as HTTP/2 (<code>-d tcp.port==8446,http2</code>); doing so immediately showed <code>GET /index.html</code> and <code>200</code> <strong>(actual output)</strong>.</p>
 <div class="admonition info">
@@ -17789,7 +17836,12 @@
 <li>Marketing cookies use millisecond times. <strong>[Changed]</strong> Lifetimes differ from older material, and published lists disagree, so check.</li>
 <li><strong>[Changed]</strong> Browsers cap cookie lifetimes (Chrome 400 days, Safari 7 days). The upper bound on first-visit times depends on the browser.</li>
 <li>HTTP/2 is binary framing, HPACK, pseudo-headers and multiplexing. Without keys, zero lines; with session keys, HTTP/2 streams 1 and 3 appeared inside one TCP connection. Cleartext starts with <code>PRI * HTTP/2.0</code>.</li>
-<li><strong>[Changed]</strong> Server push has been removed from Chrome 106 and Firefox. <strong>[Supplement]</strong> Strictly, it was switched off by default in Chrome 106 and Firefox 132 (2024); check that a setting hasn't turned it back on.</li>
+<li>
+<p><strong>[Changed]</strong> Server push has been removed from Chrome 106 and Firefox. <strong>[Supplement]</strong> Strictly, it was switched off by default in Chrome 106 and Firefox 132 (2024); check that a setting hasn't turned it back on.</p>
+</li>
+<li>
+<p><strong>[Changed]</strong> HTTP/2's old stream priorities (weight and dependency) were deprecated in RFC 9113 and replaced by the <code>priority</code> header (RFC 9218, <code>u</code> and <code>i</code>). Chromium 158 sent both; curl 8.5.0 sent no <code>priority</code>.</p>
+</li>
 <li>HTTP/3 encrypts almost everything over QUIC on UDP 443. Content is visible only through endpoint records or session keys.</li>
 </ul>
 <h2 id="review">Review questions<a class="headerlink" href="#review" title="Permanent link">¶</a></h2>
@@ -17847,6 +17899,7 @@
 <li>Mozilla, Firefox 132 release notes for developers and bug 1915848, "Pref off HTTP/2 push" (checked through search results on 2026-12-10). Disabled by default in Firefox 132.</li>
 <li>IETF, <a href="https://www.rfc-editor.org/rfc/rfc9113">RFC 9113: HTTP/2</a> (section 3.4 connection preface, section 5 streams), <a href="https://www.rfc-editor.org/rfc/rfc7541">RFC 7541: HPACK</a>, <a href="https://www.rfc-editor.org/rfc/rfc9114">RFC 9114: HTTP/3</a>, <a href="https://www.rfc-editor.org/rfc/rfc9204">RFC 9204: QPACK</a>, <a href="https://www.rfc-editor.org/rfc/rfc9000">RFC 9000: QUIC</a>, <a href="https://www.rfc-editor.org/rfc/rfc8297">RFC 8297: 103 Early Hints</a>.</li>
 <li>Marketing cookie lifetimes disagreed between published cookie lists on several sites (13 months versus 6 months, search on 2026-11-05). Check the vendor's current official documentation.</li>
+<li>Priority box (section 8.1, 2026-12-14): Chromium 158 (Playwright headless, <code>SSLKEYLOGFILE</code>), a Node.js 22 <code>http2</code> server, curl 8.5.0, tshark 4.2.2. IETF <a href="https://www.rfc-editor.org/rfc/rfc9218">RFC 9218: Extensible Prioritization Scheme for HTTP</a> (<code>priority</code> header, PRIORITY_UPDATE), <a href="https://www.rfc-editor.org/rfc/rfc9113">RFC 9113</a> section 5.3 (old priorities deprecated).</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">About this page</p>
