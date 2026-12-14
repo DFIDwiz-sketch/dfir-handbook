@@ -227,7 +227,7 @@ PC 쪽에서 확인하려면 신뢰 목록에 회사 루트가 있는지 봐요.
 PS C:\> Get-ChildItem Cert:\LocalMachine\Root | ? Subject -like '*Inspection*' | ft Subject,NotBefore,Thumbprint
 Subject                      NotBefore              Thumbprint
 -------                      ---------              ----------
-CN=Corp TLS Inspection CA    2023-12-14 오후 2:22   9F3C...E1A7
+CN=Corp TLS Inspection CA    2023-12-14 오후 2:22:35  9F3C...E1A7
 ```
 
 ### 5.3 선 위의 모습: 두 구간의 지문 { #lab-two-legs }

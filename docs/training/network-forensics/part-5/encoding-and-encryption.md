@@ -133,7 +133,7 @@ A cipher's strength comes down to two things: **the strength of the algorithm** 
 
 A good cipher, on the other hand, **stays secure even when the algorithm is public**. This is known as **Kerckhoffs's principle**, after Auguste Kerckhoffs, who set it out in the late 19th century. Widely used algorithms such as AES, ChaCha20 and RSA are all public, and because so many people have tried hard to break them, they're actually more trustworthy for it. The only secret is **the key**.
 
-**The key.** Key strength comes from **length and randomness**. A 128-bit key has 2^128 possible values, so trying them all isn't realistic. But when a key is derived from a password a person chose, the real randomness is far lower (just as we cracked a WPA2 PSK with a dictionary attack in Lesson 4.6). When two different keys produce the same output, that's a **collision**.
+**The key.** Key strength comes from **length and randomness**. A 128-bit key has 2^128 possible values, so trying them all isn't realistic. But when a key is derived from a password a person chose, the real randomness is far lower (that's what the WPA2 PSK dictionary attack in Lesson 4.7 relies on; Lesson 4.6 section 8.7 ran the same check for a single candidate). When two different keys produce the same output, that's a **collision**.
 
 **Entropy.** Well-encrypted output should be **indistinguishable from random data**. Any repetition or bias in it is a weakness. Measuring the **entropy** of the byte distribution (bits per byte, maximum 8.0) gives you a feel for whether you're looking at proper encryption or flimsy encoding. Just remember that **compressed data has high entropy too** (section 8.6).
 
@@ -215,7 +215,7 @@ An eavesdropper sees p, g, A and B, but getting a from A means solving the **dis
 
 These days the default is **ECDHE**, which uses **elliptic curves** instead of primes (especially **X25519**). It does the same job with much shorter keys (32 bytes).
 
-**[Note] Precomputation attacks.** Many servers reuse the same DH p and g. In 2015 the **Logjam** research showed that with heavy precomputation for a 512-bit p, an individual connection's a or b could be found in about a minute, and warned that a nation-state could plausibly do the same for the then-common 1024-bit p. That's why finite-field DH now uses 2048-bit or larger groups, or elliptic-curve DH.
+**[Supplement] Precomputation attacks.** Many servers reuse the same DH p and g. In 2015 the **Logjam** research showed that with heavy precomputation for a 512-bit p, an individual connection's a or b could be found in about a minute, and warned that a nation-state could plausibly do the same for the then-common 1024-bit p. That's why finite-field DH now uses 2048-bit or larger groups, or elliptic-curve DH.
 
 ### 7.3 What it means for forensics { #pfs-forensics }
 
@@ -661,8 +661,8 @@ With RSA key transport, **the 256 bytes on the wire** carried the session key, s
 
 - **[Changed] Forward secrecy is mandatory in TLS 1.3.** TLS 1.3 (RFC 8446, 2018) removed RSA key transport and static DH, leaving only ephemeral (EC)DHE. So "decrypt with the server's private key" only works on TLS 1.2-and-earlier connections that used RSA key exchange (Lesson 5.4).
 - **[Changed] Post-quantum hybrid key exchange is now the default.** Major browsers have turned on **X25519MLKEM768**, which combines X25519 with ML-KEM-768, by default (Chrome and Edge 131+, Firefox desktop 132+, Apple operating systems 26+ and others, per Microsoft's December 2026 summary). The aim is to defeat **"harvest now, decrypt later"**, where traffic recorded today is decrypted by a quantum computer later. In packets, the key_share in the Client Hello grows to around 1,200 bytes, so a Client Hello can show up **split across two TCP segments** (Lesson 5.2).
-- **[Note] Revision of the Base64 standard**: an Internet-Draft revising RFC 4648 (draft-josefsson-rfc4648bis) is in progress. The base64url definition (`-`, `_`) is unchanged.
-- **[Note] CyberChef** can do almost everything in this lesson as a recipe (choosing a Base64 alphabet, XOR, XOR brute force, entropy, AES decryption). If you're less comfortable on the command line, see the CyberChef part of Lesson 1.14.
+- **[Supplement] Revision of the Base64 standard**: an Internet-Draft revising RFC 4648 (draft-josefsson-rfc4648bis) is in progress. The base64url definition (`-`, `_`) is unchanged.
+- **[Supplement] CyberChef** can do almost everything in this lesson as a recipe (choosing a Base64 alphabet, XOR, XOR brute force, entropy, AES decryption). If you're less comfortable on the command line, see the CyberChef part of Lesson 1.14.
 
 ## 11. Summary { #summary }
 

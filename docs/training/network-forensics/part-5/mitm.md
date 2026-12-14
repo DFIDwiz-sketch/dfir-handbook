@@ -323,7 +323,7 @@ Pulling this case together, the order of work is:
 - Wireshark Bugzilla, [Bug 6195: Duplicate IP address detection in ARP frames](https://bugs.wireshark.org/bugzilla/show_bug.cgi?id=6195) (discussion of the limits of duplicate-IP detection). Checked: 14 December 2026.
 - RFC 6105, [IPv6 Router Advertisement Guard](https://www.rfc-editor.org/rfc/rfc6105). Checked: 14 December 2026.
 - RFC 5452, [Measures for Making DNS More Resilient against Forged Answers](https://www.rfc-editor.org/rfc/rfc5452) (source port and ID randomisation). Checked: 14 December 2026.
-- In this series: [Lesson 1.11](../part-1/network-evidence-acquisition.md) (evidence acquisition and sensor placement), [Lesson 5.3](tls-profiling.md) (reading TTL, size and timing), Lesson 5.7 (TLS interception).
+- In this series: [Lesson 1.11](../part-1/network-evidence-acquisition.md) (evidence acquisition and sensor placement), [Lesson 5.3](tls-profiling.md) (reading size and timing), [Lesson 5.7](tls-inspection.md) (TLS interception).
 
 !!! note "About this page"
     These are personal study notes, rewritten from a range of learning materials. All output in this lesson is constructed for illustration and was not produced by running anything. The case, names and addresses are hypothetical.

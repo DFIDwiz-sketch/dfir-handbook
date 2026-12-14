@@ -79,6 +79,7 @@ EXPORTER_SECRET <Client Random> <비밀>                                ← 복�
 
 - 두 번째 값은 그 연결 Client Hello의 **Random(32바이트)**&#8203;이에요. Wireshark는 이 값으로 **어느 줄이 어느 연결의 키인지** 짝지어요.
 - TLS 1.2는 한 줄(master secret)이면 되고, TLS 1.3은 핸드셰이크용과 데이터용 비밀이 방향별로 따로 있어서 네 줄이 필요해요. 데이터용 두 줄만 있으면 인증서 등 암호화된 핸드셰이크는 못 보고 데이터만 보여요.
+- 0-RTT(조기 데이터)를 쓴 연결이면 `CLIENT_EARLY_TRAFFIC_SECRET`과 `EARLY_EXPORTER_SECRET` 줄도 생겨요. RFC 9850이 정한 TLS 1.3 이름표는 이 둘까지 모두 일곱 가지예요.
 
 ### 4.2 만드는 법 { #keylog-make }
 
@@ -439,7 +440,7 @@ $ openssl rsa -in pki/c2.key -pubout 2>/dev/null | sha256sum | cut -c1-16; opens
 
 ## 10. 2026년 기준 보충 { #updates-2026 }
 
-- **[변경됨] 키 로그 형식 문서화.** RFC 9850 "The SSLKEYLOGFILE Format for TLS"(2026년 7월, 정보성)가 이름표(TLS 1.3의 다섯 가지, ECH용 `ECH_SECRET`·`ECH_CONFIG` 포함)와 미디어 타입 `application/sslkeylogfile`을 정리했어요. 운영 환경 사용 금지도 명시해요.
+- **[변경됨] 키 로그 형식 문서화.** RFC 9850 "The SSLKEYLOGFILE Format for TLS"(2026년 7월, 정보성)가 이름표(TLS 1.3의 일곱 가지, ECH용 `ECH_SECRET`·`ECH_CONFIG` 포함)와 미디어 타입 `application/sslkeylogfile`을 정리했어요. 운영 환경 사용 금지도 명시해요.
 - **[변경됨] 서버 개인키 방식은 점점 드물어요.** TLS 1.3과 ECDHE가 기본이라, 서버 개인키로 풀리는 연결은 오래된 시스템이나 직접 만든 도구에서만 남아 있어요.
 - **[보충] ECH와 복호화.** ECH를 쓴 연결은 키 로그에 `ECH_SECRET`이 있어야 안쪽 Client Hello(진짜 SNI)까지 볼 수 있어요.
 - **[보충] QUIC(HTTP/3)**&#8203;도 키 로그 파일로 풀 수 있어요. 형식이 같아서 같은 파일을 쓰면 돼요.
