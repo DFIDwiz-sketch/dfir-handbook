@@ -64,9 +64,9 @@ flowchart TD
 
     ---
 
-    SSL/TLS 프로파일링과 복호화, 문서화되지 않은 프로토콜 분석, 조사자의 OPSEC과 위협 인텔리전스, 그리고 종합 조사 실습.
+    SSL/TLS 프로파일링과 복호화, 문서화되지 않은 프로토콜 분석, 조사자의 OPSEC과 위협 인텔리전스, 그리고 종합 조사 실습. (작성 중)
 
-    :octicons-clock-24: 준비 중
+    [:octicons-arrow-right-24: 5부](part-5/index.md)
 
 </div>
 
