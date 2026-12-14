@@ -18,7 +18,7 @@ tags:
 | [5.2강](tls-handshake.md) | TLS 핸드셰이크 읽기: Client/Server Hello, SNI, 인증서, TLS 1.3과 ECH | 게시 |
 | [5.3강](tls-profiling.md) | 암호화된 트래픽 프로파일링: JA3/JA3S·JA4, 크기와 타이밍, 인증서 기록 | 게시 |
 | [5.4강](tls-decryption.md) | TLS 복호화: 서버 개인키, 키 로그 파일, Wireshark·tshark, HTTP/2 | 게시 |
-| 5.5강 | 실습: 클라이언트 핑거프린트로 HTTPS 트래픽 프로파일링 | 준비 중 |
+| [5.5강](lab-tls-profiling.md) | 실습: 클라이언트 핑거프린트로 HTTPS 트래픽 프로파일링 | 게시 |
 | 5.6강 | 중간자(MITM) 공격과 흔적: ARP 스푸핑, 포트 스틸링, 먼저 온 UDP 응답 | 준비 중 |
 | 5.7강 | 기업의 TLS 검사: 가로채기 프록시, 인증서 고정, Certificate Transparency | 준비 중 |
 | 5.8강 | 문서화되지 않은 프로토콜 분석: 이상한 HTTP 헤더, XOR, 바이너리 프로토콜 | 준비 중 |
