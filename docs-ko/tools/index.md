@@ -52,8 +52,6 @@ flowchart LR
 -   **[Zimmerman 도구](zimmerman-tools.md)** — 아티팩트마다 파서 하나, Timeline Explorer, 레시피
 -   **[Plaso와 슈퍼 타임라인](plaso-timelines.md)** — log2timeline/psort, 필터링, Timesketch
 
--   **[ARTEX 강좌](artex/index.md)** — 에이전트 구조, 가드레일과 합성 감사 로그를 다루는 SOC 강의 6편
-
 </div>
 
 !!! info "도구 추가하기"

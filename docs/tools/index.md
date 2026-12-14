@@ -52,8 +52,6 @@ flowchart LR
 -   **[Zimmerman tools](zimmerman-tools.md)** — one parser per artifact, Timeline Explorer, cheat recipes
 -   **[Plaso & super-timelines](plaso-timelines.md)** — log2timeline/psort, filtering, Timesketch
 
--   **[ARTEX course](artex/index.md)** — agent architecture, guardrails and six SOC lessons with synthetic audit logs
-
 </div>
 
 !!! info "Adding a tool"
