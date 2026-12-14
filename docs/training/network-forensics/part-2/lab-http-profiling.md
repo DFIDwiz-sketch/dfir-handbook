@@ -58,6 +58,64 @@ Last packet time:    2026-11-02 23:55:02.382120
 
 A full day. Note first that there are packets **from just after midnight to just before midnight**. If HTTP is moving on an office segment in the small hours, who (or what) is sending it?
 
+!!! info "[Supplement] Before you start: see what's in it (`tshark -z io,phs`, checked 2026-12-14)"
+    A pcap you've just received isn't guaranteed to hold only HTTP. Before step 1, a quick look at the **protocol hierarchy statistics** shows what's in the file and how much of each, so you spot things early that you might otherwise miss.
+
+    ```bash
+    tshark -n -r day.pcap -q -z io,phs
+    ```
+
+    - `-q`: don't print a line per packet, just the statistics.
+    - `-z io,phs`: count frames and bytes per layer. Add a filter, as in `-z io,phs,"ip.addr == 10.10.6.14"`, to count only that slice.
+
+    I couldn't regenerate the `day.pcap` result when writing this box, so I'll show how to read it with a small separately built pcap (`phs-demo.pcap`, 148 packets). In it, one PC (`10.10.6.14`) mixes DNS lookups, HTTP on port 80, TLS on 443, HTTP on the unusual port 4444, an unnamed binary protocol on 7443, and NTP.
+
+    **(Actual output, `phs-demo.pcap`)**
+
+    ```text
+    ===================================================================
+    Protocol Hierarchy Statistics
+    Filter: 
+
+    eth                                      frames:148 bytes:10750
+      ip                                     frames:148 bytes:10750
+        udp                                  frames:20 bytes:1728
+          dns                                frames:18 bytes:1548
+          ntp                                frames:2 bytes:180
+        tcp                                  frames:128 bytes:9022
+          http                               frames:20 bytes:2638
+            data-text-lines                  frames:10 bytes:1330
+          tls                                frames:6 bytes:636
+          data                               frames:6 bytes:564
+    ===================================================================
+    ```
+
+    How to read it:
+
+    - **Indentation is the layering.** Each line counts "frames containing that protocol", so a parent is bigger than the sum of its children. Of the 128 `tcp` frames only 32 appear in child lines; the other 96 are TCP frames with **no payload**, such as SYN, ACK and FIN.
+    - **Nothing sits under `tls`.** Without the keys, the HTTP inside isn't visible (lesson 2.3, section 8.2). If a segment is mostly HTTPS, that's how much of it this lab's tshark analysis can't see.
+    - **`data` is payload Wireshark couldn't name.** Home-grown protocols on non-standard ports and encrypted C2 end up here. On a quick pass, it's the first line worth opening.
+    - **Ports aren't shown.** The HTTP on 4444 is lumped into `http` with port 80. tshark 4.2.2 has a **heuristic that recognises HTTP by content, not just port** (`http_tcp`), on by default, so HTTP on an unusual port was still counted as `http`. So don't read "nothing odd in `data`" as "no odd ports". Check ports separately:
+
+    ```bash
+    tshark -n -r phs-demo.pcap -Y 'http.request' -T fields -e ip.dst -e tcp.dstport | sort | uniq -c
+    tshark -n -r phs-demo.pcap -Y 'data' -T fields -e ip.src -e ip.dst -e tcp.dstport | sort | uniq -c
+    ```
+
+    **(Actual output)**
+
+    ```text
+          4 192.0.2.77	4444
+          6 198.51.100.20	80
+
+          3 10.10.6.14	203.0.113.99	7443
+          1 203.0.113.99	10.10.6.14	55000
+          1 203.0.113.99	10.10.6.14	55001
+          1 203.0.113.99	10.10.6.14	55002
+    ```
+
+    Four HTTP requests went **straight to an IP address on port 4444** with no name, and the unnamed binary traffic went back and forth with port 7443 on `203.0.113.99`. Both are worth noting down before you start steps 1 to 5. Think of the protocol hierarchy as a table of contents that tells you **where to look first**, not a verdict.
+
 ```mermaid
 flowchart TD
     Z["Step 0 · Evidence collection<br/>config · logs · cache, combined log"] --> A
@@ -561,6 +619,7 @@ As the last item suggests, the recruitment-site visits may be **an HR matter, no
 - Wireshark, [tshark manual page](https://www.wireshark.org/docs/man-pages/tshark.html) (`-2` two-pass analysis, `--export-objects`), [HTTP display filter fields](https://www.wireshark.org/docs/dfref/h/http.html) (`http.response_in`, `http.request_in`, `http.response_for.uri`). Checked: 2026-12-09.
 - This lab uses lessons 2.1 (request headers), 2.2 (response codes), 2.3 (tracking cookies) and 1.10 (building tables with tshark). See each lesson's references too.
 - GNU, [Gawk manual: time functions](https://www.gnu.org/software/gawk/manual/html_node/Time-Functions.html). `strftime([format [, timestamp [, utc-flag]]])`.
+- Protocol hierarchy box (section 2, 2026-12-14): tshark 4.2.2 (`-z io,phs`; heuristics listed with `tshark -G heuristic-decodes`). `phs-demo.pcap` was built with Python (Scapy) (148 packets, SHA-256 prefix d9b2975faa18a112).
 
 !!! note "About this page"
     A personal study note, rewritten in my own words from several learning resources. The lab procedure and practice pcap are my own, and the scenarios are hypothetical.
