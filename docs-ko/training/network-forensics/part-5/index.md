@@ -15,7 +15,7 @@ tags:
 | 회차 | 주제 | 상태 |
 | --- | --- | --- |
 | [5.1강](encoding-and-encryption.md) | 인코딩과 암호화: Base64, XOR, 대칭·비대칭 암호, Diffie-Hellman과 전방 비밀성 | 게시 |
-| 5.2강 | TLS 핸드셰이크 읽기: Client/Server Hello, SNI, 인증서, TLS 1.3과 ECH | 준비 중 |
+| [5.2강](tls-handshake.md) | TLS 핸드셰이크 읽기: Client/Server Hello, SNI, 인증서, TLS 1.3과 ECH | 게시 |
 | 5.3강 | 암호화된 트래픽 프로파일링: JA3/JA3S·JA4, 크기와 타이밍, 인증서 추출 | 준비 중 |
 | 5.4강 | TLS 복호화: 서버 개인키, 키 로그 파일, Wireshark·tshark, HTTP/2 | 준비 중 |
 | 5.5강 | 실습: 클라이언트 핑거프린트로 HTTPS 트래픽 프로파일링 | 준비 중 |
