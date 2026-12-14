@@ -20,7 +20,7 @@ tags:
 | [5.4](tls-decryption.md) | Decrypting TLS: server private keys, key log files, Wireshark and tshark, HTTP/2 | Published |
 | [5.5](lab-tls-profiling.md) | Lab: profiling HTTPS traffic with client fingerprints | Published |
 | [5.6](mitm.md) | Meddler-in-the-middle attacks and their traces: ARP spoofing, port stealing, first-response-wins UDP | Published |
-| 5.7 | Enterprise TLS inspection: intercepting proxies, certificate pinning, Certificate Transparency | In preparation |
+| [5.7](tls-inspection.md) | Enterprise TLS inspection: intercepting proxies, certificate pinning, Certificate Transparency | Published |
 | 5.8 | Analysing undocumented protocols: odd HTTP headers, XOR, binary protocols | In preparation |
 | 5.9 | Lab: pulling indicators and a command list out of malware traffic | In preparation |
 | 5.10 | Investigator OPSEC: investigation traces the attacker can see, blocking too early | In preparation |
