@@ -207,6 +207,9 @@ A standard setup that lets you run the whole course on one PC (16–32 GB RAM re
 !!! tip "Lab ground rules"
     Every lab runs only inside a **local virtual network** cut off from the internet, using **harmless simulation code**. Sending scans or attack traffic to systems you're not authorised to test can be illegal.
 
+!!! tip "Building it for real"
+    Step-by-step instructions for building this environment in VMware — including end-to-end checks, matching indexes to the course queries and running it on a low-spec PC — are in the [Home SOC Lab Setup Guide](lab-setup.md).
+
 ## 5. Authoring guidelines { #authoring-guide }
 
 ??? note "For authors: standard brief for writing each module's lesson (expand)"
