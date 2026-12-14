@@ -104,6 +104,41 @@ Zeek는 하나의 통합 로그가 아니라, **관찰한 트래픽에 따라 �
 !!! info "[보충] \"매시 정각에 로그를 압축 보관한다\"는 운영 환경의 이야기"
     Zeek는 흔히 기본으로 **매시 정각에** 로그를 보관·압축한다고 설명됩니다. 이건 ZeekControl이나 클러스터로 운영하는 실시간 센서의 기본 동작이에요. 이 실습처럼 `zeek -r`로 pcap을 처리할 때는 회전하지 않고 파일 하나씩만 만듭니다(Zeek 9.0.1에서 `Log::default_rotation_interval`을 출력하니 `0 secs`였습니다). 운영 센서의 로그를 받아 조사한다면 `conn.20:00:00-21:00:00.log.gz`처럼 **시간별로 나뉜 여러 파일**을 함께 봐야 전체 그림이 나옵니다.
 
+!!! warning "[변경됨] `known_devices.log`는 이제 만들어지지 않는다 (확인: 2026-12-14)"
+    예전 자료의 로그 목록에는 "관찰로 만드는 목록" 칸에 `known_devices.log`(관찰된 기기 목록)도 있어요. 하루에 한 번, 본 적 있는 **MAC 주소**를 적는 로그였어요. 이 로그는 스스로 MAC을 모으지 않고 DHCP 스크립트(`known-devices-and-hostnames`)가 넘겨 주는 값을 받아 적었어요.
+
+    Zeek의 전신인 Bro **2.6(2018)**&#8203;에서 DHCP 분석기를 새로 쓰면서 두 스크립트가 함께 빠졌고, 릴리스 노트에 "`known_devices.log`는 더 이상 만들어지지 않는다"고 적혀 있어요. 이번에 Zeek 9.0.1 이미지의 스크립트 폴더를 찾아봐도 이 이름은 없었어요(`policy/protocols/dhcp`에는 `msg-orig`, `software`, `sub-opts`만 있어요). 그래서 이 강의의 표에는 넣지 않았어요.
+
+    지금은 같은 질문("이 IP를 쓴 기기는 무엇인가")에 두 가지로 답해요.
+
+    - **`dhcp.log`(기본):** MAC 주소, 기기가 밝힌 호스트 이름, 받은 IP, 임대 시간이 한 줄에 같이 있어요.
+    - **`protocols/conn/mac-logging`(정책 스크립트):** `conn.log`에 양쪽 MAC(`orig_l2_addr`, `resp_l2_addr`)을 더해요.
+
+    DHCP로 주소를 받고 웹에 접속하는 PC 한 대를 흉내 낸 작은 pcap(`dhcp-demo.pcap`, 직접 조립)으로 돌려 봤어요.
+
+    ```bash
+    zeek -C -r dhcp-demo.pcap protocols/conn/mac-logging LogAscii::use_json=F
+    zeek-cut -d ts mac host_name assigned_addr lease_time msg_types < dhcp.log
+    zeek-cut id.orig_h id.resp_h id.resp_p orig_l2_addr resp_l2_addr < conn.log
+    ```
+
+    **(직접 실행 결과, Zeek 9.0.1)**
+
+    ```text
+    2026-11-04T08:30:00+0000	3c:22:fb:7a:10:44	FIN-LT-07	10.10.8.44	86400.000000	DISCOVER,OFFER,REQUEST,ACK
+    10.10.8.44	198.51.100.20	80	3c:22:fb:7a:10:44	00:1c:7f:00:08:01
+    10.10.8.44	10.10.8.1	67	3c:22:fb:7a:10:44	00:1c:7f:00:08:01
+    0.0.0.0	255.255.255.255	67	3c:22:fb:7a:10:44	ff:ff:ff:ff:ff:ff
+    ```
+
+    `dhcp.log` 한 줄로 "08:30에 MAC `3c:22:fb:7a:10:44`, 이름 `FIN-LT-07`인 기기가 `10.10.8.44`를 하루 동안 받았다"가 나와요. `conn.log`의 웹 연결에도 같은 MAC이 붙어 있어 둘을 이을 수 있어요.
+
+    주의할 점:
+
+    - **MAC은 센서와 같은 구간에서만 기기의 것이에요.** 라우터를 하나 넘으면 `resp_l2_addr`처럼 **게이트웨이의 MAC**이 찍혀요. 위의 `00:1c:7f:00:08:01`은 바깥 서버가 아니라 게이트웨이예요.
+    - **요즘 휴대폰과 노트북은 MAC을 무작위로 바꿔요**(네트워크마다, 또는 주기적으로). 예전처럼 "MAC 하나 = 기기 하나"로 목록을 만들면 같은 기기가 여러 개로 보이거나 놓칠 수 있어요. 호스트 이름, DHCP 클라이언트 지문, 무선 컨트롤러의 인증 기록을 함께 봐요.
+    - 호스트 이름은 기기가 **스스로 밝힌** 값이라 바꿀 수 있어요.
+
 ### 3.1 TSV와 JSON { #tsv-json }
 
 예전에는 **탭으로 구분한(TSV)** 형식이 기본이었고, **지금도 기본값은 TSV**입니다(Zeek 9.0.1에서 `LogAscii::use_json`이 `F`). 하지만 JSON 로그가 널리 쓰이는 흐름이 Zeek에도 와서, 실제 현장에서는 JSON을 아주 많이 만납니다.
@@ -554,6 +589,7 @@ redef Site::local_nets += { 127.0.0.0/8 };           # what counts as "local" in
 - FoxIO, [JA4+ 저장소](https://github.com/FoxIO-LLC/ja4) (JA4 계열과 라이선스). Chrome의 ClientHello 확장 순서 무작위화(2023년 초, Chrome 110 무렵)는 공개된 발표와 분석을 요약했습니다.
 - Team Cymru, Malware Hash Registry (Zeek의 `detect-MHR` 스크립트가 쓰는 서비스).
 - Richard Bejtlich, *The Tao of Network Security Monitoring*, *The Practice of Network Security Monitoring*.
+- `known_devices.log` 상자(3절, 2026-12-14): Zeek(당시 Bro) [2.6 NEWS](https://raw.githubusercontent.com/zeek/zeek/v2.6/NEWS)("`known_devices.log` will no longer be created"), Zeek 9.0.1 Docker 이미지의 스크립트 폴더, `protocols/conn/mac-logging`. `dhcp-demo.pcap`은 Python(Scapy)으로 직접 조립했어요(SHA-256 앞 16자리 9c7a06b4824d3784).
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 연습용 트래픽, 시그니처, 정책 파일, Community ID 계산 코드는 직접 만들었고, 사례는 가상입니다.
