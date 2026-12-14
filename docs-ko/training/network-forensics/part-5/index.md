@@ -22,7 +22,7 @@ tags:
 | [5.6강](mitm.md) | 중간자(MITM) 공격과 흔적: ARP 스푸핑, 포트 스틸링, 먼저 온 UDP 응답 | 게시 |
 | [5.7강](tls-inspection.md) | 기업의 TLS 검사: 가로채기 프록시, 인증서 고정, Certificate Transparency | 게시 |
 | [5.8강](protocol-reversing.md) | 문서화되지 않은 프로토콜 분석: 이상한 HTTP 헤더, XOR, 바이너리 프로토콜 | 게시 |
-| 5.9강 | 실습: 악성코드 통신에서 지표와 명령 목록 뽑기 | 준비 중 |
+| [5.9강](lab-protocol-reversing.md) | 실습: 악성코드 통신에서 지표와 명령 목록 뽑기 | 게시 |
 | 5.10강 | 조사자의 OPSEC: 공격자가 볼 수 있는 조사 흔적, 너무 이른 차단 | 준비 중 |
 | 5.11강 | 위협 인텔리전스와 정보 공유: Pyramid of Pain, ISAC, TLP, MISP·STIX | 준비 중 |
 | 5.12강 | 종합 실습: NetFlow·pcap·TLS 복호화로 사건 재구성 | 준비 중 |
