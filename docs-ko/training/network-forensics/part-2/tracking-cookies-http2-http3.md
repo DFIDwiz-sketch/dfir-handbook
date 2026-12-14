@@ -151,6 +151,64 @@ HTTP/2(RFC 9113)는 메서드, 상태 코드, 헤더의 **뜻**은 HTTP/1.1과 �
 - **다중화:** 한 TCP 연결 안에 **스트림**(번호가 붙은 요청·응답 한 쌍)이 여러 개 동시에 오갑니다. 클라이언트가 연 스트림은 홀수 번호(1, 3, 5, …)입니다.
 - **TLS:** 표준상 필수는 아니지만, 브라우저는 **TLS 위에서만** HTTP/2를 씁니다. 평문 HTTP/2(h2c)는 서버끼리나 도구에서나 볼 수 있어요.
 
+!!! info "[변경됨] 스트림 우선순위: RFC 7540 방식에서 RFC 9218로 (확인: 2026-12-14)"
+    HTTP/2는 처음부터 스트림마다 **우선순위**를 매겨, 더 중요한 자료를 먼저 받을 수 있게 했어요. 첫 HTTP/2 표준(RFC 7540, 2015)의 방식은 스트림마다 **가중치(weight)**&#8203;와 **의존 관계**(어느 스트림 뒤에 올지)를 HEADERS 프레임이나 PRIORITY 프레임에 담는 것이었어요.
+
+    이 방식은 복잡하고 제대로 따르는 서버가 적어서, 2022년의 개정 표준 **RFC 9113이 폐기(deprecated)**&#8203;했어요. 프레임 안의 자리는 호환을 위해 남아 있지만 이제 뜻은 없어요. 대신 같은 해 **RFC 9218(Extensible Priorities)**&#8203;이 나왔어요.
+
+    - 보통 헤더 `priority`로 보내요. `u`는 급한 정도(0~7, 작을수록 급함, 기본 3), `i`는 조금씩 받아도 바로 쓸 수 있는지(기본 거짓)예요. 기본값과 같으면 생략해요.
+    - 요청을 보낸 뒤 바꾸려면 PRIORITY_UPDATE 프레임(HTTP/2는 형식 번호 0x10, HTTP/3는 0xF0700)을 써요.
+    - HTTP/1.1, HTTP/2, HTTP/3에서 같은 헤더라, 버전이 달라도 읽는 법이 같아요.
+
+    **직접 해 봤어요.** 헤드리스 Chromium 158로 연습용 HTTP/2 서버(Node.js 22, `shop.example`을 루프백으로 연결)의 페이지를 열었어요. 페이지는 스타일시트, 스크립트, 이미지 두 장, `fetch()` 요청 하나를 불러요. 루프백을 캡처하고, Chromium이 `SSLKEYLOGFILE`로 남긴 키로 풀었어요. tshark 4.2.2에는 `priority` 헤더만 뽑는 필드가 없어서(`http2.headers.priority`는 "유효하지 않은 필드"였어요), 헤더 이름과 값을 짝으로 뽑아 `awk`로 맞췄어요.
+
+    ```bash
+    tshark -n -r h2.pcapng -o tls.keylog_file:keys.log -Y 'http2.header.name == "priority"' \
+      -T fields -E aggregator='|' -e http2.streamid -e http2.header.name -e http2.header.value |
+      awk -F'\t' '{split($2,n,"|"); split($3,v,"|");
+        for(i in n){if(n[i]==":path")p=v[i]; if(n[i]=="priority")q=v[i]} print $1, p, "priority: " q}'
+    ```
+
+    **(직접 실행 결과)**
+
+    ```text
+    1 / priority: u=0, i
+    3 /a.css priority: u=0
+    5 /app.js priority: u=1
+    7 /hero.png priority: u=2, i
+    9 /api/cart priority: u=1, i
+    11 /below.png priority: i
+    ```
+
+    마지막 줄은 `u`가 없어요. 기본값 3이라 생략한 거예요. 같은 요청의 HEADERS 프레임에서 **옛 자리**도 봤어요.
+
+    ```bash
+    tshark -n -r h2.pcapng -o tls.keylog_file:keys.log -Y 'http2.type == 1 && tcp.dstport == 8443' \
+      -T fields -e http2.streamid -e http2.headers.weight -e http2.exclusive -e http2.stream_dependency
+    ```
+
+    - `tcp.dstport == 8443`: 서버 쪽으로 가는 프레임, 즉 요청만 골라요.
+    - 열은 차례로 스트림 번호, 가중치, 배타 여부, 의존하는 스트림이에요.
+
+    **(직접 실행 결과)**
+
+    ```text
+    1	255	True	0
+    3	255	True	0
+    5	219	True	3
+    7	182	True	5
+    9	219	True	0
+    11	146	True	0
+    ```
+
+    Chromium은 새 헤더와 함께 **옛 가중치와 의존 스트림도 채워** 보냈어요(가중치 칸 255는 실제 가중치 256이에요). 그러니 Wireshark에서 이 칸이 보인다고 서버가 그대로 따랐다는 뜻은 아니에요.
+
+    **조사에서의 의미**
+
+    - 키로 푼 HTTP/2·HTTP/3에서 `priority`는 그 요청이 **무엇을 위한 것인지** 알려 주는 약한 단서예요. 이번 실행에서는 페이지 자체가 `u=0, i`, 스타일시트 `u=0`, 스크립트 `u=1`, 이미지 `u=2, i`, `fetch()`가 `u=1, i`였어요. `Sec-Fetch-Dest`(2.1강)와 함께 보면 좋아요.
+    - 값을 정하는 건 브라우저예요. 표준은 어떤 자원에 어떤 값을 쓰라고 정하지 않아서, 브라우저와 버전마다 달라요. 값 하나로 "사람이 직접 열었다"고 단정하지 마세요.
+    - 같은 서버에 curl 8.5.0(`--http2`)으로 요청했더니 `priority` 헤더가 없었어요. User-Agent는 Chrome인데 같은 버전의 실제 Chrome이 보내는 `priority`·`Sec-Fetch-*`가 빠져 있다면, 브라우저를 흉내 낸 프로그램일 수 있다는 **가설**을 세울 수 있어요. 시험용 브라우저로 같은 사이트를 열어 비교한 뒤에 적으세요.
+
 ### 8.2 직접 보기: 키가 없으면 0줄, 있으면 표 { #http2-lab }
 
 `nghttpd`에 HTTPS로 두 파일을 요청했습니다. `curl`은 두 요청을 **한 TCP 연결**에 실었어요.
@@ -234,6 +292,8 @@ HTTP/3(RFC 9114, 2022)는 HTTP/2의 생각을 **QUIC**(RFC 9000) 위로 옮긴 �
 - **[변경됨]** 브라우저가 쿠키 수명을 자릅니다(Chrome 400일, Safari 7일). 첫 방문 시각의 상한은 브라우저에 달려 있습니다.
 - HTTP/2는 이진 형식, HPACK, 의사 헤더, 다중화입니다. 키 없이는 0줄, 세션 키로 풀자 TCP 연결 하나에 HTTP/2 스트림 1과 3이 보였습니다. 평문은 `PRI * HTTP/2.0`으로 시작합니다.
 - **[변경됨]** 서버 푸시는 Chrome 106과 Firefox에서 제거됐습니다. **[보충]** 정확히는 Chrome 106과 Firefox 132(2024)에서 기본으로 꺼졌고, 설정이 다시 켜져 있지 않은지 확인합니다.
+
+- **[변경됨]** HTTP/2의 옛 스트림 우선순위(가중치·의존 관계)는 RFC 9113에서 폐기되고, `priority` 헤더(RFC 9218, `u`·`i`)로 바뀌었습니다. Chromium 158은 둘 다 보냈고, curl 8.5.0은 `priority`를 보내지 않았어요.
 - HTTP/3는 UDP 443의 QUIC 위에서 거의 모든 것을 암호화합니다. 내용은 끝점 기록이나 세션 키로만 봅니다.
 
 ## 복습 문제 { #review }
@@ -292,6 +352,7 @@ HTTP/3(RFC 9114, 2022)는 HTTP/2의 생각을 **QUIC**(RFC 9000) 위로 옮긴 �
 - Mozilla, Firefox 132 개발자 릴리스 노트와 버그 1915848 "Pref off HTTP/2 push"(2026-12-10 검색 결과로 확인). Firefox 132에서 기본 비활성.
 - IETF, [RFC 9113: HTTP/2](https://www.rfc-editor.org/rfc/rfc9113)(3.4절 연결 시작 문자열, 5절 스트림), [RFC 7541: HPACK](https://www.rfc-editor.org/rfc/rfc7541), [RFC 9114: HTTP/3](https://www.rfc-editor.org/rfc/rfc9114), [RFC 9204: QPACK](https://www.rfc-editor.org/rfc/rfc9204), [RFC 9000: QUIC](https://www.rfc-editor.org/rfc/rfc9000), [RFC 8297: 103 Early Hints](https://www.rfc-editor.org/rfc/rfc8297).
 - 마케팅 쿠키의 수명은 여러 사이트의 쿠키 공개 목록(2026-11-05 검색)에서 13개월과 6개월로 엇갈렸습니다. 업체의 현재 공식 안내를 확인하세요.
+- 우선순위 상자(8.1절, 2026-12-14): Chromium 158(Playwright 헤드리스, `SSLKEYLOGFILE`), Node.js 22 `http2` 서버, curl 8.5.0, tshark 4.2.2. IETF [RFC 9218: Extensible Prioritization Scheme for HTTP](https://www.rfc-editor.org/rfc/rfc9218)(`priority` 헤더, PRIORITY_UPDATE), [RFC 9113](https://www.rfc-editor.org/rfc/rfc9113) 5.3절(옛 우선순위 폐기).
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 쿠키 값과 실험 트래픽은 직접 만들었고, 사례는 가상입니다.

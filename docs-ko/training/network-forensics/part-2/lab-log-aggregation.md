@@ -374,6 +374,46 @@ attempts 41  intervals 40  mean 600.0 s  sd 1.4 s  min 598  max 602
 - **센서가 보는 범위가 곧 감염 범위가 아니에요.** 2.9강 11.5절의 "리졸버가 더 많이 묻는다"와 같은 교훈이에요. DNS도 마찬가지로, 무선 구간의 질의는 Zeek에 없으니 리졸버 자체의 로그에서 `10.10.8.44`의 `beacon.example.org` 조회를 찾아 감염 시각을 좁힙니다.
 - 다음 할 일: DHCP 기록으로 `10.10.8.44`가 어느 기기인지(무선이라 개인 기기일 수도 있어요), 무선 컨트롤러의 접속 기록, 그 기기의 단말 증거.
 
+!!! info "[보충] 프록시 로그에서 볼 것: 이름 없이 IP 주소로 바로 보내는 POST (확인: 2026-12-14)"
+    위에서 "프록시 로그에서 같은 이름이나 주소를 찾아본다"고 했는데, 주소 하나를 모를 때도 프록시 로그에서 먼저 걸러 볼 모양이 있어요. **호스트 이름 없이 IP 주소로 바로 가는 요청, 특히 POST**예요.
+
+    - 사람이 쓰는 브라우저는 거의 언제나 **이름**으로 사이트에 가요. URL 칸에 `http://203.0.113.66/...`처럼 IP 주소가 바로 들어 있다면, DNS 조회 없이 주소를 박아 둔 프로그램일 가능성이 커요. DNS 기록에도 남지 않으니(2.9강) 프록시 로그가 거의 유일한 흔적이에요.
+    - 그중 **POST**는 무언가를 **보낸** 요청이라 더 눈여겨봐요. 같은 PC에서 같은 주소로 규칙적인 박자로 가면 비컨일 가능성이 커요.
+    - 모두 나쁜 건 아니에요. 프린터·장비의 펌웨어 확인, 일부 업데이트 프로그램, 사내 장비 관리 콘솔도 IP로 가요. 그래서 "IP로 갔다"는 **목록을 좁히는 기준**이지, 그 자체로 결론은 아니에요.
+
+    아래는 이 상자를 위해 **지어낸** Squid 기본 형식(1.3강) 로그 8줄이에요. 8.1절의 데이터와 이어지도록, 직접 443이 막힌 `10.10.8.44`가 14:40(UTC)부터 프록시를 거쳐 나갔다고 **가정**했어요. 실습 데이터에는 프록시 로그가 없어요.
+
+    **(예시 출력, `access.log` 지어낸 줄)**
+
+    ```text
+    1793803200.412    188 10.10.8.44 TCP_MISS/200 412 POST http://203.0.113.66/api/v2/sync - HIER_DIRECT/203.0.113.66 application/octet-stream
+    1793803203.105     95 10.10.3.17 TCP_MISS/200 18342 GET http://news.example/today - HIER_DIRECT/198.51.100.20 text/html
+    1793803241.770   5210 10.10.3.23 TCP_TUNNEL/200 6120 CONNECT mail.example.com:443 - HIER_DIRECT/198.51.100.40 -
+    1793803322.006     61 10.10.2.30 TCP_MISS/200 931 GET http://192.0.2.10/firmware/check.xml - HIER_DIRECT/192.0.2.10 text/xml
+    1793803800.398    201 10.10.8.44 TCP_MISS/200 412 POST http://203.0.113.66/api/v2/sync - HIER_DIRECT/203.0.113.66 application/octet-stream
+    1793804045.219     77 10.10.3.17 TCP_MISS/200 2210 POST http://forms.example/feedback - HIER_DIRECT/198.51.100.25 text/html
+    1793804400.511    193 10.10.8.44 TCP_MISS/200 1874 POST http://203.0.113.66/api/v2/sync - HIER_DIRECT/203.0.113.66 application/octet-stream
+    1793804510.002  15022 10.10.8.44 TCP_TUNNEL/200 38211 CONNECT 203.0.113.66:443 - HIER_DIRECT/203.0.113.66 -
+    ```
+
+    ```bash
+    grep -E ' [A-Z]+ ([a-z]+://)?[0-9]+(\.[0-9]+){3}[:/]' access.log | awk '{print $3, $6, $7}' | sort | uniq -c | sort -rn
+    ```
+
+    - `[A-Z]+ `: 6번째 칸의 메서드(`GET`, `POST`, `CONNECT`) 뒤에
+    - `([a-z]+://)?`: `http://`가 있거나(보통 요청) 없고(`CONNECT`는 `주소:포트`만 적어요)
+    - `[0-9]+(\.[0-9]+){3}[:/]`: 바로 IPv4 주소가 오고 `:`이나 `/`로 이어지는 줄만 골라요. 이름에 숫자가 섞인 `cdn2.example` 같은 줄은 걸리지 않아요.
+
+    **(직접 실행 결과, 위 예시 줄에 대해)**
+
+    ```text
+          3 10.10.8.44 POST http://203.0.113.66/api/v2/sync
+          1 10.10.8.44 CONNECT 203.0.113.66:443
+          1 10.10.2.30 GET http://192.0.2.10/firmware/check.xml
+    ```
+
+    `10.10.8.44`의 POST 세 번은 정확히 600초 간격(14:40:00, 14:50:00, 15:00:00 UTC)이라 방화벽에서 막힌 박자와 같고, 마지막 POST만 응답이 커요(1,874바이트). 이어서 같은 주소로 `CONNECT`가 열렸어요. `CONNECT` 안은 암호화라 내용은 안 보이지만, 크기(38,211바이트)와 지속 시간(15초)은 남아요. `10.10.2.30`의 펌웨어 확인은 GET이고 장비 관리 쪽 주소라, 확인 목록에는 올리되 우선순위는 낮아요.
+
 ## 9. 8단계: Windows 단말 로그 더하기 { #windows-endpoint }
 
 여기까지는 네트워크 쪽 기록만으로 사건을 따라왔어요. 그런데 7단계까지 오고 나면 꼭 남는 질문이 있어요. **`beacon.example.org`를 조회한 것은 `10.10.4.21`의 어떤 프로그램이었나?** 네트워크 기록은 "어느 PC가"까지는 알려 주지만 "그 PC 안의 무엇이"는 알려 주지 못해요. 그 답은 단말(endpoint) 쪽 로그에 있습니다.
@@ -1004,6 +1044,13 @@ fw.SRC:"10.10.4.21" or id.orig_h:"10.10.4.21" or ssh_src_ip:"10.10.4.21" or host
 ??? success "정답과 해설"
     막힌 것은 **연결**이지 **감염**이 아니에요. 600초 박자(평균 600.0초, 표준편차 1.4초)가 `10.10.4.21`의 비컨과 같아, 같은 악성코드가 그 PC에서 돌고 있을 가능성이 높아요. 그리고 ① 직접 443이 막혔을 뿐 **다른 경로**(프록시, 다른 C2 주소, DNS 터널)로 나갔을 수 있으니 프록시 로그와 리졸버 로그를 확인해야 하고, ② 무선 구간은 Zeek 센서 밖이라 **사내 이동**이 있었어도 지금 데이터로는 안 보이며, ③ 공격자가 설정을 바꾸면(프록시 사용 등) 언제든 통신이 열릴 수 있어요. 또 "차단 기록을 받지 않았다면 이 PC를 아예 몰랐다"는 점이 수집 계획의 빈틈이에요. 대응 목록에 넣고, DHCP·무선 컨트롤러 기록으로 기기를 찾아 단말 증거를 확보합니다.
 
+**문제 13. (적용)** 8.1절 [보충] 상자처럼, 프록시 로그에서 "IP 주소로 바로 가는 POST"를 걸렀더니 서른 곳이 나왔습니다. 어떤 순서로 좁혀 가겠습니까? 그리고 이 필터가 **놓치는** 경우는 무엇인가요?
+
+??? success "정답과 해설"
+    좁히는 순서의 예: ① **출발지 PC별로** 묶어, 한 PC가 한 주소로 여러 번 보낸 것부터 봐요. ② 그 시각들의 **간격**을 재요(2.4강 6절). 600초처럼 규칙적이면 비컨 후보예요. ③ 목적지 주소가 **사내 장비나 알려진 업체**(프린터, 관리 콘솔, 업데이트 서버)인지 자산 목록과 대조해 빼요. ④ 남은 주소를 방화벽 차단 기록(8.1절), DNS 기록, 위협 정보와 맞춰 봐요. ⑤ 응답 크기와 `Content-Type`의 변화(평소와 다른 큰 응답)를 봐요.
+
+    놓치는 경우: **IPv6 주소**(`[2001:db8::1]`처럼 대괄호로 적혀 정규식에 안 걸려요), 이름을 쓰되 그 이름이 **DNS 없이 hosts 파일**로 풀리는 경우, 정상 서비스의 이름을 빌려 쓰는 경우(클라우드 저장소, 메신저 API), 그리고 **`CONNECT`로 연 터널 안의 POST**(TLS라 메서드가 안 보여요. 이 필터에는 `CONNECT 주소:443`으로만 걸려요). 또 프록시를 거치지 않고 직접 나가는 통신은 애초에 프록시 로그에 없어요. 8.1절의 `10.10.8.44`가 바로 그 예예요.
+
 ## 참고 자료 { #references }
 
 - 작업 환경에서 쓴 도구: Elasticsearch·Logstash·Kibana 9.4.3(공식 Docker 이미지, `kv`·`clone`·`date`·`grok` 필터, ES|QL), Playwright(화면 캡처), Python 3.13(데이터 조립과 간격 계산). 실행 결과는 2026-11-05에 얻었습니다.
@@ -1014,6 +1061,7 @@ fw.SRC:"10.10.4.21" or id.orig_h:"10.10.4.21" or ssh_src_ip:"10.10.4.21" or host
 - Microsoft, [이벤트 4688](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688)(필드와 명령줄 기록 설정), [명령줄 프로세스 감사](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing), [이벤트 7036](https://learn.microsoft.com/en-us/archive/technet-wiki/1356.windows-server-2008-troubleshoot-event-id-7036-basic-service-operations), [서비스 생성과 7045](https://learn.microsoft.com/en-us/archive/blogs/nathangau/using-scom-to-detect-service-creation), [이벤트 6008](https://learn.microsoft.com/en-us/archive/blogs/yongrhee/how-to-troubleshoot-an-event-id-6008-the-previous-system-shutdown-at-time-on-date-was-unexpected), [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon). 확인: 2026-12-09.
 - Elastic, [Discover에서 주변 문서 보기](https://www.elastic.co/docs/explore-analyze/discover/inspect-documents), [필터 고정](https://www.elastic.co/docs/explore-analyze/dashboards/using), [ECS event 필드](https://www.elastic.co/docs/reference/ecs/ecs-event), [Winlogbeat 설정](https://www.elastic.co/docs/reference/beats/winlogbeat/configuration-winlogbeat-options), [dissect 처리기](https://www.elastic.co/docs/reference/enrich-processor/dissect-processor). 확인: 2026-12-09.
 - 이 실습의 개념은 2.4강(비컨 박자), 2.6~2.9강(DNS), 2.8강(Zeek), 2.10강(syslog의 시각), 2.11강(Windows 이벤트 로그), 2.12강(중앙 사본), 2.13강(Elastic Stack)을 바탕으로 합니다.
+- 프록시 로그 상자(8.1절)와 문제 13: 예시 로그는 직접 지어냈고, `grep -E`·`awk`·`sort`·`uniq`로 2026-12-14에 실행했어요.
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 실습 데이터와 시나리오는 직접 만들었고, 사례는 가상입니다.

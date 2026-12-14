@@ -58,6 +58,64 @@ Last packet time:    2026-11-02 23:55:02.382120
 
 하루 꼬박입니다. **새벽 0시부터 밤 12시 직전까지** 패킷이 있다는 점부터 기억해 두세요. 사무실 구간에서 새벽에 HTTP가 오간다면 누가(무엇이) 보낸 걸까요?
 
+!!! info "[보충] 들어가기 전에: 무엇이 들어 있는지부터 훑기 (`tshark -z io,phs`, 확인: 2026-12-14)"
+    처음 받은 pcap은 HTTP만 있다는 보장이 없어요. 1단계에 들어가기 전에 **프로토콜 계층 통계**(Protocol Hierarchy Statistics)로 무엇이 얼마나 들어 있는지 먼저 훑어 두면, 놓칠 뻔한 것을 일찍 알 수 있어요.
+
+    ```bash
+    tshark -n -r day.pcap -q -z io,phs
+    ```
+
+    - `-q`: 패킷 한 줄씩은 찍지 않고 통계만 보여 줘요.
+    - `-z io,phs`: 계층별로 프레임 수와 바이트 수를 세요. 뒤에 `-z io,phs,"ip.addr == 10.10.6.14"`처럼 필터를 붙이면 그 범위만 세요.
+
+    `day.pcap`의 결과는 이 상자를 쓸 때 다시 얻지 못해서, 읽는 법은 따로 조립한 작은 pcap(`phs-demo.pcap`, 148패킷)으로 보여 드릴게요. 한 PC(`10.10.6.14`)가 DNS 조회, 80번 HTTP, 443번 TLS, 흔치 않은 4444번 포트의 HTTP, 이름 없는 이진 통신(7443번), NTP를 섞어 보낸 파일이에요.
+
+    **(직접 실행 결과, `phs-demo.pcap`)**
+
+    ```text
+    ===================================================================
+    Protocol Hierarchy Statistics
+    Filter: 
+
+    eth                                      frames:148 bytes:10750
+      ip                                     frames:148 bytes:10750
+        udp                                  frames:20 bytes:1728
+          dns                                frames:18 bytes:1548
+          ntp                                frames:2 bytes:180
+        tcp                                  frames:128 bytes:9022
+          http                               frames:20 bytes:2638
+            data-text-lines                  frames:10 bytes:1330
+          tls                                frames:6 bytes:636
+          data                               frames:6 bytes:564
+    ===================================================================
+    ```
+
+    읽는 법:
+
+    - **들여쓰기가 계층이에요.** 각 줄은 "그 프로토콜이 들어 있는 프레임 수"라서 부모가 자식의 합보다 커요. `tcp` 128개 중 자식 줄의 합은 32개뿐인데, 나머지 96개는 SYN·ACK·FIN처럼 **내용 없는 TCP 프레임**이에요.
+    - **`tls` 아래에 아무것도 없어요.** 키가 없으면 안의 HTTP는 보이지 않아요(2.3강 8.2절). HTTPS가 많은 구간이라면 이 실습의 tshark 분석이 볼 수 있는 몫이 그만큼 줄어든다는 뜻이에요.
+    - **`data`는 Wireshark가 이름을 붙이지 못한 내용이에요.** 표준이 아닌 포트의 자체 프로토콜, 암호화된 C2 같은 것이 여기에 모여요. 짧게 훑을 때 가장 먼저 열어 볼 줄이에요.
+    - **포트는 안 보여요.** 4444번 HTTP는 80번과 함께 `http`에 섞여 있어요. tshark 4.2.2는 HTTP를 포트가 아니라 **내용으로도 알아보는 휴리스틱**(`http_tcp`)이 기본으로 켜져 있어서, 흔치 않은 포트의 HTTP도 `http`로 셌어요. 그러니 "`data`에 없으니 이상한 포트는 없다"고 읽으면 안 돼요. 포트는 다음 명령으로 따로 봐요.
+
+    ```bash
+    tshark -n -r phs-demo.pcap -Y 'http.request' -T fields -e ip.dst -e tcp.dstport | sort | uniq -c
+    tshark -n -r phs-demo.pcap -Y 'data' -T fields -e ip.src -e ip.dst -e tcp.dstport | sort | uniq -c
+    ```
+
+    **(직접 실행 결과)**
+
+    ```text
+          4 192.0.2.77	4444
+          6 198.51.100.20	80
+
+          3 10.10.6.14	203.0.113.99	7443
+          1 203.0.113.99	10.10.6.14	55000
+          1 203.0.113.99	10.10.6.14	55001
+          1 203.0.113.99	10.10.6.14	55002
+    ```
+
+    HTTP 요청 중 4개가 **이름 없이 IP 주소의 4444번**으로 갔고, 이름 없는 이진 통신은 `203.0.113.99`의 7443번과 오갔어요. 둘 다 이 실습의 1~5단계로 들어가기 전에 따로 적어 둘 만한 줄이에요. 프로토콜 계층 통계는 판단을 내려 주는 게 아니라 **어디부터 볼지** 정해 주는 목차라고 생각하세요.
+
 ```mermaid
 flowchart TD
     Z["0단계 · 증거 수집<br/>설정 · 로그 · 캐시, 통합 로그"] --> A
@@ -561,6 +619,7 @@ objs/pdfmerge_setup_2.1.exe: MS-DOS executable, MZ for MS-DOS
 - Wireshark, [tshark 설명서](https://www.wireshark.org/docs/man-pages/tshark.html)(`-2` 두 단계 분석, `--export-objects`), [HTTP 표시 필터 필드](https://www.wireshark.org/docs/dfref/h/http.html)(`http.response_in`, `http.request_in`, `http.response_for.uri`). 확인: 2026-12-09.
 - 이 실습은 2.1강(요청 헤더), 2.2강(응답 코드), 2.3강(추적 쿠키)과 1.10강(tshark 표 만들기)의 내용을 씁니다. 각 회차의 참고 자료를 함께 보세요.
 - GNU, [Gawk 설명서의 시간 함수](https://www.gnu.org/software/gawk/manual/html_node/Time-Functions.html). `strftime([format [, timestamp [, utc-flag]]])`.
+- 프로토콜 계층 통계 상자(2절, 2026-12-14): tshark 4.2.2(`-z io,phs`, 휴리스틱 목록은 `tshark -G heuristic-decodes`로 확인). `phs-demo.pcap`은 Python(Scapy)으로 직접 조립했어요(148패킷, SHA-256 앞 16자리 d9b2975faa18a112).
 
 !!! note "이 페이지에 대하여"
     여러 학습 자료를 바탕으로 직접 다시 쓴 개인 학습 노트입니다. 실습 절차와 연습용 pcap은 직접 만들었고, 사례는 가상입니다.

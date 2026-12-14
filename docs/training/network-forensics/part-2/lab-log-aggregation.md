@@ -374,6 +374,46 @@ A mean of **600 seconds** with a standard deviation of 1.4 seconds: the same rhy
 - **The sensor's view isn't the scope of the infection.** It's the same lesson as lesson 2.9, section 11.5 (the resolver asking more). DNS too: the wireless segment's queries aren't in Zeek, so look in the resolver's own log for `10.10.8.44` asking for `beacon.example.org` to narrow down when it was infected.
 - Next steps: DHCP records to find which device `10.10.8.44` is (on wireless it may be a personal device), the wireless controller's association records, and that device's endpoint evidence.
 
+!!! info "[Supplement] What to look for in proxy logs: POSTs sent straight to an IP address (checked 2026-12-14)"
+    Above I said to search the proxy logs for the same name or address. Even when you don't know the address, there's a pattern worth filtering for first: **requests that go straight to an IP address with no host name, especially POSTs**.
+
+    - People's browsers nearly always reach sites by **name**. If the URL field holds an IP address, as in `http://203.0.113.66/...`, it's likely a program with the address hard-coded and no DNS lookup. It leaves nothing in DNS records either (lesson 2.9), so the proxy log is often the only trace.
+    - Among these, a **POST** is a request that **sends** something, so it deserves a closer look. The same PC hitting the same address on a regular rhythm is likely a beacon.
+    - Not all of them are bad. Printer and device firmware checks, some updaters and in-house management consoles also go by IP. So "went by IP" is a **way to narrow the list**, not a conclusion in itself.
+
+    Below are eight lines of Squid native-format log (lesson 1.3) **made up** for this box. To tie in with section 8.1, I've **assumed** that `10.10.8.44`, blocked from going direct on 443, started going out through the proxy from 14:40 (UTC). There's no proxy log in the lab data.
+
+    **(Illustrative output, made-up `access.log` lines)**
+
+    ```text
+    1793803200.412    188 10.10.8.44 TCP_MISS/200 412 POST http://203.0.113.66/api/v2/sync - HIER_DIRECT/203.0.113.66 application/octet-stream
+    1793803203.105     95 10.10.3.17 TCP_MISS/200 18342 GET http://news.example/today - HIER_DIRECT/198.51.100.20 text/html
+    1793803241.770   5210 10.10.3.23 TCP_TUNNEL/200 6120 CONNECT mail.example.com:443 - HIER_DIRECT/198.51.100.40 -
+    1793803322.006     61 10.10.2.30 TCP_MISS/200 931 GET http://192.0.2.10/firmware/check.xml - HIER_DIRECT/192.0.2.10 text/xml
+    1793803800.398    201 10.10.8.44 TCP_MISS/200 412 POST http://203.0.113.66/api/v2/sync - HIER_DIRECT/203.0.113.66 application/octet-stream
+    1793804045.219     77 10.10.3.17 TCP_MISS/200 2210 POST http://forms.example/feedback - HIER_DIRECT/198.51.100.25 text/html
+    1793804400.511    193 10.10.8.44 TCP_MISS/200 1874 POST http://203.0.113.66/api/v2/sync - HIER_DIRECT/203.0.113.66 application/octet-stream
+    1793804510.002  15022 10.10.8.44 TCP_TUNNEL/200 38211 CONNECT 203.0.113.66:443 - HIER_DIRECT/203.0.113.66 -
+    ```
+
+    ```bash
+    grep -E ' [A-Z]+ ([a-z]+://)?[0-9]+(\.[0-9]+){3}[:/]' access.log | awk '{print $3, $6, $7}' | sort | uniq -c | sort -rn
+    ```
+
+    - `[A-Z]+ `: after the method in field 6 (`GET`, `POST`, `CONNECT`),
+    - `([a-z]+://)?`: with `http://` (ordinary requests) or without it (`CONNECT` logs just `address:port`),
+    - `[0-9]+(\.[0-9]+){3}[:/]`: an IPv4 address comes straight after, followed by `:` or `/`. Names with digits in them, such as `cdn2.example`, don't match.
+
+    **(Actual output, run on the illustrative lines above)**
+
+    ```text
+          3 10.10.8.44 POST http://203.0.113.66/api/v2/sync
+          1 10.10.8.44 CONNECT 203.0.113.66:443
+          1 10.10.2.30 GET http://192.0.2.10/firmware/check.xml
+    ```
+
+    The three POSTs from `10.10.8.44` are exactly 600 seconds apart (14:40:00, 14:50:00 and 15:00:00 UTC), the same rhythm as the blocked attempts at the firewall, and only the last one got a larger reply (1,874 bytes). Then a `CONNECT` opened to the same address. What's inside a `CONNECT` is encrypted, but its size (38,211 bytes) and duration (15 seconds) are still logged. The firmware check from `10.10.2.30` is a GET to a device-management address; put it on the list to check, but at low priority.
+
 ## 9. Step 8: adding Windows endpoint logs { #windows-endpoint }
 
 So far we've followed the incident using network records alone. But once you reach step 7, one question is always left over: **which program on `10.10.4.21` looked up `beacon.example.org`?** Network records tell you "which PC", not "what inside that PC". That answer lives in the endpoint logs.
@@ -1004,6 +1044,13 @@ Some things are still **not visible**. These are the observation limits.
 ??? success "Answer and explanation"
     What was blocked was the **connection**, not the **infection**. The 600-second rhythm (mean 600.0 s, standard deviation 1.4 s) matches `10.10.4.21`'s beacon, so the same malware is probably running on that PC. Moreover, ① only direct 443 was blocked; it may have got out **another way** (the proxy, another C2 address, a DNS tunnel), so check the proxy and resolver logs; ② the wireless segment is outside the Zeek sensor, so any **internal movement** wouldn't show in the current data; and ③ if the attacker changes its configuration (to use the proxy, say), communication could open up at any time. Note too that without the deny records we wouldn't have known about this PC at all — a gap in the collection plan. Keep it on the response list, identify the device from DHCP and wireless controller records, and secure its endpoint evidence.
 
+**Question 13. (Application)** As in the [Supplement] box in section 8.1, you filter the proxy logs for "POSTs straight to an IP address" and get thirty destinations. In what order would you narrow them down? And what does this filter **miss**?
+
+??? success "Answer and explanation"
+    One way to narrow them: ① group **by source PC**, starting with any PC that sent to one address many times; ② measure the **intervals** between those times (lesson 2.4, section 6) — a regular rhythm such as 600 seconds marks a beacon candidate; ③ check destinations against the asset list and set aside **in-house devices and known vendors** (printers, management consoles, update servers); ④ match what's left against the firewall deny records (section 8.1), DNS records and threat intelligence; ⑤ look at changes in reply size and `Content-Type` (an unusually large reply).
+
+    What it misses: **IPv6 addresses** (written in brackets, as in `[2001:db8::1]`, so the regex doesn't match), names that resolve through a **hosts file rather than DNS**, traffic borrowing the names of legitimate services (cloud storage, messaging APIs), and **POSTs inside a tunnel opened with `CONNECT`** (it's TLS, so the method isn't visible; the filter only catches the `CONNECT address:443` line). And traffic that goes out directly, bypassing the proxy, never reaches the proxy log at all — `10.10.8.44` in section 8.1 is exactly that case.
+
 ## References { #references }
 
 - Tools used in this environment: Elasticsearch, Logstash and Kibana 9.4.3 (official Docker images; `kv`, `clone`, `date` and `grok` filters; ES|QL), Playwright (screenshots), Python 3.13 (data assembly and interval arithmetic). Results obtained on 2026-11-05.
@@ -1014,6 +1061,7 @@ Some things are still **not visible**. These are the observation limits.
 - Microsoft, [event 4688](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4688) (fields and command-line setting), [command line process auditing](https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/component-updates/command-line-process-auditing), [event 7036](https://learn.microsoft.com/en-us/archive/technet-wiki/1356.windows-server-2008-troubleshoot-event-id-7036-basic-service-operations), [service creation and 7045](https://learn.microsoft.com/en-us/archive/blogs/nathangau/using-scom-to-detect-service-creation), [event 6008](https://learn.microsoft.com/en-us/archive/blogs/yongrhee/how-to-troubleshoot-an-event-id-6008-the-previous-system-shutdown-at-time-on-date-was-unexpected), [Sysmon](https://learn.microsoft.com/en-us/sysinternals/downloads/sysmon). Checked: 2026-12-09.
 - Elastic, [viewing surrounding documents in Discover](https://www.elastic.co/docs/explore-analyze/discover/inspect-documents), [pinning filters](https://www.elastic.co/docs/explore-analyze/dashboards/using), [ECS event fields](https://www.elastic.co/docs/reference/ecs/ecs-event), [Winlogbeat configuration](https://www.elastic.co/docs/reference/beats/winlogbeat/configuration-winlogbeat-options), [dissect processor](https://www.elastic.co/docs/reference/enrich-processor/dissect-processor). Checked: 2026-12-09.
 - This lab builds on lesson 2.4 (beacon rhythm), lessons 2.6–2.9 (DNS), lesson 2.8 (Zeek), lesson 2.10 (syslog timestamps), lesson 2.11 (Windows event logs), lesson 2.12 (central copies) and lesson 2.13 (the Elastic Stack).
+- Proxy log box (section 8.1) and question 13: the illustrative log lines were made up; run with `grep -E`, `awk`, `sort` and `uniq` on 2026-12-14.
 
 !!! note "About this page"
     A personal study note, rewritten in my own words from several learning resources. The lab data and scenario are my own, and the scenarios are hypothetical.

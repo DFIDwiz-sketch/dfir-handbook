@@ -104,6 +104,41 @@ Zeek doesn't write one unified log; it writes **dozens of log files depending on
 !!! info "[Supplement] \"Rotates logs every hour on the hour\" is about operational sensors"
     Zeek is often said to archive and compress logs **every hour on the hour** by default. That's the default for live sensors run with ZeekControl or as a cluster. When you process a pcap with `zeek -r`, as here, there's no rotation, just one file per log (printing `Log::default_rotation_interval` in Zeek 9.0.1 gave `0 secs`). When investigating logs from an operational sensor, you'll need **several hourly files** such as `conn.20:00:00-21:00:00.log.gz` to see the full picture.
 
+!!! warning "[Changed] `known_devices.log` is no longer produced (checked 2026-12-14)"
+    Older log lists include `known_devices.log` (observed device inventory) among the "inventories built by observation". It recorded each **MAC address** seen, once a day. It didn't collect MACs itself; it logged values handed over by a DHCP script (`known-devices-and-hostnames`).
+
+    When Bro, Zeek's predecessor, rewrote its DHCP analyser in **2.6 (2018)**, both scripts were removed, and the release notes say "`known_devices.log` will no longer be created". I also searched the script directory in the Zeek 9.0.1 image this time and found no such name (`policy/protocols/dhcp` holds only `msg-orig`, `software` and `sub-opts`). That's why the table in this lesson leaves it out.
+
+    Today you answer the same question ("which device used this IP?") in two ways:
+
+    - **`dhcp.log` (default):** MAC address, the host name the device announced, the assigned IP and lease time, all on one line.
+    - **`protocols/conn/mac-logging` (policy script):** adds both sides' MACs (`orig_l2_addr`, `resp_l2_addr`) to `conn.log`.
+
+    I ran it over a small pcap (`dhcp-demo.pcap`, built by hand) imitating one PC that gets an address by DHCP and then opens a web connection.
+
+    ```bash
+    zeek -C -r dhcp-demo.pcap protocols/conn/mac-logging LogAscii::use_json=F
+    zeek-cut -d ts mac host_name assigned_addr lease_time msg_types < dhcp.log
+    zeek-cut id.orig_h id.resp_h id.resp_p orig_l2_addr resp_l2_addr < conn.log
+    ```
+
+    **(Actual output, Zeek 9.0.1)**
+
+    ```text
+    2026-11-04T08:30:00+0000	3c:22:fb:7a:10:44	FIN-LT-07	10.10.8.44	86400.000000	DISCOVER,OFFER,REQUEST,ACK
+    10.10.8.44	198.51.100.20	80	3c:22:fb:7a:10:44	00:1c:7f:00:08:01
+    10.10.8.44	10.10.8.1	67	3c:22:fb:7a:10:44	00:1c:7f:00:08:01
+    0.0.0.0	255.255.255.255	67	3c:22:fb:7a:10:44	ff:ff:ff:ff:ff:ff
+    ```
+
+    One `dhcp.log` line tells you "at 08:30, a device with MAC `3c:22:fb:7a:10:44` calling itself `FIN-LT-07` was given `10.10.8.44` for a day". The web connection in `conn.log` carries the same MAC, so you can tie the two together.
+
+    Things to watch:
+
+    - **A MAC belongs to the device only on the sensor's own segment.** Past a router you see the **gateway's MAC**, as in `resp_l2_addr`. The `00:1c:7f:00:08:01` above is the gateway, not the outside server.
+    - **Modern phones and laptops randomise their MAC** (per network, or periodically). Building an inventory the old way, one MAC per device, can make one device look like several or miss it entirely. Look at host names, DHCP client fingerprints and wireless controller authentication logs as well.
+    - The host name is whatever the device **chose to announce**, so it can be changed.
+
 ### 3.1 TSV and JSON { #tsv-json }
 
 Tab-separated values (TSV) was historically the default, and **TSV is still the default** (in Zeek 9.0.1, `LogAscii::use_json` is `F`). But the move to JSON logging reached Zeek too, and in practice you'll meet JSON logs very often.
@@ -554,6 +589,7 @@ Running `zeek -r lab.pcap forensic.zeek`, even without `-C`, produced `http.log`
 - FoxIO, [JA4+ repository](https://github.com/FoxIO-LLC/ja4) (the JA4 family and licensing). Chrome's ClientHello extension-order randomisation (early 2023, around Chrome 110) is summarised from published announcements and analyses.
 - Team Cymru, Malware Hash Registry (the service used by Zeek's `detect-MHR` script).
 - Richard Bejtlich, *The Tao of Network Security Monitoring* and *The Practice of Network Security Monitoring*.
+- `known_devices.log` box (section 3, 2026-12-14): Zeek (then Bro) [2.6 NEWS](https://raw.githubusercontent.com/zeek/zeek/v2.6/NEWS) ("`known_devices.log` will no longer be created"), the script directory in the Zeek 9.0.1 Docker image, `protocols/conn/mac-logging`. `dhcp-demo.pcap` was built with Python (Scapy) (SHA-256 prefix 9c7a06b4824d3784).
 
 !!! note "About this page"
     A personal study note, rewritten in my own words from several learning resources. The practice traffic, signature, policy file and Community ID code are my own, and the scenarios are hypothetical.
