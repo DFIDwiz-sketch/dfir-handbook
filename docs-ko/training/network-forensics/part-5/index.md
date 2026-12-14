@@ -20,7 +20,7 @@ tags:
 | [5.4강](tls-decryption.md) | TLS 복호화: 서버 개인키, 키 로그 파일, Wireshark·tshark, HTTP/2 | 게시 |
 | [5.5강](lab-tls-profiling.md) | 실습: 클라이언트 핑거프린트로 HTTPS 트래픽 프로파일링 | 게시 |
 | [5.6강](mitm.md) | 중간자(MITM) 공격과 흔적: ARP 스푸핑, 포트 스틸링, 먼저 온 UDP 응답 | 게시 |
-| 5.7강 | 기업의 TLS 검사: 가로채기 프록시, 인증서 고정, Certificate Transparency | 준비 중 |
+| [5.7강](tls-inspection.md) | 기업의 TLS 검사: 가로채기 프록시, 인증서 고정, Certificate Transparency | 게시 |
 | 5.8강 | 문서화되지 않은 프로토콜 분석: 이상한 HTTP 헤더, XOR, 바이너리 프로토콜 | 준비 중 |
 | 5.9강 | 실습: 악성코드 통신에서 지표와 명령 목록 뽑기 | 준비 중 |
 | 5.10강 | 조사자의 OPSEC: 공격자가 볼 수 있는 조사 흔적, 너무 이른 차단 | 준비 중 |
