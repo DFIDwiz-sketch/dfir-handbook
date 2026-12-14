@@ -19,7 +19,7 @@ tags:
 | [5.3](tls-profiling.md) | Profiling encrypted traffic: JA3/JA3S and JA4, size and timing, certificate logging | Published |
 | [5.4](tls-decryption.md) | Decrypting TLS: server private keys, key log files, Wireshark and tshark, HTTP/2 | Published |
 | [5.5](lab-tls-profiling.md) | Lab: profiling HTTPS traffic with client fingerprints | Published |
-| 5.6 | Meddler-in-the-middle attacks and their traces: ARP spoofing, port stealing, first-response-wins UDP | In preparation |
+| [5.6](mitm.md) | Meddler-in-the-middle attacks and their traces: ARP spoofing, port stealing, first-response-wins UDP | Published |
 | 5.7 | Enterprise TLS inspection: intercepting proxies, certificate pinning, Certificate Transparency | In preparation |
 | 5.8 | Analysing undocumented protocols: odd HTTP headers, XOR, binary protocols | In preparation |
 | 5.9 | Lab: pulling indicators and a command list out of malware traffic | In preparation |
