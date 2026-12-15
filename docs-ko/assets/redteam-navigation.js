@@ -5,6 +5,8 @@
 // To make another section collapsible, add its path (relative to the site root) here.
 var DFIR_COLLAPSIBLE_SECTIONS = [
   'redteam/post-exploitation',
+  'training/artex',
+  'training/ai-accelerated-soc',
   'training/blue-team-essentials',
   'training/oscp',
   'training/network-forensics',
