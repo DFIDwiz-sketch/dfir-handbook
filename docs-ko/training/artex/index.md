@@ -6,13 +6,14 @@
 
 1. 강좌 1 · 기본 개념과 내부 구조
 2. 강좌 2 · 설치와 초기 설정
-3. 부록 A · LLM 선택과 설정
-4. 강좌 3 · 첫 작업과 증거 검토
-5. 강좌 4 · Juice Shop 실전 실습
-6. 강좌 5 · 기능 확장 실습
-7. 강좌 6 · API와 자동화 실습
-8. 보안·취약점·MCP
-9. 체크리스트와 추가 읽을거리
+3. VMware 실습 환경 구축 매뉴얼
+4. 부록 A · LLM 선택과 설정
+5. 강좌 3 · 첫 작업과 증거 검토
+6. 강좌 4 · Juice Shop 실전 실습
+7. 강좌 5 · 기능 확장 실습
+8. 강좌 6 · API와 자동화 실습
+9. 보안·취약점·MCP
+10. 체크리스트와 추가 읽을거리
 
 !!! warning "Authorization required"
     Do not point this platform at public systems or third-party infrastructure without written authorization. Keep the console bound to localhost and use a disposable lab network.
