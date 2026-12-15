@@ -1,8 +1,8 @@
 # ARTEX Beginner Complete Guide
 
-This course preserves the supplied material, removes duplicates, and presents it in learning order. Use ARTEX only in an isolated environment that you own or are explicitly authorized to test.
+This beginner’s guide introduces ARTEX and explains how its components fit together. You’ll set up an isolated lab, learn what evidence ARTEX records, and review what that evidence can tell you. Use ARTEX only in an isolated environment that you own or are explicitly authorized to test.
 
-## 학습 순서 / Learning path
+## Learning path
 
 1. Lecture 1 · Concepts and Architecture
 2. Lecture 2 · Installation and Setup
